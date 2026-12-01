@@ -8,7 +8,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Kalorien-z%C3%A4hlen-C9A86A?style=flat-square" alt="Kalorien zählen">
-  <img src="https://img.shields.io/badge/480-Lebensmittel-E0914A?style=flat-square" alt="480 Lebensmittel">
+  <img src="https://img.shields.io/badge/490-Lebensmittel-E0914A?style=flat-square" alt="490 Lebensmittel">
   <img src="https://img.shields.io/badge/Abgleich-Ringzeit-C8404A?style=flat-square" alt="Abgleich mit Ringzeit">
   <br>
   <img src="https://img.shields.io/badge/kostenlos-ohne%20Konto-C9A86A?style=flat-square" alt="Kostenlos, ohne Konto">
@@ -44,7 +44,7 @@
 
 | | |
 |---|---|
-| 🍽️ **Kalorien zählen** | Rund 480 Lebensmittel mit kcal und Eiweiß: Grundnahrungsmittel, Imbiss, Getränke und Alkohol, McDonald's und Burger King (deutsche Angaben der Ketten), PrepMyMeal. Menge in Gramm, Milliliter oder Stück/Scheibe/Glas. |
+| 🍽️ **Kalorien zählen** | Rund 490 Lebensmittel mit kcal und Eiweiß: Grundnahrungsmittel, Imbiss, Getränke und Alkohol, McDonald's und Burger King (deutsche Angaben der Ketten), PrepMyMeal, Proteinshakes von ESN, More Nutrition, Rocka und Bulk (in Gramm). Menge in Gramm, Milliliter oder Stück/Scheibe/Glas. |
 | 🧺 **Zutaten sammeln** | Mehrere Zutaten zu einer Mahlzeit zusammenstellen – z. B. 200 g körniger Frischkäse und 5 Maiswaffeln – und als **eigenes Gericht** speichern. Danach reicht ein Tipp. |
 | 🥊 **Training zählt mit** | Mit dem Ringzeit-Abgleich kommt der Verbrauch der **tatsächlich absolvierten Einheiten** tagesgenau ins Tagesziel: MET nach dem Compendium of Physical Activities 2024, skaliert mit deiner Anstrengung, als Spanne ±15 %. |
 | ⚖️ **Gewicht** | 7-Tage-Schnitt statt Tagesschwankung, Trend pro Woche, Ziel mit Fortschritt. Gewichtsklasse fürs nächste Turnier mit Abstand und Tempo – Warnung ab 1 % pro Woche. |
@@ -92,6 +92,7 @@ Updates kommen von selbst: Ist eine neue Version da, erscheint oben **„Jetzt l
 - Ziel: Halten ±5 %, Abnehmen −250 bis −500 kcal, Aufbauen +200 bis +300 kcal – nie unter dem Grundumsatz
 - Eiweiß 1,6–2,2 g/kg (Morton et al. 2018, ISSN); Energieverfügbarkeit: IOC-Konsens REDs 2023
 - Fastfood: Nährwertangaben von McDonald's Deutschland und Burger King Deutschland; PrepMyMeal: kcal laut Packung, Eiweiß teils geschätzt
+- Proteinshakes: Pulver je 100 g nach Herstellerangaben einer typischen Sorte – je nach Geschmack ±5 %
 </details>
 
 ## Entwicklung

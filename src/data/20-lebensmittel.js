@@ -1,7 +1,8 @@
 /* ============ Lebensmittel-Liste für die Suche ============
    Je Zeile: Name | kcal je 100 g | Eiweiß g je 100 g | Portionen (Name:Gramm, durch Komma) | Suchwörter
    Gerundete Richtwerte aus üblichen Nährwerttabellen und typischen Packungsangaben; Getränke je 100 ml.
-   Gerichte (Döner, Pizza …) sind Durchschnittswerte – echte Portionen schwanken stark. */
+   Gerichte (Döner, Pizza …) sind Durchschnittswerte – echte Portionen schwanken stark.
+   Proteinshakes: Pulver je 100 g nach Herstellerangaben einer typischen Sorte (01.12.2026) – je nach Geschmack ±5 %. */
 const FOOD_SRC = `
 #Brot & Backwaren
 Vollkornbrot|220|8|Scheibe:50|schwarzbrot
@@ -396,6 +397,18 @@ Proteinshake mit Milch|90|9|Shake:330|eiweißshake
 Proteinpulver|380|78|Messlöffel:30|whey
 Smoothie|55|0.6|Flasche:250|
 Malzbier|45|0.4|Flasche:330|
+#Proteinshakes (Pulver)
+ESN Designer Whey|375|76|Messlöffel (30 g):30|esn designer whey protein shake pulver
+ESN Isoclear Whey Isolate|346|82|Messlöffel (30 g):30|esn isoclear clear whey isolate shake pulver
+ESN Vegan Designer Protein|357|76|Messlöffel (35 g):35|esn vegan designer protein shake pulver
+More Nutrition Total Protein|380|74|Portion (30 g):30|more nutrition total protein shake pulver whey
+More Nutrition Total Vegan Protein|345|83|Portion (30 g):30|more nutrition total vegan protein shake pulver
+Rocka Whey Isolate|368|82|Portion (30 g):30|rocka nutrition whey isolate protein shake pulver
+Rocka Yum Yum Whey|385|73|Portion (30 g):30|rocka nutrition yum yum whey protein shake pulver
+Rocka No Whey (vegan)|380|70|Portion (30 g):30|rocka nutrition no whey vegan protein shake pulver
+Bulk Pure Whey Protein|377|73|Messlöffel (30 g):30|bulk pure whey protein shake pulver
+Bulk Clear Whey Isolate|343|80|Messlöffel (25 g):25|bulk clear whey isolate shake pulver
+Bulk Vegan Protein Powder|365|70|Messlöffel (35 g):35|bulk vegan protein powder shake pulver
 #Alkohol
 Pils / Helles|42|0.5|Flasche (0,5 l):500,Flasche (0,33 l):330,Maß:1000|bier,lager
 Weizenbier|45|0.5|Glas (0,5 l):500|bier,weißbier,hefe

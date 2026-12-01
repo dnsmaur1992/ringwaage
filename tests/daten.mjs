@@ -38,7 +38,7 @@ for (const f of X.FOODS) {
   if (!f.unit) ok(f.p * 4 <= f.k * 1.05 + 4, "mehr Eiweiß-kcal als kcal: " + f.n);
 }
 // 4. Suche findet das Naheliegende zuerst
-for (const [q, want] of [["banane", "Banane"], ["big mac", "Big Mac"], ["pils", "Pils / Helles"], ["dön", "Döner Kebab im Brot"], ["whopper", "Whopper"]])
+for (const [q, want] of [["banane", "Banane"], ["big mac", "Big Mac"], ["pils", "Pils / Helles"], ["dön", "Döner Kebab im Brot"], ["whopper", "Whopper"], ["esn designer", "ESN Designer Whey"], ["rocka", "Rocka Whey Isolate"], ["bulk clear", "Bulk Clear Whey Isolate"], ["more total", "More Nutrition Total Protein"]])
   ok((X.foodSearch(q)[0] || {}).n === want, `Suche „${q}“ → ${(X.foodSearch(q)[0] || {}).n}`);
 // 4b. ein eigenes Gericht mit dem Wort im Namen verdrängt das Lebensmittel nicht
 ok((X.foodSearch("maiswaffel", [{ n: "Frischkäse mit Maiswaffeln", k: 323, p: 27, unit: true, por: [["Portion", 1]] }])[0] || {}).n === "Maiswaffel", "eigenes Gericht vor Lebensmittel");

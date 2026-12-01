@@ -59,10 +59,12 @@ function foodResults() {
 function showPick(f) {
   ui.pick = f;
   const el = document.getElementById("fPick"), food = ui.sheet.ctx.kind === "food", g = f.ml ? "ml" : "g";
+  // Pulver (Proteinshakes) werden in Gramm angegeben: Start mit der Portion in g, Einheit „g“
+  const grams = /^Proteinshakes/.test(f.c || "");
   // Einheit: Stück-Artikel zählen; sonst Gramm/ml oder eine Portion der Liste („Stück“, „Scheibe“ …) mit Anzahl
   const unitSel = f.unit ? `<span class="sub">${f.rid ? "Portion" : "Stück"}</span>`
-    : `<select id="fUnit" style="max-width:190px" aria-label="Einheit"><option value="g">${g}</option>${f.por.map(([n, w], i) => `<option value="${i}" ${i === 0 ? "selected" : ""}>${esc(n)}${/\(/.test(n) ? "" : ` (${fmtAmt(w)} ${g})`}</option>`).join("")}</select>`;
-  const start = f.unit || f.por.length ? 1 : 100;
+    : `<select id="fUnit" style="max-width:190px" aria-label="Einheit"><option value="g">${g}</option>${f.por.map(([n, w], i) => `<option value="${i}" ${i === 0 && !grams ? "selected" : ""}>${esc(n)}${/\(/.test(n) ? "" : ` (${fmtAmt(w)} ${g})`}</option>`).join("")}</select>`;
+  const start = f.unit ? 1 : grams ? f.por[0][1] : f.por.length ? 1 : 100;
   const chips = f.unit ? [0.5, 1, 2, 3, 5].map((n) => `<button class="chip" data-act="por" data-v="u|${n}">${fmtAmt(n)} ×</button>`).join("")
     : f.por.map(([n], i) => `<button class="chip" data-act="por" data-v="${i}|1">1 ${esc(n)}</button>`).join("") + [50, 100, 200].map((n) => `<button class="chip" data-act="por" data-v="g|${n}">${n} ${g}</button>`).join("");
   el.innerHTML = `<div class="panel gold" style="margin:10px 0"><div class="row sp"><b>${esc(f.n)}</b><button class="x" data-act="unpick" aria-label="Andere Auswahl">×</button></div>
