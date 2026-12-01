@@ -332,3 +332,5 @@ nav.tabs button[aria-current=page] svg { color: var(--ice); }
 .zoomrow { display: flex; align-items: center; gap: 10px; flex: 1 1 100%; font-size: 13px; color: var(--mist); }
 .zoomrow input { flex: 1; }
 .zoomrow b { min-width: 38px; text-align: right; color: var(--frost); font-variant-numeric: tabular-nums; }
+.backupnote { margin-bottom: 14px; background: var(--panel); border-radius: 16px; color: var(--frost); font-size: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+.backupnote .btn { width: auto; }

@@ -22,7 +22,7 @@ DEMO = r"""(() => {
     body: [{ date: d(40), waist: 88, hip: 98, arm: 35 }, { date: d(20), waist: 86.5, hip: 97, arm: 35.5 }, { date: d(1), waist: 85, hip: 96.5, arm: 35.5 }],
     recipes: [{ id: 'r1', n: 'Frischkäse mit Maiswaffeln', items: [{ n: 'Körniger Frischkäse (Hüttenkäse)', k: 90, p: 12, kh: 2.6, fe: 4, unit: false, ml: false, a: 200 }, { n: 'Maiswaffel', k: 380, p: 8, kh: 79, fe: 2.5, unit: false, ml: false, a: 37.5, cnt: 5, pn: 'Stück' }] }],
     syncAt: Date.now() });
-  save(); ui.onb = null; ui.sheet = null; ui.tab = 'today'; render(); scrollTo(0, 0);
+  S.backupAt = Date.now() - 3 * 864e5; save(); ui.onb = null; ui.sheet = null; ui.tab = 'today'; render(); scrollTo(0, 0);
 })()"""
 async def shot(pg, name, full=False, clip_h=None):
   await pg.wait_for_timeout(250)
@@ -55,7 +55,7 @@ async def main():
     # Banner
     def uri(n): import base64; return 'data:image/jpeg;base64,' + base64.b64encode(open(R + f'/docs/{n}.jpg', 'rb').read()).decode()
     import base64
-    ff = lambda f: base64.b64encode(open(R + '/src/fonts/' + f, 'rb').read()).decode()
+    ff = lambda f: base64.b64encode(open(R + '/tools/fonts/' + f, 'rb').read()).decode()
     fonts = f"""<style>@font-face{{font-family:S;font-weight:700;src:url(data:font/woff2;base64,{ff('saira-condensed-latin-700-normal.woff2')})}}@font-face{{font-family:M;font-weight:200 800;src:url(data:font/woff2;base64,{ff('manrope-latin-wght-normal.woff2')})}}</style>"""
     html = fonts + f"""<html><body style="margin:0;width:1600px;height:640px;background:radial-gradient(120% 90% at 80% 0%,#1b1e24 0%,#0a0b0d 62%);font-family:S,'Arial Narrow',sans-serif;color:#ece8e1;overflow:hidden;position:relative">
     <div style="position:absolute;left:90px;top:150px;width:700px">

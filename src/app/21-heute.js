@@ -6,7 +6,7 @@ function viewToday() {
   const todayW = S.weights.find((w) => w.date === t);
   let h = weekStrip(t);
   // Figur-Karte wie in Ringzeit (nur für heute), darunter die Tachonadel
-  if (isT) h += figCard();
+  if (isT) h += figCard() + backupNote();
   // Essen & Energie – oben, weil Kalorienzählen der Kern ist: Waagen-Skala mit Zielbereich
   const slots = P().ramadan ? ["b", "d", "s"] : ["b", "l", "d", "s"];
   const quick = `<div class="quick ${slots.length === 3 ? "q3" : ""}">${slots.map((s) => `<button type="button" data-act="quickAdd" data-v="${s}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${SLOT_ICO[s]}</svg>${P().ramadan ? slotName(s) : { b: "Frühstück", l: "Mittag", d: "Abend", s: "Snack" }[s]}</button>`).join("")}</div>`;
@@ -110,3 +110,19 @@ const H2_ICO = Object.fromEntries(Object.entries({
   moon: '<path d="M19 14.5A7.5 7.5 0 0 1 9.5 5a7.5 7.5 0 1 0 9.5 9.5z"/>',
   glove: '<path d="M7 11V7a4 4 0 0 1 4-4h2a5 5 0 0 1 5 5v5a6 6 0 0 1-6 6H9a2 2 0 0 1-2-2v-3"/><path d="M7 11h5a2 2 0 0 0 0-4H9"/><path d="M8 21h8"/>',
 }).map(([k, v]) => [k, `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${v}</svg>`]));
+
+/* Sicherungs-Erinnerung: alle Daten liegen nur auf dem Handy. Alle 14 Tage dezent fragen – erst wenn es etwas zu sichern
+   gibt (eine Woche eingetragen), „Später“ schiebt 7 Tage. Export setzt S.backupAt. */
+function backupDue(now = Date.now()) {
+  const D = 864e5, days = new Set([...S.weights.map((w) => w.date), ...Object.keys(S.food).filter((d) => S.food[d].length)]);
+  if (days.size < 7) return false;
+  if (S.backupSnooze && now < S.backupSnooze) return false;
+  const first = [...days].sort()[0];
+  return S.backupAt ? now - S.backupAt > 14 * D : now - parse(first).getTime() > 14 * D;
+}
+function backupNote() {
+  if (!backupDue()) return "";
+  const ago = S.backupAt ? Math.floor((Date.now() - S.backupAt) / 864e5) : null;
+  return `<div class="note act backupnote"><span><b>${ago != null ? `Deine letzte Sicherung ist ${ago} Tage her.` : "Du hast noch keine Sicherung."}</b> <span>Deine Daten liegen nur auf diesem Handy – kurz sichern, z. B. in iCloud Drive?</span></span><span class="row" style="gap:6px"><button type="button" class="btn sm" data-act="export">Jetzt sichern</button><button type="button" class="btn sm ghost" data-act="backupLater">Später</button></span></div>`;
+}
+A.backupLater = () => { S.backupSnooze = Date.now() + 7 * 864e5; save(); render(); };

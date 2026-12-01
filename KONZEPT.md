@@ -14,7 +14,7 @@ src/shell.html        Grundgerüst (<head>, #app, #nav)
 src/style.css         Alle Styles (Farben wie Ringzeit, Variablen in :root)
 src/sw.js             Service Worker (offline, eigene Caches „ringwaage-…“)
 src/icons/            App-Icons
-src/fonts/            Saira Condensed, Manrope (SIL Open Font License), beim Build eingebettet
+tools/fonts/          Saira Condensed, Manrope (SIL Open Font License) – nur fürs README-Banner; die App nutzt die Systemschrift wie Ringzeit
 src/data/             Reine Daten, keine Logik
   10-gerichte.js        ING (Zutaten je 100 g) und MEALS (Gerichte für den Wochenplan)
   11-ernaehrungsformen.js  DIETS, FAITH, INTOL, Namen der Mahlzeiten
@@ -84,4 +84,4 @@ python3 tools/build.py && node tests/daten.mjs && python3 tests/e2e.py
 Danach im Repo nur die geänderten Dateien hochladen. Fürs iPhone zählen `index.html` und `sw.js`, die Quellen in `src/` sind fürs Weiterentwickeln da.
 
 ## Datenformat (S)
-`profile` (Fragebogen; `cook[0..6]`: 2 kochen, 1 ≤ 15 Min., 0 nicht; `leftover`), `weights [{date,kg}]`, `food {Datum: [{id,s,n,k,p,kh?,fe?,plan?}]}` (kh = Kohlenhydrate, fe = Fett; ältere Einträge ohne), `water {Datum: Gläser à 250 ml}`, `sleep {Datum: h}`, `body [{date,waist,hip,…}]`, `plan {start,days:[[{s,id|r|empty,rest?}]],sig,custom?}`, `shop`, `myfoods`, `recipes [{id,n,items:[{n,k,p,unit,ml,a,cnt?,pn?}]}]`, `templates [{id,n,days}]`, `autoTpl`, `rz {at,log,comps}`. Neue Felder immer in `hydrate()` mit Standardwert anlegen, damit alte Sicherungen weiter laden.
+`profile` (Fragebogen; `cook[0..6]`: 2 kochen, 1 ≤ 15 Min., 0 nicht; `leftover`), `weights [{date,kg}]`, `food {Datum: [{id,s,n,k,p,kh?,fe?,plan?}]}` (kh = Kohlenhydrate, fe = Fett; ältere Einträge ohne), `water {Datum: Gläser à 250 ml}`, `sleep {Datum: h}`, `body [{date,waist,hip,…}]`, `plan {start,days:[[{s,id|r|empty,rest?}]],sig,custom?}`, `shop`, `myfoods`, `recipes [{id,n,items:[{n,k,p,unit,ml,a,cnt?,pn?}]}]`, `templates [{id,n,days}]`, `autoTpl`, `rz {at,log,comps}`, `offCache` (gefundene Online-Produkte), `syncAt`, `backupAt`/`backupSnooze` (Sicherungs-Erinnerung); `myfoods[].ean` = selbst eingetragener Barcode. Neue Felder immer in `hydrate()` aufnehmen – es prüft Typen und Bereiche und lässt Unbekanntes weg (Security-Review 01.12.2026).

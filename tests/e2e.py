@@ -82,6 +82,17 @@ async def main():
       assert await pg.evaluate('nf(1234.5)') == '1,234.5' and await pg.evaluate('num("1,200")') == 1200
       await shot('12-englisch'); await pg.click('[data-act=lang][data-v=de]'); await pg.wait_for_timeout(100)
       assert 'Deine Angaben' in await pg.inner_text('#app'); await pg.click('[data-act=meSec][data-v=""]')
+    # Sicherungs-Erinnerung: erst mit einer Woche Daten und nach 14 Tagen; Export und „Später“ blenden sie aus
+    r = await pg.evaluate("""(() => { const D = 864e5, bak = JSON.stringify(S), out = [];
+      S.weights = Array.from({ length: 10 }, (_, i) => ({ date: iso(addDays(today(), -20 + i)), kg: 80 })); S.backupAt = 0; S.backupSnooze = 0;
+      out.push(backupDue()); S.backupAt = Date.now() - 3 * D; out.push(backupDue()); S.backupAt = Date.now() - 15 * D; out.push(backupDue());
+      S.backupSnooze = Date.now() + D; out.push(backupDue()); S.backupSnooze = 0; S.weights = S.weights.slice(0, 3); S.food = {}; S.backupAt = 0; out.push(backupDue());
+      S = hydrate(JSON.parse(bak)); return out; })()""")
+    assert r == [True, False, True, False, False], r
+    await pg.evaluate("S.backupAt = Date.now() - 20 * 864e5; S.backupSnooze = 0; ui.tab = 'today'; ui.dayT = null; render()")
+    assert await pg.locator('.backupnote').count() == 1
+    await pg.click('[data-act=backupLater]'); assert await pg.locator('.backupnote').count() == 0
+    await pg.evaluate("S.backupSnooze = 0; S.backupAt = 0; save()")
     # Bericht
     await pg.click('[data-tab=stats]'); await pg.click('[data-act=report][data-v="7"]'); await shot('10-bericht')
     assert ('Avg. calories' if os.environ.get('RW_EN') else 'Ø Kalorien') in await pg.evaluate('reportText(reportData(7))') or os.environ.get('RW_SAMMELN')

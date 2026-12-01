@@ -25,7 +25,7 @@
 
 <table>
   <tr>
-    <td align="center" width="25%"><img src="docs/heute.jpg" alt="Heute" width="100%"><br><b>Heute</b><br><sub>kcal-Ziel inkl. Training, Gewicht, Gewichtsklasse</sub></td>
+    <td align="center" width="25%"><img src="docs/heute.jpg" alt="Heute" width="100%"><br><b>Heute</b><br><sub>Figur wie in Ringzeit, kcal-Ziel inkl. Training, Gewicht</sub></td>
     <td align="center" width="25%"><img src="docs/essen-korb.jpg" alt="Essen eintragen" width="100%"><br><b>Essen eintragen</b><br><sub>Suche, Menge in g oder Stück, Zutaten sammeln</sub></td>
     <td align="center" width="25%"><img src="docs/verlauf.jpg" alt="Verlauf" width="100%"><br><b>Verlauf</b><br><sub>Gewichtstrend und was deine Daten zeigen</sub></td>
     <td align="center" width="25%"><img src="docs/verlauf-2.jpg" alt="Schlaf und Training" width="100%"><br><b>Schlaf & Training</b><br><sub>14 Tage Schlaf, 8 Wochen Training neben dem Gewicht</sub></td>
@@ -47,13 +47,15 @@
 | 🍽️ **Kalorien & Nährstoffe** | Rund 490 Lebensmittel mit kcal, Eiweiß, Kohlenhydraten und Fett: Grundnahrungsmittel, Imbiss, Getränke und Alkohol, McDonald's und Burger King (deutsche Angaben der Ketten), PrepMyMeal, Proteinshakes von ESN, More Nutrition, Rocka und Bulk (in Gramm). Menge in Gramm, Milliliter oder Stück/Scheibe/Glas. Nicht dabei? Ein **freies Lebensmittel** mit eigenen Werten eintragen. Nährstoffübersicht mit Zielbereichen und Anteilen pro Tag. |
 | 🧺 **Zutaten sammeln** | Mehrere Zutaten zu einer Mahlzeit zusammenstellen – z. B. 200 g körniger Frischkäse und 5 Maiswaffeln – und als **eigenes Gericht** speichern. Danach reicht ein Tipp. |
 | 🥊 **Training zählt mit** | Mit dem Ringzeit-Abgleich kommt der Verbrauch der **tatsächlich absolvierten Einheiten** tagesgenau ins Tagesziel: MET nach dem Compendium of Physical Activities 2024, skaliert mit deiner Anstrengung, als Spanne ±15 %. |
+| 🥋 **Im Look von Ringzeit** | Gleiche Kopfzeile, Wochenleiste, Karten und Schrift wie Ringzeit. Oben auf „Heute“ die Figuren aus Ringzeit: auf der Waage am Morgen, mit Schüssel vor dem Essen, im Kampf an Trainings- und Turniertagen, jubelnd in der Zielspanne – mit Himmel nach Tageszeit und Winter-Mütze. Darunter die Tachonadel mit den kcal. |
 | 📆 **Durch die Tage** | Wochenleiste auf „Heute“ wie in Ringzeit: jeden Tag ansehen und nachtragen. |
 | ⚖️ **Gewicht** | 7-Tage-Schnitt statt Tagesschwankung, Trend pro Woche, Ziel mit Fortschritt. Gewichtsklasse fürs nächste Turnier mit Abstand und Tempo – Warnung ab 1 % pro Woche. |
 | 💧 **Trinken, Schlaf, Maße** | Gläser antippen, Schlaf eintragen, Bauch/Hüfte/Arm messen – mit Taille-zu-Größe statt BMI. |
 | 📈 **Verlauf** | Diagramme für Gewicht, Kalorien, Trinken, Schlaf, Training; Wochentabelle; Erhaltungsbedarf aus deinen eigenen Daten. |
-| 🔎 **Online-Suche & Barcode (freiwillig)** | Unter Profil einschaltbar: Suche bei Open Food Facts mit Millionen Supermarkt-Produkten und Barcode-Scan mit der Kamera. Es geht nur der Suchbegriff bzw. die Barcode-Nummer raus; gewählte Produkte bleiben offline in der Suche. |
+| 🔎 **Online-Suche & Barcode (freiwillig)** | Unter Profil einschaltbar, ohne Konto und ohne Schlüssel. Textsuche bei Open Food Facts mit Millionen Supermarkt-Produkten. Barcode-Scan mit Zoom (zwei Finger oder Regler) und Scharfstellen per Tipp aufs Ziel. Ein Barcode wird der Reihe nach gesucht: auf dem Handy → Open Food Facts → die anderen „Open … Facts“-Datenbanken → UPCitemdb (nur Name). Unbekannt? Werte einmal eintragen – ab dann kennt Ringwaage den Barcode, auch offline. Es geht nur der Suchbegriff bzw. die Barcode-Nummer raus. |
 | ✏️ **Eigenes bearbeiten** | Eigene Gerichte (Mengen, Zutaten, Name) und eigene Lebensmittel (Name, kcal, Nährstoffe) unter Profil ändern. |
 | 🧾 **Bericht** | 7 oder 30 Tage zusammengefasst – Kalorien, Nährstoffe, Gewicht, Training, Schlaf – zum Teilen als Text oder Bild, z. B. für den Trainer. |
+| 💾 **Sicherung** | Alles bleibt auf dem Handy. Alle 14 Tage erinnert Ringwaage dezent an eine Sicherung (z. B. in iCloud Drive), „Später“ schiebt eine Woche. |
 | 🌍 **Deutsch & English** | Sprache unter Profil (oder beim Start) umschalten. Namen von Lebensmitteln und Gerichten bleiben Deutsch. |
 | 📅 **Wochenplan (freiwillig)** | Eigene Gerichte einplanen, Wochen als Vorlage speichern, Einkaufsliste. Auf Wunsch Vorschläge nach Ernährungsform (vegetarisch, vegan …), Glaube (halal mit Ramadan, koscher, hinduistisch …), Unverträglichkeiten und Kochzeiten. |
 
@@ -97,7 +99,8 @@ Updates kommen von selbst: Ist eine neue Version da, erscheint oben **„Jetzt l
 - Ziel: Halten ±5 %, Abnehmen −250 bis −500 kcal, Aufbauen +200 bis +300 kcal – nie unter dem Grundumsatz
 - Eiweiß 1,6–2,2 g/kg (Morton et al. 2018, ISSN); Fett 25–35 % der Energie (mind. 0,8 g/kg); Kohlenhydrate: der Rest der Zielspanne; Energieverfügbarkeit: IOC-Konsens REDs 2023
 - Fastfood: Nährwertangaben von McDonald's Deutschland und Burger King Deutschland; PrepMyMeal: kcal laut Packung, Eiweiß teils geschätzt
-- Online-Daten: Open Food Facts (openfoodfacts.org, Open Database License) – von der Community gepflegt, Werte je 100 g; Barcode-Scan auf dem iPhone mit ZXing (MIT-Lizenz)
+- Online-Daten: Open Food Facts und die anderen „Open … Facts“-Datenbanken (openfoodfacts.org, Open Database License) – von der Community gepflegt, Werte je 100 g; UPCitemdb (upcitemdb.com, kostenloser Zugang, nur Produktname und Marke); Barcode-Scan auf dem iPhone mit ZXing (MIT-Lizenz)
+- Figuren: das Piktogramm aus Ringzeit (dort nach dem Piktogramm des Vereinstrainers, mit Erlaubnis)
 - Proteinshakes: Pulver je 100 g nach Herstellerangaben einer typischen Sorte – je nach Geschmack ±5 %
 </details>
 
@@ -108,7 +111,10 @@ Aufbau, Regeln und welche Datei wofür zuständig ist: **[KONZEPT.md](KONZEPT.md
 ```
 python3 tools/build.py        # baut index.html, sw.js, manifest
 node tests/daten.mjs          # Schnelltest: Pläne, Lebensmittel, Suche, Energie, Training
-python3 tests/e2e.py          # Klicktest im Handy-Format
+python3 tests/e2e.py          # Klicktest im Handy-Format (RW_EN=1: auf Englisch)
+python3 tests/sicherheit.py   # versucht über alle Eingänge Code einzuschleusen
+python3 tests/barcode_quellen.py  # Reihenfolge der Barcode-Quellen, Merken eigener Barcodes
+python3 tests/scanner.py      # simulierte Kamera: scharf, unscharf, Zoom, Tippen (braucht ffmpeg, python-barcode)
 python3 tools/screenshots.py  # Bilder für diese README
 ```
 

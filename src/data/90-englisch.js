@@ -617,4 +617,11 @@ Trag die Werte unten einmal ein (von der Packung, pro Portion) – beim nächste
 Bei Open Food Facts ergänzen => Add it on Open Food Facts
 – dann finden es alle. => – then everyone finds it.
 Dafür geht nur dein Suchbegriff bzw. die Barcode-Nummer raus – nichts über dich. Barcodes fragt Ringwaage der Reihe nach bei Open Food Facts, den anderen „Open … Facts“-Datenbanken und zuletzt bei UPCitemdb (USA, nur Produktname) an. Gefundene und selbst eingetragene Produkte merkt sich Ringwaage, sie sind danach auch offline da. => Only your search term or the barcode number is sent – nothing about you. For barcodes Ringwaage asks Open Food Facts, the other “Open … Facts” databases and finally UPCitemdb (USA, product name only). Ringwaage remembers found and self-entered products, so they're available offline too.
+Deine letzte Sicherung ist # Tage her. => Your last backup was # days ago.
+Du hast noch keine Sicherung. => You don't have a backup yet.
+Deine Daten liegen nur auf diesem Handy – kurz sichern, z. B. in iCloud Drive? => Your data is only on this phone – back it up quickly, e.g. to iCloud Drive?
+Jetzt sichern => Back up now
+Später => Later
+Letzte Sicherung: # => Last backup: #
+Noch keine Sicherung exportiert. => No backup exported yet.
 `;

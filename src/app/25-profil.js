@@ -44,7 +44,7 @@ function meSections() {
     <div class="note">Dafür geht nur dein Suchbegriff bzw. die Barcode-Nummer raus – nichts über dich. Barcodes fragt Ringwaage der Reihe nach bei Open Food Facts, den anderen „Open … Facts“-Datenbanken und zuletzt bei UPCitemdb (USA, nur Produktname) an. Gefundene und selbst eingetragene Produkte merkt sich Ringwaage, sie sind danach auch offline da.</div></div>` },
     { k: "data", t: "App & Daten", s: "Sprache, Sicherung, Löschen", html: () =>
       `<div class="panel"><h2>Sprache</h2><div class="seg" style="margin:6px 0 0" data-notr>${[["de", "Deutsch"], ["en", "English"]].map(([v, l]) => `<button data-act="lang" data-v="${v}" aria-pressed="${LANG === v}">${l}</button>`).join("")}</div><div class="sub small" style="margin-top:8px">Namen von Lebensmitteln und Gerichten bleiben Deutsch.</div></div>
-    <div class="panel"><h2>Daten</h2><div class="sub">Alles bleibt auf diesem Gerät. Sichere regelmäßig, z. B. in iCloud Drive.</div><div class="acts"><button class="btn sec" data-act="export">Exportieren</button><button class="btn sec" data-act="import">Importieren</button></div><button class="btn ghost danger full" style="margin-top:10px" data-act="reset">Alle Daten löschen</button></div>
+    <div class="panel"><h2>Daten</h2><div class="sub">Alles bleibt auf diesem Gerät. Sichere regelmäßig, z. B. in iCloud Drive.</div><div class="sub small" style="margin-top:4px">${S.backupAt ? `Letzte Sicherung: ${fmtDL(iso(new Date(S.backupAt)))}` : "Noch keine Sicherung exportiert."}</div><div class="acts"><button class="btn sec" data-act="export">Exportieren</button><button class="btn sec" data-act="import">Importieren</button></div><button class="btn ghost danger full" style="margin-top:10px" data-act="reset">Alle Daten löschen</button></div>
     <div class="note">Ringwaage ersetzt keine ärztliche oder Ernährungsberatung. Berechnungen: Mifflin-St Jeor (1990), PAL-Werte der DGE, Compendium of Physical Activities (Training 5 MET netto), Eiweiß 1,6–2,2 g/kg (Morton et al. 2018, ISSN), IOC-Konsens zu REDs (2023). Nährwerte gerundete Richtwerte. Version ${esc(APP_VER)}.</div>` },
   ];
 }
@@ -72,6 +72,7 @@ A.editOnb = (v, t, a) => {
   startOnb(1); scrollTo(0, 0);
 };
 A.export = (v, t, a) => {
+  S.backupAt = Date.now(); S.backupSnooze = 0; save();
   const json = JSON.stringify({ app: APP_ID, v: 1, exported: new Date().toISOString(), data: S });
   offerFile(`ringwaage-sicherung-${t}.json`, json);
 };
