@@ -302,3 +302,24 @@ nav.tabs button[aria-current=page] svg { color: var(--ice); }
 .mbar, .bar { background: var(--panel2); }
 .back { margin: -8px 0 10px; }
 .acts > .btn { font-size: 15px; }
+/* Figur-Karte wie „Heute“ in Ringzeit */
+.figcard { position: relative; border-radius: 24px; overflow: hidden; background: var(--panel); margin-bottom: 14px; }
+.figcard svg { display: block; width: 100%; height: auto; }
+.figcard .tbody { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 14px 18px 18px; }
+.figcard .tbody small { display: block; font-size: 13px; font-weight: 600; color: var(--tc, var(--ice)); }
+.figcard .tbody b { display: block; font-size: 24px; font-weight: 700; line-height: 1.2; letter-spacing: -0.01em; }
+.figcard .tbody .sub { margin-top: 2px; }
+.go { flex: none; border: 0; display: grid; place-items: center; background: var(--tc, var(--ice)); color: #0a0b0d; font-weight: 700; cursor: pointer;
+  box-shadow: 0 10px 26px color-mix(in srgb, var(--tc, var(--ice)) 38%, transparent); }
+.go.small { border-radius: 999px; padding: 11px 18px; font-size: 15px; }
+@keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(2.5px); } }
+@keyframes twinkle { 0%, 100% { opacity: .15; } 50% { opacity: .8; } }
+@keyframes breathe { 0%, 100% { opacity: .7; } 50% { opacity: 1; } }
+@keyframes fall { from { transform: translate(0, 0); } to { transform: translate(var(--dx, 0), 240px); } }
+@keyframes steam { 0%, 100% { opacity: .2; transform: translateY(2px); } 50% { opacity: .65; transform: translateY(-2px); } }
+.figcard .bob { animation: bob 1.8s ease-in-out infinite; }
+.figcard .tw { animation: twinkle 3.4s ease-in-out infinite; }
+.figcard .glow { animation: breathe 6s ease-in-out infinite; }
+.figcard .fall { animation: fall 10s linear infinite; }
+.figcard .steam { animation: steam 2.4s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .figcard .bob, .figcard .tw, .figcard .glow, .figcard .fall, .figcard .steam { animation: none; } .figcard .fall { display: none; } }

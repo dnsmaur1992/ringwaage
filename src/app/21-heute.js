@@ -5,6 +5,8 @@ function viewToday() {
   const p = P(), lw = lastW(), tr = trendAt(t), sl = slope(21), e = showNums() ? energy(P(), t) : null, cp = classPath();
   const todayW = S.weights.find((w) => w.date === t);
   let h = weekStrip(t);
+  // Figur-Karte wie in Ringzeit (nur für heute), darunter die Tachonadel
+  if (isT) h += figCard();
   // Essen & Energie – oben, weil Kalorienzählen der Kern ist: Waagen-Skala mit Zielbereich
   const slots = P().ramadan ? ["b", "d", "s"] : ["b", "l", "d", "s"];
   const quick = `<div class="quick ${slots.length === 3 ? "q3" : ""}">${slots.map((s) => `<button type="button" data-act="quickAdd" data-v="${s}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${SLOT_ICO[s]}</svg>${P().ramadan ? slotName(s) : { b: "Frühstück", l: "Mittag", d: "Abend", s: "Snack" }[s]}</button>`).join("")}</div>`;
@@ -59,7 +61,7 @@ function classCard(cp) {
   if (cp.diff <= 0) txt = `Du liegst ${nf(-cp.diff)} kg unter dem Limit. Bleib bei deinem normalen Essen – mehr braucht es nicht.`;
   else if (cp.steep) txt = `Bis zum Limit fehlen ${nf(cp.diff)} kg in ${cp.days} Tagen – das wären mehr als 1 % deines Gewichts pro Woche. Sprich mit deinem Trainer, ob die Klasse passt.`;
   else txt = `Bis zum Limit fehlen ${nf(cp.diff)} kg in ${cp.days} Tagen (rund ${nf(cp.perWeek, 2)} kg pro Woche). Plane das früh mit deinem Trainer.`;
-  return `<div class="panel ${cls}"><div class="row sp"><h2>Gewichtsklasse</h2><span class="tag ${cp.diff <= 0 ? "green" : cp.steep ? "red" : "gold"}">−${nf(cp.wc)} kg</span></div>
+  return `<div class="panel ${cls}" id="clsCard"><div class="row sp"><h2>Gewichtsklasse</h2><span class="tag ${cp.diff <= 0 ? "green" : cp.steep ? "red" : "gold"}">−${nf(cp.wc)} kg</span></div>
     <div class="sub">${esc(cp.nc.name || "Turnier")} am ${fmtD(cp.nc.date)}${cp.nc.src === "rz" ? " · aus Ringzeit" : ""}</div>
     <div class="row" style="gap:18px;margin:10px 0"><div><div class="sub small">Aktuell (Schnitt)</div><div class="mid">${nf(cp.kg)} kg</div></div><div><div class="sub small">Abstand</div><div class="mid">${cp.diff > 0 ? "+" : ""}${nf(cp.diff)} kg</div></div><div><div class="sub small">Tage</div><div class="mid">${cp.days}</div></div></div>
     <div class="sub">${txt}</div><div class="note red">Kein Abkochen, keine Sauna, kein Hungern oder Entwässern vor dem Wiegen – das macht langsamer, schwächer und anfälliger für Treffer.</div></div>`;

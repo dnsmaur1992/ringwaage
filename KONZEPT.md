@@ -36,6 +36,7 @@ src/app/              Logik und Ansichten, Ladereihenfolge = Dateiname
   27-bericht.js         Bericht 7/30 Tage (Text und Bild 1080×1350)
   28-online.js          Open Food Facts (Suche, Barcode), Kamera-Scanner (BarcodeDetector oder vendor/zxing.min.js)
   29-sprache.js         Englisch: übersetzt fertige Oberfläche per MutationObserver (tr(), tr.miss)
+  30-figur.js           Figur-Karte auf „Heute“ im Ringzeit-Stil (figState: welche Haltung und welcher Satz)
   90-ereignisse.js      Klick/Input → act() → A[name]
   99-start.js           Start
 src/vendor/           zxing.min.js (MIT) – nur geladen, wenn ein iPhone scannt
