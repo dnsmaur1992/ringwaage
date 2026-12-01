@@ -3,7 +3,7 @@ const DEFAULT_PROFILE = {
   name: "", birth: "", sex: "", height: "", goal: "keep", target: "", pace: "slow",
   sport: "kickboxing", days: 3, minutes: 75, club: 2, clubMin: 90, comp: null,
   work: "sit", sleepGoal: 8, waterGoal: "", diet: "omni", faith: "none", ramadan: false,
-  intol: [], dislike: [], meals: 4, nums: true, health: [], done: false,
+  intol: [], dislike: [], meals: 4, autoPlan: false, cook: [2, 2, 2, 2, 2, 2, 2], leftover: true, nums: true, health: [], done: false,
 };
 let S = { v: 1, profile: { ...DEFAULT_PROFILE }, weights: [], food: {}, water: {}, sleep: {}, body: [], plan: null, shop: {}, rz: null };
 let ui = { tab: "today", day: null, planDay: 0, range: 30, onb: null, sheet: null };
@@ -15,12 +15,14 @@ function load() {
   } catch (e) { /* leer starten */ }
 }
 function hydrate(o) {
-  const s = { v: 1, weights: [], food: {}, water: {}, sleep: {}, body: [], plan: null, shop: {}, rz: null, myfoods: [], ...o };
+  const s = { v: 1, weights: [], food: {}, water: {}, sleep: {}, body: [], plan: null, shop: {}, rz: null, myfoods: [], recipes: [], templates: [], autoTpl: null, ...o };
+  for (const k of ["recipes", "templates"]) if (!Array.isArray(s[k])) s[k] = [];
   if (!Array.isArray(s.myfoods)) s.myfoods = [];
   s.profile = { ...DEFAULT_PROFILE, ...(o.profile || {}) };
   s.weights = (Array.isArray(s.weights) ? s.weights : []).filter((w) => w && /^\d{4}-\d\d-\d\d$/.test(w.date) && w.kg >= 25 && w.kg <= 250).sort((a, b) => a.date.localeCompare(b.date));
   for (const k of ["food", "water", "sleep", "shop"]) if (!s[k] || typeof s[k] !== "object" || Array.isArray(s[k])) s[k] = {};
   if (!Array.isArray(s.body)) s.body = [];
+  if (!Array.isArray(s.profile.cook) || s.profile.cook.length !== 7) s.profile.cook = [2, 2, 2, 2, 2, 2, 2];
   ["intol", "dislike", "health"].forEach((k) => { if (!Array.isArray(s.profile[k])) s.profile[k] = []; });
   return s;
 }

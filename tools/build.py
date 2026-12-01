@@ -6,6 +6,9 @@ Zusätzlich build/vorschau.html: dieselbe App ohne Manifest/Service Worker, für
 import os, time, glob, shutil, json
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); os.chdir(R)
 sh = open('src/shell.html').read(); css = open('src/style.css').read()
+import base64, re as _re
+# Schriften (SIL Open Font License) werden als data-URI eingebettet: offline und auf jedem Gerät gleich
+css = _re.sub(r'@@FONT:([\w.-]+)@@', lambda m: 'data:font/woff2;base64,' + base64.b64encode(open('src/fonts/' + m.group(1), 'rb').read()).decode(), css)
 parts = sorted(glob.glob('src/data/*.js')) + sorted(glob.glob('src/app/*.js'))
 js = '\n'.join(open(f).read() for f in parts)
 ver = time.strftime('%d.%m.%Y %H:%M')

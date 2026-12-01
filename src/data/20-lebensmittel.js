@@ -22,6 +22,7 @@ Fladenbrot|260|9|Viertel:100|pide
 Vollkorn-Wrap|300|9|Stück:60|tortilla
 Weizen-Tortilla|310|8|Stück:60|wrap
 Reiswaffel|385|8|Stück:8|
+Maiswaffel|380|8|Stück:7.5|maiswaffeln,corn cakes
 Zwieback|400|10|Scheibe:10|
 Bagel|265|10|Stück:90|
 Burger-Brötchen|280|9|Stück:60|bun
@@ -78,7 +79,7 @@ Skyr|63|11|Becher:150,Portion:250|
 Magerquark|67|12|EL:20,Portion:250|quark
 Speisequark 20 %|110|12|Portion:150|quark
 Speisequark 40 %|160|11|Portion:150|quark
-Hüttenkäse|90|12|Becher:200|cottage
+Körniger Frischkäse (Hüttenkäse)|90|12|Becher:200,EL:30|cottage,huttenkase,körniger
 Proteinpudding|75|10|Becher:200|
 Pudding (Fertig)|105|3|Becher:125|
 Milchreis (fertig)|110|3.5|Becher:200|
@@ -531,7 +532,7 @@ function foodSearch(q, own = []) {
   const raw = String(q).toLowerCase().trim(), hits = [];
   for (const f of pool) {
     if (!t.every((w) => f.q.includes(w))) continue;
-    const nn = norm(f.n), sc = (f.own != null ? -2 : 0) + (nn.startsWith(t[0]) ? 0 : (" " + nn).includes(" " + t[0]) ? 1 : 2) + nn.length / 200 - (f.n.toLowerCase().includes(raw) ? 0.6 : 0);
+    const nn = norm(f.n), sc = (nn === t.join(" ") ? -3 : 0) + (f.own != null ? -0.3 : 0) + (nn.startsWith(t[0]) ? 0 : (" " + nn).includes(" " + t[0]) ? 1 : 2) + nn.length / 200 - (f.n.toLowerCase().includes(raw) ? 0.6 : 0);
     hits.push([sc, f]);
   }
   return hits.sort((a, b) => a[0] - b[0]).slice(0, 14).map((h) => h[1]);

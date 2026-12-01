@@ -1,5 +1,7 @@
 /* ---------- Fragebogen ---------- */
-const ONB_STEPS = ["hello", "you", "weight", "sport", "daily", "diet", "faith", "intol", "meals", "health", "summary"];
+/* diese Schritte gibt es nur, wenn ein automatischer Plan gewünscht ist */
+const PLAN_STEPS = ["diet", "faith", "intol", "cook"];
+const ONB_STEPS = ["hello", "you", "weight", "sport", "daily", "meals", "plan", "diet", "faith", "intol", "cook", "health", "summary"];
 const HEALTH = { ed: "Essstörung (jetzt oder früher)", preg: "Schwanger oder in der Stillzeit", diab: "Diabetes", kidney: "Nierenerkrankung", thyroid: "Schilddrüse", meds: "Medikamente, die das Gewicht beeinflussen" };
 const DISLIKES = ["salmon", "tuna", "shrimp", "lamb", "lentils", "chickpeas", "kidney", "tofu", "skyr", "cottage", "feta", "couscous", "quinoa", "spinach", "broccoli", "zucchini", "coconut", "dates", "avocado", "pork"];
 function startOnb(step = 0) { ui.onb = { step, d: JSON.parse(JSON.stringify(P())), kg: lastW() ? nf(lastW().kg) : "" }; if (ui.onb.d.comp == null) ui.onb.d.comp = { date: "", wc: "", name: "" }; render(); }
@@ -14,8 +16,8 @@ function viewOnb() {
     const loc = rzLocal();
     h += `<div class="brand" style="font-size:34px">Ring<i>waage</i></div><h1>Gewicht, Essen und Erholung – passend zu deinem Training</h1>
       <div class="sub">Ringwaage ergänzt Ringzeit. In ein paar Fragen stellen wir dein Ziel, deine Ernährungsform und deinen Alltag ein. Daraus entstehen deine Zielwerte und ein Wochenplan mit Einkaufsliste. Alles bleibt auf deinem Handy.</div>
-      <div class="panel gold" style="margin-top:16px"><h3>Schon Ringzeit-Nutzer?</h3><div class="sub small">Dann übernimm Geburtsdatum, Größe, Trainingstage, Gewichte und Turniere – das spart Tipparbeit.</div>
-      <div class="acts">${loc ? '<button class="btn" data-act="rzLocalOnb">Aus Ringzeit übernehmen</button>' : ""}<button class="btn ${loc ? "sec" : ""}" data-act="rzFileOnb">Ringzeit-Datei wählen</button></div>${S.rz ? `<div class="note gold">✓ Ringzeit-Daten übernommen.</div>` : ""}</div>
+      <div class="panel gold" style="margin-top:16px"><h3>Schon Ringzeit-Nutzer?</h3><div class="sub small">Dann übernimm Geburtsdatum, Größe, Gewichte, Einheiten und Turniere – das spart Tipparbeit.</div>
+      <div class="note">In Ringzeit unter Profil → Ringwaage auf „Abgleichen“ tippen, dann hier:</div><div class="acts">${loc ? '<button class="btn" data-act="rzLocalOnb">Aus Ringzeit übernehmen</button>' : ""}<button class="btn" data-act="syncOnb">Mit Ringzeit abgleichen</button></div><details style="margin-top:8px"><summary>Andere Wege ▾</summary><div class="acts"><button class="btn sec" data-act="rzFileOnb">Sicherung wählen</button><button class="btn sec" data-act="rzPasteOnb">Text einfügen</button></div></details>${S.rz ? `<div class="note gold">✓ Ringzeit-Daten übernommen.</div>` : ""}</div>
       <button class="btn ghost sm" data-act="import">Ringwaage-Sicherung laden</button>`;
   } else if (st === "you") {
     h += `<h1>Über dich</h1><div class="sub">Für die Berechnung deines Bedarfs.</div>
@@ -43,6 +45,9 @@ function viewOnb() {
     h += `<h1>Dein Alltag</h1><span class="lab">Arbeit, Schule, Studium</span>${opt("work", "sit", "Überwiegend sitzend", "Büro, Schule, Studium")}${opt("work", "stand", "Viel stehend oder unterwegs", "Handel, Pflege, Gastro")}${opt("work", "phys", "Körperlich schwer", "Bau, Handwerk, Lager")}
       <span class="lab">Schlafziel</span>${seg("sleepGoal", [[7, "7 h"], [7.5, "7,5 h"], [8, "8 h"], [9, "9 h"]])}
       <label class="lab" for="oWat">Trinkziel in Litern (leer = automatisch)</label><input id="oWat" data-f="waterGoal" type="text" inputmode="decimal" value="${esc(d.waterGoal)}" placeholder="automatisch ca. 35 ml pro kg">`;
+  } else if (st === "plan") {
+    h += `<h1>Ernährungsplan?</h1><div class="sub">Ringwaage ist vor allem zum Kalorienzählen da: Du trägst ein, was du isst – frei und selbst bestimmt. Einen Wochenplan kannst du jederzeit selbst zusammenstellen.</div>
+      <div style="margin-top:12px">${opt("autoPlan", false, "Nein, ich bestimme selbst", "Kein automatischer Plan. Du kannst später jederzeit um einen Vorschlag bitten.")}${opt("autoPlan", true, "Ja, mach mir Vorschläge", "Wochenplan nach Ernährungsform, Glaube, Unverträglichkeiten und Kochzeiten – mit Einkaufsliste.")}</div>`;
   } else if (st === "diet") {
     h += `<h1>Wie isst du?</h1><div class="sub">Danach richtet sich dein Ernährungsplan.</div><div style="margin-top:12px">${Object.entries(DIETS).map(([k, v]) => opt("diet", k, v.n, v.d)).join("")}</div>`;
     if (d.diet === "vegan") h += `<div class="note gold">Vegan im Sport: Vitamin B12 ergänzen, auf Eisen, Jod, Kalzium und Omega-3 achten. Am besten einmal Blutwerte checken lassen.</div>`;
@@ -56,6 +61,11 @@ function viewOnb() {
     h += `<h1>Mahlzeiten</h1><span class="lab">Wie oft isst du am Tag?</span>${seg("meals", [[3, "3"], [4, "4"], [5, "5"]])}<div class="sub small" style="margin-top:6px">3 = Frühstück, Mittag, Abend · 4 = plus Snack · 5 = plus zwei Snacks</div>`;
     if (isAdult) h += `<span class="lab">Kalorien mitzählen?</span>${opt("nums", true, "Mit Zahlen", "kcal und Eiweiß pro Mahlzeit, Zielspanne pro Tag")}${opt("nums", false, "Ohne Zahlen", "Nur festhalten, was du isst – Plan ohne Kalorienangaben")}`;
     else h += `<div class="note">Unter 18 zeigt Ringwaage keine Kalorien. Du bekommst einen Plan mit normalen Portionen und hältst fest, was du isst.</div>`;
+  } else if (st === "cook") {
+    const ck = Array.isArray(d.cook) ? d.cook : [2, 2, 2, 2, 2, 2, 2];
+    h += `<h1>Wann kannst du kochen?</h1><div class="sub">Der Plan richtet sich danach. An Tagen ohne Kochen gibt es Gerichte ohne Herd oder Reste vom Vortag.</div>
+      <div style="margin-top:12px">${WDL.map((w, i) => `<div class="row sp" style="margin-bottom:8px"><span style="width:92px">${w}</span><div class="seg grow">${[[2, "Kochen"], [1, "≤ 15 Min."], [0, "Nicht"]].map(([k, l]) => `<button type="button" data-ocook="${i}" data-v="${k}" aria-pressed="${ck[i] === k}">${l}</button>`).join("")}</div></div>`).join("")}</div>
+      <span class="lab">Reste vom Vortag einplanen?</span>${seg("leftover", [[true, "Ja, doppelt kochen"], [false, "Nein"]])}<div class="sub small" style="margin-top:6px">Dann kochst du am Kochtag die doppelte Menge und isst am nächsten Tag mittags davon.</div>`;
   } else if (st === "health") {
     h += `<h1>Gesundheit</h1><div class="sub">Trifft etwas davon zu? Die Angaben bleiben auf deinem Gerät und ändern nur, was die App dir anzeigt.</div><div class="chips" style="margin-top:12px">${Object.entries(HEALTH).map(([k, l]) => multi("health", k, l)).join("")}</div>`;
     if ((d.health || []).includes("ed")) h += `<div class="note gold">Danke, dass du das angibst. Ringwaage zeigt dir dann keine Kalorien und keine Abnehmziele, nur Trinken, Schlaf und einen Plan mit normalen Portionen. Wenn es dir gerade nicht gut geht: Die Beratung der BZgA erreichst du unter 0221 892031.</div>`;
@@ -66,7 +76,7 @@ function viewOnb() {
     h += `<h1>${d.name ? esc(d.name) + ", d" : "D"}ein Start</h1><div class="panel"><div class="kv">
       <span>Ziel</span><span>${{ lose: "Abnehmen", keep: "Halten", gain: "Aufbauen" }[effGoal(d)]}</span>
       ${e ? `<span>Grundumsatz</span><span>ca. ${n0(e.bmr)} kcal</span><span>Bedarf</span><span>${n0(e.need[0])}–${n0(e.need[1])} kcal</span><span>Dein Ziel</span><span><b>${n0(e.tgt[0])}–${n0(e.tgt[1])} kcal</b></span>${e.prot ? `<span>Eiweiß</span><span>${e.prot[0]}–${e.prot[1]} g</span>` : ""}` : ""}
-      <span>Plan</span><span>${esc(DIETS[d.diet].n)}${d.faith !== "none" ? ", " + esc(FAITH[d.faith].n) : ""}</span><span>Mahlzeiten</span><span>${d.meals} pro Tag</span>
+      <span>Plan</span><span>${d.autoPlan ? esc(DIETS[d.diet].n) + (d.faith !== "none" ? ", " + esc(FAITH[d.faith].n) : "") : "selbst bestimmt"}</span><span>Mahlzeiten</span><span>${d.meals} pro Tag</span>
       <span>Schlaf</span><span>${nf(d.sleepGoal, 1)} h</span></div></div>
       ${e && e.floored ? `<div class="note gold">Deine Zielspanne liegt am Grundumsatz – weniger zeigt Ringwaage nie an.</div>` : ""}
       <div class="note">Schätzwerte. Nach 2–4 Wochen zeigt dein Gewichtsverlauf, ob die Menge passt – Ringwaage rechnet das unter „Verlauf“ für dich nach.</div>`;
@@ -129,14 +139,18 @@ function onbFinish() {
 function pickPrefill() { const p = P(); const o = {}; for (const k of ["birth", "sex", "height", "sport", "days", "minutes", "club", "clubMin", "work"]) if (p[k] !== "" && p[k] != null) o[k] = p[k]; return o; }
 
 /* Aktionen */
-A.onbBack = (v, t, a) => {
-  onbRead(); ui.onb.step--; render(); scrollTo(0, 0);
-};
+/* nächster/vorheriger Schritt; Plan-Fragen werden ohne autoPlan übersprungen */
+function onbMove(dir) {
+  let i = ui.onb.step + dir;
+  while (i > 0 && i < ONB_STEPS.length - 1 && !ui.onb.d.autoPlan && PLAN_STEPS.includes(ONB_STEPS[i])) i += dir;
+  ui.onb.step = i; render(); scrollTo(0, 0);
+}
+A.onbBack = () => { onbRead(); onbMove(-1); };
 A.onbCancel = (v, t, a) => {
   ui.onb = null; render();
 };
 A.onbNext = (v, t, a) => {
   onbRead(); const err = onbCheck(); if (err) return toast(err);
   if (ui.onb.step === ONB_STEPS.length - 1) return onbFinish();
-  ui.onb.step++; render(); scrollTo(0, 0);
+  onbMove(1);
 };

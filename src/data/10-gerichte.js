@@ -40,6 +40,7 @@ const ING = {
   lamb: { n: "Lammfleisch (mager)", k: 200, p: 20, t: ["meat"] },
   pork: { n: "Schweinefilet", k: 120, p: 22, t: ["pork"] },
   salmon: { n: "Lachsfilet", k: 200, p: 20, t: ["fish"] },
+  smoked: { n: "Räucherlachs", k: 180, p: 22, t: ["fish"] },
   tuna: { n: "Thunfisch (Dose, im eigenen Saft)", k: 110, p: 25, t: ["fish"] },
   shrimp: { n: "Garnelen", k: 70, p: 16, t: ["shellfish"] },
   tomato: { n: "Tomaten", k: 18, p: 1 },
@@ -95,6 +96,11 @@ const MEALS = [
   { id: "d10", s: "d", n: "Fladenbrot mit Hähnchen und Joghurt-Dip", i: [["pita", 100], ["chicken", 130], ["yogurt", 80], ["cucumber", 80], ["tomato", 80]] },
   { id: "d11", s: "d", n: "Kichererbsen-Salat mit Feta und Brot", i: [["chickpeas", 200], ["cucumber", 100], ["tomato", 120], ["feta", 40], ["bread", 50], ["oil", 8]] },
   { id: "d12", s: "d", n: "Putenhack-Pfanne mit Reis", i: [["turkey", 150], ["rice", 70], ["zucchini", 150], ["tomsauce", 100]] },
+  { id: "n1", s: "l", n: "Hummus-Wrap mit Kichererbsen und Gemüse", i: [["wrap", 120], ["hummus", 60], ["chickpeas", 120], ["cucumber", 80], ["tomato", 80], ["salad", 30]], h: "Ohne Kochen – gut zum Mitnehmen." },
+  { id: "n2", s: "l", n: "Bohnen-Kichererbsen-Salat mit Brot", i: [["kidney", 150], ["chickpeas", 100], ["pepper", 100], ["onion", 30], ["oil", 10], ["bread", 80]], h: "Ohne Kochen, hält im Kühlschrank zwei Tage." },
+  { id: "n3", s: "d", n: "Thunfisch-Bohnen-Salat mit Brot", i: [["tuna", 120], ["kidney", 150], ["tomato", 120], ["onion", 30], ["oil", 8], ["bread", 60]] },
+  { id: "n4", s: "d", n: "Brotzeit mit Hüttenkäse, Putenbrust und Gemüse", i: [["bread", 120], ["cottage", 150], ["turkey", 60], ["cucumber", 100], ["tomato", 100]], h: "Putenbrust als fertigen Aufschnitt kaufen." },
+  { id: "n5", s: "l", n: "Skyr-Wrap mit Lachs und Gurke", i: [["wrap", 120], ["skyr", 100], ["smoked", 80], ["cucumber", 100], ["salad", 30]] },
   { id: "s1", s: "s", n: "Skyr mit Banane", i: [["skyr", 200], ["banana", 100]] },
   { id: "s2", s: "s", n: "Apfel und Mandeln", i: [["apple", 150], ["almonds", 25]] },
   { id: "s3", s: "s", n: "Brot mit Erdnussmus und Banane", i: [["bread", 50], ["pb", 15], ["banana", 80]] },
@@ -107,4 +113,9 @@ const MEALS = [
   { id: "s10", s: "s", n: "Obstsalat mit Haferflocken", i: [["apple", 120], ["banana", 100], ["berries", 80], ["oats", 20]] },
   { id: "s11", s: "s", n: "Geröstete Kichererbsen", i: [["chickpeas", 150], ["oil", 5]], h: "Mit Paprikapulver 20 Min. bei 200 °C rösten." },
 ];
-
+/* Zubereitungszeit in Minuten (0 = ohne Kochen). Steuert den Plan an Tagen mit „wenig Zeit“ oder „kein Kochen“. */
+const PREP_MIN = { b1: 0, b2: 0, b3: 10, b4: 0, b5: 0, b6: 10, b7: 0, b8: 0, b9: 10, b10: 0, b11: 10, b12: 0,
+  l1: 25, l2: 30, l3: 20, l4: 20, l5: 15, l6: 25, l7: 35, l8: 30, l9: 20, l10: 30, l11: 20, l12: 45,
+  d1: 15, d2: 30, d3: 30, d4: 30, d5: 35, d6: 20, d7: 30, d8: 25, d9: 25, d10: 20, d11: 0, d12: 20,
+  n1: 0, n2: 0, n3: 0, n4: 0, n5: 0, s9: 10, s11: 25 };
+for (const m of MEALS) m.z = PREP_MIN[m.id] ?? 0;

@@ -1,6 +1,6 @@
 /* ---------- Ereignisse ---------- */
 document.addEventListener("click", (ev) => {
-  const t = ev.target.closest("[data-tab],[data-act],[data-o],[data-om]");
+  const t = ev.target.closest("[data-tab],[data-act],[data-o],[data-om],[data-ocook]");
   if (!t) return;
   if (t.dataset.act === "closeSheet" && t.classList.contains("sheet-bg") && ev.target !== t) return; // Klick ins Sheet schließt nicht
   if (t.dataset.tab) { ui.tab = t.dataset.tab; ui.sheet = null; if (ui.tab === "food") ui.day = null; render(); scrollTo(0, 0); return; }
@@ -8,6 +8,10 @@ document.addEventListener("click", (ev) => {
     onbRead();
     let v = t.dataset.v; if (v === "true") v = true; else if (v === "false") v = false; else if (/^\d+(\.\d+)?$/.test(v)) v = +v;
     ui.onb.d[t.dataset.o] = v; render(); return;
+  }
+  if (t.dataset.ocook) {
+    onbRead();
+    const ck = [...(ui.onb.d.cook || [2, 2, 2, 2, 2, 2, 2])]; ck[+t.dataset.ocook] = +t.dataset.v; ui.onb.d.cook = ck; render(); return;
   }
   if (t.dataset.om) {
     onbRead();
@@ -19,6 +23,7 @@ document.addEventListener("click", (ev) => {
   act(t.dataset.act, t.dataset.v, t);
 });
 document.addEventListener("change", (ev) => {
+  if (ev.target.id === "fUnit") return pickPreview();
   const k = ev.target.dataset && ev.target.dataset.shop;
   if (k) { const st = (S.shop[S.plan.start] = S.shop[S.plan.start] || {}); st[k] = ev.target.checked; ev.target.closest("label").classList.toggle("done", ev.target.checked); save(); }
 });

@@ -61,5 +61,5 @@ async function offerFile(filename, data) {
 }
 function ringSvg(frac, color = "var(--ice)", over = false) {
   const r = 46, c = 2 * Math.PI * r, f = Math.max(0, Math.min(1, frac || 0));
-  return `<svg viewBox="0 0 112 112"><circle cx="56" cy="56" r="${r}" fill="none" stroke="var(--panel2)" stroke-width="10"/><circle cx="56" cy="56" r="${r}" fill="none" stroke="${over ? "var(--ember)" : color}" stroke-width="10" stroke-linecap="round" stroke-dasharray="${(c * f).toFixed(1)} ${c.toFixed(1)}"/></svg>`;
+  return `<svg viewBox="0 0 112 112"><circle cx="56" cy="56" r="${r}" fill="none" stroke="var(--panel2)" stroke-width="10"/>${f > 0 ? `<circle cx="56" cy="56" r="${r}" fill="none" stroke="${over ? "var(--ember)" : color}" stroke-width="10" stroke-linecap="round" stroke-dasharray="${(c * f).toFixed(1)} ${c.toFixed(1)}"/>` : ""}</svg>`;
 }

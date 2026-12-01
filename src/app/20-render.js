@@ -6,6 +6,8 @@ const ICONS = {
   stats: '<path d="M4 20h16"/><path d="M6 16l4-5 4 3 5-7"/>',
   me: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',
 };
+/* Zeichen: Ring (Seile) mit Waagbalken */
+const LOGO = `<svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13" fill="none" stroke="#c9a86a" stroke-width="2.6"/><circle cx="16" cy="16" r="8.5" fill="none" stroke="#c8404a" stroke-width="1.6" opacity=".9"/><path d="M9 14h14M16 14v8M12.5 22h7" stroke="#ece8e1" stroke-width="2" stroke-linecap="round"/></svg>`;
 const TABS = [["today", "Heute"], ["food", "Essen"], ["plan", "Plan"], ["stats", "Verlauf"], ["me", "Profil"]];
 
 function render() {
@@ -13,7 +15,14 @@ function render() {
   if (!P().done || ui.onb) { app.innerHTML = viewOnb(); document.getElementById("nav").innerHTML = ""; renderSheet(); return; }
   ensurePlan();
   const v = { today: viewToday, food: viewFood, plan: viewPlan, stats: viewStats, me: viewMe }[ui.tab] || viewToday;
-  app.innerHTML = `<header class="top"><div class="brand">Ring<i>waage</i></div><div class="date">${fmtD(iso(today()))}</div></header>` + v();
+  const hr = new Date().getHours(), hi = hr < 11 ? "Guten Morgen" : hr < 18 ? "Hallo" : "Guten Abend";
+  app.innerHTML = `<header class="top"><div class="brand">${LOGO}<span>Ring<i>waage</i></span></div><div class="date">${fmtD(iso(today()))}</div></header>${ui.tab === "today" ? `<div class="hello">${hi}${P().name ? ", " + esc(P().name) : ""}.</div>` : ""}` + v();
+  // der Zeiger der Waage schwingt beim ersten Anzeigen von 0 aus ein
+  const nd = document.querySelector(".needle[data-rot]");
+  if (nd && !ui.dialDone && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    ui.dialDone = true; nd.style.transition = "none"; nd.style.transform = "rotate(-200deg)";
+    requestAnimationFrame(() => requestAnimationFrame(() => { nd.style.transition = ""; nd.style.transform = `rotate(${nd.dataset.rot}deg)`; }));
+  }
   document.getElementById("nav").innerHTML = `<div class="in">${TABS.map(([k, l]) => `<button type="button" data-tab="${k}" ${ui.tab === k ? 'aria-current="page"' : ""}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[k]}</svg>${l}</button>`).join("")}</div>`;
   renderSheet();
 }

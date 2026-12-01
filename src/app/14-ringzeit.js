@@ -1,5 +1,27 @@
 /* ---------- Ringzeit-Daten ---------- */
 const rzLog = () => (S.rz && S.rz.log) || [];
+/* tatsächlich absolvierte Einheiten zählen, sobald Ringzeit-Daten da sind (Abgleich oder Import der letzten 30 Tage) */
+const rzActual = () => !!(S.rz && S.rz.at && daysBetween(parse(S.rz.at), today()) <= 30);
+/* kcal einer absolvierten Einheit (netto, ohne Grundumsatz) – Vorgabe Betreiber 01.12.2026:
+   MET nach Compendium of Physical Activities 2024: Kickboxen 7,3 · Kampfkunst mittleres Tempo 10,3 · Sandsack 5,8 ·
+   Boxen-Sparring 7,8 · Zirkel/Kondition 8,0 · Krafttraining ca. 5 · Mobility ca. 2,5.
+   Zuordnung nach Art der Einheit (Ringzeit-Typ) und Sportart; mit der Anstrengung skaliert: RPE 5 = Grundwert, je Stufe ±10 %
+   (fehlt die Anstrengung, gilt 5). kcal = (MET − 1) × kg × Minuten / 60, als Spanne ±15 %. */
+const MET = { kick: 7.3, art: 10.3, bag: 5.8, spar: 7.8, circ: 8.0, str: 5.0, mob: 2.5 };
+function sessMet(e) {
+  const sp = e.sport || "kickboxing", fight = sp === "taekwondo" ? MET.art : sp === "boxing" ? MET.bag : MET.kick;
+  // T Technik · C Technik & Kondition · P Sparring · S Kraft · K Kondition · M Mobility · V Verein (nach Sportart)
+  const base = { T: fight, C: MET.circ, P: MET.spar, S: MET.str, K: MET.circ, M: MET.mob, V: sp === "boxing" ? MET.spar : fight }[e.type] ?? fight;
+  const rpe = e.rpe >= 1 && e.rpe <= 10 ? e.rpe : 5;
+  return Math.max(1, base * (1 + 0.1 * (rpe - 5)));
+}
+const sessKcal = (e, kg) => Math.max(0, (sessMet(e) - 1) * kg * (Math.min(600, +e.minutes || 0) / 60));
+/* Trainings-kcal eines Tages als Spanne { lo, mid, hi } (±15 %) */
+function dayTrain(dateStr, kg = curKg()) {
+  const mid = rzLog().filter((e) => e.date === dateStr).reduce((a, e) => a + sessKcal(e, kg || 70), 0);
+  return { lo: mid * 0.85, mid, hi: mid * 1.15 };
+}
+const dayTrainKcal = (dateStr, kg) => dayTrain(dateStr, kg).mid;
 const rzMin = (dateStr) => rzLog().filter((e) => e.date === dateStr).reduce((a, e) => a + (+e.minutes || 0), 0);
 function nextComp() {
   const t = iso(today()), list = [];
@@ -28,7 +50,7 @@ function rzApply(d, prefill) {
     if (!S.weights.some((x) => x.date === w.date)) { S.weights.push({ date: w.date, kg: Math.round(w.kg * 10) / 10 }); nw++; }
   }
   S.weights.sort((a, b) => a.date.localeCompare(b.date));
-  const log = (Array.isArray(d.log) ? d.log : []).filter((e) => e && /^\d{4}-\d\d-\d\d$/.test(e.date)).map((e) => ({ date: e.date, minutes: Math.max(0, Math.min(600, +e.minutes || 0)), rpe: +e.rpe || null, type: String(e.type || "").slice(0, 2), src: e.src === "club" ? "club" : "own" })).slice(-500);
+  const log = (Array.isArray(d.log) ? d.log : []).filter((e) => e && /^\d{4}-\d\d-\d\d$/.test(e.date)).map((e) => ({ date: e.date, minutes: Math.max(0, Math.min(600, +e.minutes || 0)), rpe: +e.rpe || null, type: String(e.type || "").slice(0, 2), src: e.src === "club" ? "club" : "own", sport: ["kickboxing", "boxing", "taekwondo"].includes(e.sport) ? e.sport : d.profile.sport || "kickboxing" })).slice(-500);
   const comps = (Array.isArray(rp.comps) ? rp.comps : []).filter((c) => c && /^\d{4}-\d\d-\d\d$/.test(c.date)).map((c) => ({ date: c.date, name: String(c.name || "").slice(0, 60), wc: num(c.wc), kind: c.kind || "comp" }));
   S.rz = { at: iso(today()), log, comps };
   if (prefill) {
@@ -45,14 +67,34 @@ function rzApply(d, prefill) {
   toast(`Ringzeit übernommen: ${nw} neue Gewichte, ${log.length} Einheiten`);
   return true;
 }
+/* Dateiauswahl: das Feld steckt fest in der Seite (iOS meldet sonst keine Auswahl) und hat keinen Typfilter
+   (iOS graut .json-Dateien sonst manchmal aus). Fehler werden immer gemeldet. */
 function pickFile(cb) {
-  const inp = document.createElement("input"); inp.type = "file"; inp.accept = ".json,application/json";
-  inp.onchange = () => { const f = inp.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { let o = null; try { o = JSON.parse(r.result); } catch (e) {} cb(o); }; r.readAsText(f); };
+  let inp = document.getElementById("filePick");
+  if (!inp) { inp = document.createElement("input"); inp.type = "file"; inp.id = "filePick"; inp.hidden = true; document.body.appendChild(inp); }
+  inp.value = "";
+  inp.onchange = () => {
+    const f = inp.files && inp.files[0];
+    if (!f) return;
+    const r = new FileReader();
+    r.onload = () => cb(parseBackup(String(r.result || "")));
+    r.onerror = () => toast("Die Datei ließ sich nicht lesen. Versuch „Text einfügen“.");
+    r.readAsText(f);
+  };
   inp.click();
 }
+const parseBackup = (txt) => { try { return JSON.parse(txt.trim().replace(/^\uFEFF/, "")); } catch (e) { return { bad: true }; } };
+/* Ringzeit-Sicherung anwenden, mit verständlicher Meldung */
+function rzTake(o, prefill) {
+  if (!o || o.bad) return toast("Das ist keine lesbare Sicherungsdatei (.json).");
+  if (o.app === APP_ID) return toast("Das ist eine Ringwaage-Sicherung – die lädst du unter Profil → Importieren.");
+  if (!/^ringzeit/.test(o.app || "") || !o.data || !o.data.profile) return toast("Das ist keine Ringzeit-Sicherung.");
+  rzApply(o.data, prefill);
+  if (ui.onb) { ui.onb.d = { ...ui.onb.d, ...pickPrefill() }; if (lastW()) ui.onb.kg = nf(lastW().kg); }
+  ui.sheet = null; render();
+}
 function importAny(o, prefill) {
-  if (o && o.app === "ringzeit" && o.data) { rzApply(o.data, prefill); return render(); }
-  if (o && o.app === "ringzeit-dev" && o.data) { rzApply(o.data, prefill); return render(); }
+  if (o && /^ringzeit/.test(o.app || "")) return rzTake(o, prefill);
   if (o && o.app === APP_ID && o.data && o.data.profile) {
     return ask("Diese Sicherung ersetzt alle Daten in Ringwaage.", "Sicherung laden", () => { S = hydrate(o.data); save(); toast("Sicherung geladen"); ui.onb = null; });
   }
@@ -63,6 +105,10 @@ function importAny(o, prefill) {
 A.rzLocalOnb = A.rzLocal = (v, t, a) => {
   const o = rzLocal(); if (o) { rzApply(o, a === "rzLocalOnb"); if (ui.onb) ui.onb.d = { ...ui.onb.d, ...pickPrefill() }; render(); }
 };
-A.rzFileOnb = A.rzFile = (v, t, a) => {
-  pickFile((o) => { if (!o || !/^ringzeit/.test(o.app || "") || !o.data) return toast("Das ist keine Ringzeit-Sicherung."); rzApply(o.data, a === "rzFileOnb"); if (ui.onb) { ui.onb.d = { ...ui.onb.d, ...pickPrefill() }; if (lastW()) ui.onb.kg = nf(lastW().kg); } render(); });
+A.rzFileOnb = A.rzFile = (v, t, a) => pickFile((o) => rzTake(o, a === "rzFileOnb"));
+/* Ausweg: Text der Sicherung einfügen (z. B. aus Ringzeits Kopier-Ansicht oder der Dateien-App) */
+A.rzPasteOnb = A.rzPaste = (v, t, a) => {
+  ui.sheet = { kind: "html", title: "Ringzeit-Text einfügen", html: `<div class="sub small">In Ringzeit Profil → Exportieren. Kommt ein Textfeld, alles kopieren. Sonst die gesicherte Datei in der Dateien-App öffnen, Text markieren und kopieren. Dann hier einfügen:</div><textarea id="rzTxt" style="min-height:160px;margin-top:8px" placeholder='{"app":"ringzeit", …'></textarea><button class="btn full" style="margin-top:10px" data-act="rzPasteGo" data-v="${a === "rzPasteOnb" ? 1 : 0}">Übernehmen</button>` };
+  render();
 };
+A.rzPasteGo = (v) => rzTake(parseBackup((document.getElementById("rzTxt") || {}).value || ""), v === "1");

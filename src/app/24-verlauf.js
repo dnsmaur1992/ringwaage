@@ -10,14 +10,14 @@ function viewStats() {
   const hl = [];
   if (num(p.target) && !under15()) hl.push({ y: num(p.target), color: "var(--done)" });
   if (cp) hl.push({ y: cp.wc, color: "var(--ember)" });
-  h += `<div class="panel"><h2>Gewicht</h2>${lineChart({ xs: N, series: [{ pts: dots, color: "var(--mist)", dots: true, line: false, op: 0.7 }, { pts: trend, color: "var(--ice)" }], hlines: hl, labels: lbl })}
+  h += `<div class="panel"><h2>Gewicht</h2>${lineChart({ xs: N, series: [{ pts: dots, color: "var(--mist)", dots: true, line: false, op: 0.7 }, { pts: trend, color: "#c9a86a", area: true }], hlines: hl, labels: lbl })}
     <div class="legend"><span><i style="background:var(--mist)"></i>Wiegung</span><span><i style="background:var(--ice)"></i>7-Tage-Schnitt</span>${num(p.target) && !under15() ? '<span><i style="background:var(--done)"></i>Ziel</span>' : ""}${cp ? '<span><i style="background:var(--ember)"></i>Gewichtsklasse</span>' : ""}</div></div>`;
   // Erkenntnisse
   const ins = insights();
   if (ins.length) h += `<div class="panel gold"><h2>Was deine Daten zeigen</h2>${ins.map((x) => `<div class="note gold">${x}</div>`).join("")}</div>`;
   // 14-Tage-Balken
   const d14 = Array.from({ length: 14 }, (_, i) => iso(addDays(today(), i - 13))), l14 = [[0, fmtD(d14[0]).slice(0, 2)], [6, fmtD(d14[6]).slice(0, 2)], [13, "heute"]];
-  if (nums) h += `<div class="panel"><h2>Kalorien · 14 Tage</h2>${barChart({ vals: d14.map(kcalOf), band: e ? e.tgt : null, labels: l14, colorFn: (v) => (e && v > e.tgt[1] * 1.15 ? "var(--ember)" : e && v < e.bmr ? "var(--mist)" : "var(--ice)") })}<div class="legend">${e ? '<span><i style="background:var(--done);opacity:.5"></i>Zielspanne</span>' : ""}<span>Tage ohne Einträge bleiben leer</span></div></div>`;
+  if (nums) h += `<div class="panel"><h2>Kalorien · 14 Tage</h2>${barChart({ vals: d14.map(kcalOf), band: e ? e.tgt : null, labels: l14, colorFn: (v, i) => { const ed = energy(P(), d14[i]) || e; return ed && v > ed.tgt[1] * 1.15 ? "var(--ember)" : ed && v < ed.bmr ? "var(--mist)" : "var(--ice)"; } })}<div class="legend">${e ? '<span><i style="background:var(--done);opacity:.5"></i>Zielspanne</span>' : ""}<span>Tage ohne Einträge bleiben leer</span></div></div>`;
   h += `<div class="panel"><h2>Trinken · 14 Tage</h2>${barChart({ vals: d14.map((d) => (S.water[d] || 0) * 0.25), line: waterGoal(), labels: l14, color: "var(--blue)", fmt: (v) => nf(v, 1) })}</div>`;
   h += `<div class="panel"><h2>Schlaf · 14 Tage</h2>${barChart({ vals: d14.map((d) => S.sleep[d] || 0), line: +p.sleepGoal, labels: l14, color: "var(--sea)", fmt: (v) => nf(v, 0), colorFn: (v) => (v < p.sleepGoal - 1 ? "#3e6f68" : "var(--sea)") })}</div>`;
   // Wochen

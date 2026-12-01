@@ -12,102 +12,147 @@ function viewFood() {
   if (!nums) h += `<div class="note">${adult() ? "Du hast „ohne Zahlen“ gewählt" : "Bis 18 zählt Ringwaage keine Kalorien"}: Hier hältst du nur fest, was und wann du isst. Regelmäßig und genug essen ist das Ziel.</div>`;
   return h;
 }
-function addFoodSheet(slot) {
-  const nums = showNums(), d = ui.day || iso(today());
-  const recent = [], seen = new Set();
-  Object.keys(S.food).sort().reverse().forEach((k) => S.food[k].forEach((f) => { if (!seen.has(f.n) && recent.length < 10) { seen.add(f.n); recent.push(f); } }));
-  ensurePlan();
-  const di = daysBetween(parse(S.plan.start), parse(d));
-  const planned = di >= 0 && di < 7 ? S.plan.days[di].filter((x) => x.id) : [];
-  ui.pick = null;
+/* Auswahl-Dialog für Essen – zwei Einsätze:
+   ctx.kind "food": Mahlzeit eintragen (ctx.slot) · ctx.kind "plan": Feld im Wochenplan selbst belegen (ctx.di, ctx.j)
+   Zutaten lassen sich mit Menge in einem Korb sammeln (ui.basket) und als eigenes Gericht speichern. */
+function addFoodSheet(slot) { openPicker({ kind: "food", slot }); }
+function openPicker(ctx) {
+  const nums = showNums(), d = ui.day || iso(today()), food = ctx.kind === "food";
+  ui.pick = null; ui.basket = [];
+  let extra = "";
+  if (food) {
+    const recent = [], seen = new Set();
+    Object.keys(S.food).sort().reverse().forEach((k) => S.food[k].forEach((f) => { if (!seen.has(f.n) && recent.length < 10) { seen.add(f.n); recent.push(f); } }));
+    ensurePlan();
+    const di = daysBetween(parse(S.plan.start), parse(d));
+    const planned = di >= 0 && di < 7 ? S.plan.days[di].map((x, j) => [x, j]).filter(([x]) => slotInfo(x)) : [];
+    ctx.recent = recent;
+    extra = `${planned.length ? `<span class="lab">Aus deinem Plan</span><div class="chips">${planned.map(([x, j]) => `<button class="chip" data-act="quickPlan" data-v="${di}|${j}">${esc(slotInfo(x).n)}</button>`).join("")}</div>` : ""}
+    ${recent.length ? `<span class="lab">Zuletzt gegessen</span><div class="chips">${recent.map((f, i) => `<button class="chip" data-act="quickRecent" data-v="${i}">${esc(f.n)}</button>`).join("")}</div>` : ""}`;
+  }
+  const recs = S.recipes || [];
+  const recChips = recs.length ? `<span class="lab">Deine Gerichte</span><div class="chips">${recs.map((r) => `<button class="chip" data-act="${food ? "logRecipe" : "setOwn"}" data-v="${r.id}">${esc(r.n)}${nums ? ` · ${n0(recipeK(r))} kcal` : ""}</button>`).join("")}</div>` : "";
   ui.sheet = {
-    kind: "html", title: `${slotName(slot)} hinzufügen`, slot, recent,
-    html: `<input id="fS" type="search" placeholder="Suchen: z. B. Banane, Döner, Big Mac, Pils" autocomplete="off" aria-label="Lebensmittel suchen">
-    <div id="fPick"></div><div id="fRes" style="margin-top:6px"></div>
-    ${planned.length ? `<span class="lab">Aus deinem Plan</span><div class="chips">${planned.map((x) => `<button class="chip" data-act="quickPlan" data-v="${slot}|${x.id}|${di}">${esc(mealOf(x.id).n)}</button>`).join("")}</div>` : ""}
-    ${recent.length ? `<span class="lab">Zuletzt gegessen</span><div class="chips">${recent.map((f, i) => `<button class="chip" data-act="quickRecent" data-v="${slot}|${i}">${esc(f.n)}</button>`).join("")}</div>` : ""}
-    ${(S.myfoods || []).length ? `<span class="lab">Deine Lebensmittel</span><div class="chips">${S.myfoods.map((f, i) => `<button class="chip" data-act="pickOwn" data-v="${i}">${esc(f.n)}</button>`).join("")}</div>` : ""}
+    kind: "html", ctx, slot: ctx.slot,
+    title: food ? `${slotName(ctx.slot)} hinzufügen` : `${slotName(S.plan.days[ctx.di][ctx.j].s)} am ${WDL[ctx.di]}`,
+    html: `${food ? "" : recChips + `<span class="lab">${recs.length ? "Oder neues Gericht zusammenstellen" : "Gericht aus Zutaten zusammenstellen"}</span>`}
+    <input id="fS" type="search" placeholder="Zutat suchen: z. B. Frischkäse, Maiswaffel" autocomplete="off" aria-label="Lebensmittel suchen">
+    <div id="fPick"></div><div id="fRes" style="margin-top:6px"></div><div id="fBasket"></div>
+    ${food ? recChips + extra + `
     <details style="margin-top:14px"><summary>Nicht gefunden? Selbst eintragen ▾</summary>
     <label class="lab" for="fN">Was?</label><input id="fN" type="text" placeholder="z. B. Mamas Linsensuppe" maxlength="80">
     ${nums ? `<div class="two"><div><label class="lab" for="fK">kcal (ca.)</label><input id="fK" type="text" inputmode="numeric" placeholder="450"></div><div><label class="lab" for="fP">Eiweiß g</label><input id="fP" type="text" inputmode="numeric" placeholder="25"></div></div>` : ""}
     <label class="row small sub" style="margin-top:10px"><input id="fSave" type="checkbox" style="width:20px;height:20px;accent-color:var(--ice)"> Als eigenes Lebensmittel merken (pro Portion)</label>
-    <button class="btn full" style="margin-top:12px" data-act="saveFood" data-v="${slot}">Speichern</button></details>`,
+    <button class="btn full" style="margin-top:12px" data-act="saveFood" data-v="${ctx.slot}">Speichern</button></details>` : ""}`,
   };
-  render();
-  setTimeout(() => { const el = document.getElementById("fS"); if (el) el.focus(); }, 50);
+  render(); renderBasket();
 }
 let lastHits = [];
 function foodResults() {
   const el = document.getElementById("fRes"), q = (document.getElementById("fS") || {}).value || "";
   if (!el) return;
-  lastHits = foodSearch(q, S.myfoods || []);
+  lastHits = foodSearch(q, [...recipeFoods(), ...(S.myfoods || [])]);
   const nums = showNums();
-  el.innerHTML = !q.trim() ? "" : lastHits.length ? `<ul class="list">${lastHits.map((f, i) => `<li data-act="pickFood" data-v="${i}" style="cursor:pointer"><div class="grow"><div>${esc(f.n)}</div><div class="sub small">${f.own != null ? "Eigenes" : esc(f.c)}${nums ? ` · ${f.unit ? `${n0(f.k)} kcal pro Stück` : `${n0(f.k)} kcal / 100 ${f.ml ? "ml" : "g"}`}` : ""}</div></div><span class="sub">›</span></li>`).join("")}</ul>` : `<div class="sub small">Nichts gefunden – unten „Selbst eintragen“.</div>`;
+  el.innerHTML = !q.trim() ? "" : lastHits.length ? `<ul class="list">${lastHits.map((f, i) => `<li data-act="pickFood" data-v="${i}" style="cursor:pointer"><div class="grow"><div>${esc(f.n)}</div><div class="sub small">${f.own != null ? esc(f.c || "Eigenes") : esc(f.c)}${nums ? ` · ${f.unit ? `${n0(f.k)} kcal pro ${f.rid ? "Gericht" : "Stück"}` : `${n0(f.k)} kcal / 100 ${f.ml ? "ml" : "g"}`}` : ""}</div></div><span class="sub">›</span></li>`).join("")}</ul>` : `<div class="sub small">Nichts gefunden${ui.sheet.ctx.kind === "food" ? " – unten „Selbst eintragen“" : ""}.</div>`;
 }
 /* gewählte Zutat: Menge (g/ml oder Stück) mit Portions-Knöpfen und Live-Vorschau */
 function showPick(f) {
   ui.pick = f;
-  const el = document.getElementById("fPick"), nums = showNums();
-  const unit = f.unit ? "Stück" : f.ml ? "ml" : "g", start = f.unit ? 1 : f.por.length ? f.por[0][1] : 100;
+  const el = document.getElementById("fPick"), food = ui.sheet.ctx.kind === "food", g = f.ml ? "ml" : "g";
+  // Einheit: Stück-Artikel zählen; sonst Gramm/ml oder eine Portion der Liste („Stück“, „Scheibe“ …) mit Anzahl
+  const unitSel = f.unit ? `<span class="sub">${f.rid ? "Portion" : "Stück"}</span>`
+    : `<select id="fUnit" style="max-width:190px" aria-label="Einheit"><option value="g">${g}</option>${f.por.map(([n, w], i) => `<option value="${i}" ${i === 0 ? "selected" : ""}>${esc(n)}${/\(/.test(n) ? "" : ` (${fmtAmt(w)} ${g})`}</option>`).join("")}</select>`;
+  const start = f.unit || f.por.length ? 1 : 100;
+  const chips = f.unit ? [0.5, 1, 2, 3, 5].map((n) => `<button class="chip" data-act="por" data-v="u|${n}">${fmtAmt(n)} ×</button>`).join("")
+    : f.por.map(([n], i) => `<button class="chip" data-act="por" data-v="${i}|1">1 ${esc(n)}</button>`).join("") + [50, 100, 200].map((n) => `<button class="chip" data-act="por" data-v="g|${n}">${n} ${g}</button>`).join("");
   el.innerHTML = `<div class="panel gold" style="margin:10px 0"><div class="row sp"><b>${esc(f.n)}</b><button class="x" data-act="unpick" aria-label="Andere Auswahl">×</button></div>
-    <div class="row" style="margin-top:8px"><input id="fAmt" type="text" inputmode="decimal" value="${nf(start, start % 1 ? 1 : 0)}" style="max-width:120px" aria-label="Menge"><span class="sub">${unit}</span><div class="grow"></div><div id="fPrev" class="mono"></div></div>
-    <div class="chips" style="margin-top:8px">${f.unit ? [0.5, 1, 2, 3].map((n) => `<button class="chip" data-act="por" data-v="${n}">${nf(n, n % 1 ? 1 : 0)} ×</button>`).join("") : f.por.map(([n, g]) => `<button class="chip" data-act="por" data-v="${g}">${esc(n)}${/\(/.test(n) ? "" : ` (${g} ${unit})`}</button>`).join("") + `<button class="chip" data-act="por" data-v="100">100 ${unit}</button>`}</div>
+    <div class="row wrap" style="margin-top:8px"><input id="fAmt" type="text" inputmode="decimal" value="${fmtAmt(start)}" style="max-width:90px" aria-label="Menge">${unitSel}<div class="grow"></div><div id="fPrev" class="mono"></div></div>
+    <div class="chips" style="margin-top:8px">${chips}</div>
     ${f.est ? `<div class="note">Eiweiß teils geschätzt – die Angabe auf deiner Packung hat Vorrang.</div>` : ""}
-    <button class="btn full" style="margin-top:10px" data-act="addPicked">Hinzufügen</button></div>`;
+    <div class="acts">${food ? `<button class="btn" data-act="addPicked">Eintragen</button>` : ""}<button class="btn ${food ? "sec" : ""}" data-act="addBasket">+ ${food ? "Weitere Zutat" : "Zum Gericht"}</button></div></div>`;
   document.getElementById("fRes").innerHTML = "";
   pickPreview();
-  if (!nums) document.getElementById("fPrev").textContent = "";
 }
 function pickCalc() {
-  const f = ui.pick, a = num((document.getElementById("fAmt") || {}).value);
-  if (!f || !(a > 0)) return null;
-  const m = f.unit ? a : a / 100;
-  return { a, k: Math.round(f.k * m), p: Math.round(f.p * m * 10) / 10 };
+  const f = ui.pick, a = num((document.getElementById("fAmt") || {}).value), u = (document.getElementById("fUnit") || {}).value;
+  if (!f || !(a > 0) || a > 5000) return null;
+  let it;
+  if (f.unit || u == null || u === "g") it = itemOf(f, a);
+  else { const [pn, w] = f.por[+u]; it = itemOf(f, a * w, a, pn); }
+  return { a, it, k: Math.round(itemK(it)), p: Math.round(itemP(it) * 10) / 10 };
 }
 function pickPreview() { const el = document.getElementById("fPrev"), c = pickCalc(); if (el && showNums()) el.textContent = c ? `${n0(c.k)} kcal · ${nf(c.p, c.p < 10 ? 1 : 0)} g Eiweiß` : ""; }
+/* der Korb: gesammelte Zutaten mit Summe; je nach Einsatz eintragen (+ optional als Gericht merken) oder als Gericht in den Plan setzen */
+function renderBasket() {
+  const el = document.getElementById("fBasket");
+  if (!el || !ui.sheet) return;
+  const b = ui.basket || [], nums = showNums(), food = ui.sheet.ctx.kind === "food";
+  if (!b.length) { el.innerHTML = food ? "" : `<div class="sub small" style="margin-top:8px">Zutaten suchen, Menge wählen, „+ Zum Gericht“ – so entsteht dein eigenes Gericht.</div>`; return; }
+  const K = b.reduce((a, it) => a + itemK(it), 0), Pr = b.reduce((a, it) => a + itemP(it), 0);
+  el.innerHTML = `<div class="panel" style="margin-top:10px"><div class="row sp"><h3 style="margin:0">${food ? "Deine Mahlzeit" : "Dein Gericht"}</h3>${nums ? `<span class="mono sub small">${n0(K)} kcal · ${n0(Pr)} g Eiweiß</span>` : ""}</div>
+    <ul class="list">${b.map((it, i) => `<li><div class="grow">${esc(itemLabel(it))}${nums ? `<div class="sub small">${n0(itemK(it))} kcal · ${nf(itemP(it), itemP(it) < 10 ? 1 : 0)} g Eiweiß</div>` : ""}</div><button class="x" data-act="bDel" data-v="${i}" aria-label="Entfernen">×</button></li>`).join("")}</ul>
+    <label class="lab" for="bName">${food ? "Als Gericht speichern (freiwillig)" : "Name des Gerichts"}</label><input id="bName" type="text" maxlength="60" placeholder="z. B. Frischkäse mit Maiswaffeln">
+    <button class="btn full" style="margin-top:10px" data-act="${food ? "bLog" : "bPlan"}">${food ? "Alle eintragen" : "Speichern & einsetzen"}</button></div>`;
+}
+function logItems(items, slot, d) {
+  const nums = showNums();
+  for (const it of items) addFood(d, { s: slot, n: itemLabel(it).slice(0, 80), k: nums ? Math.round(itemK(it)) : 0, p: nums ? Math.round(itemP(it)) : 0 });
+}
+const closePicker = (msg) => { ui.sheet = null; ui.pick = null; ui.basket = []; if (msg) toast(msg); render(); };
 
 /* Aktionen */
-A.day = (v, t, a) => {
-  const d = addDays(parse(ui.day || t), +v); if (d <= today()) { ui.day = iso(d); render(); }
-};
-A.addFood = (v, t, a) => {
-  addFoodSheet(v);
-};
-A.saveFood = (v, t, a) => {
+A.day = (v, t) => { const d = addDays(parse(ui.day || t), +v); if (d <= today()) { ui.day = iso(d); render(); } };
+A.addFood = (v) => addFoodSheet(v);
+A.saveFood = (v, t) => {
   const n = (document.getElementById("fN").value || "").trim();
   if (!n) return toast("Bitte eintragen, was du gegessen hast.");
   const k = document.getElementById("fK"), p = document.getElementById("fP");
   const item = { s: v, n: n.slice(0, 80), k: k ? Math.max(0, Math.min(5000, Math.round(num(k.value) || 0))) : 0, p: p ? Math.max(0, Math.min(400, Math.round(num(p.value) || 0))) : 0 };
   addFood(ui.day || t, item);
   if (document.getElementById("fSave").checked) { S.myfoods = (S.myfoods || []).filter((f) => f.n !== item.n); S.myfoods.push({ n: item.n, k: item.k, p: item.p, unit: true, por: [["Portion", 1]], c: "Eigenes" }); save(); }
-  ui.sheet = null; render();
+  closePicker();
 };
-A.pickFood = (v, t, a) => {
-  showPick(lastHits[+v]);
+A.pickFood = (v) => showPick(lastHits[+v]);
+A.unpick = () => { ui.pick = null; document.getElementById("fPick").innerHTML = ""; foodResults(); };
+A.por = (v) => {
+  const [u, n] = v.split("|"), sel = document.getElementById("fUnit");
+  if (sel && u !== "u") sel.value = u;
+  document.getElementById("fAmt").value = fmtAmt(+n); pickPreview();
 };
-A.pickOwn = (v, t, a) => {
-  const f = S.myfoods[+v]; showPick({ ...f, own: +v });
+/* sofort eintragen: diese Zutat plus alles, was schon im Korb liegt */
+A.addPicked = (v, t) => {
+  const c = pickCalc();
+  if (!c) return toast("Bitte eine Menge eingeben.");
+  const items = [...(ui.basket || []), c.it];
+  logItems(items, ui.sheet.ctx.slot, ui.day || t);
+  closePicker(items.length > 1 ? `${items.length} Zutaten eingetragen` : "Eingetragen");
 };
-A.unpick = (v, t, a) => {
-  ui.pick = null; document.getElementById("fPick").innerHTML = ""; foodResults();
+A.addBasket = () => {
+  const c = pickCalc();
+  if (!c) return toast("Bitte eine Menge eingeben.");
+  ui.basket.push(c.it); ui.pick = null;
+  document.getElementById("fPick").innerHTML = ""; const s = document.getElementById("fS"); s.value = ""; foodResults(); renderBasket(); s.focus();
 };
-A.por = (v, t, a) => {
-  const el = document.getElementById("fAmt"); el.value = nf(+v, +v % 1 ? 1 : 0); pickPreview();
+A.bDel = (v) => { ui.basket.splice(+v, 1); renderBasket(); };
+A.bLog = (v, t) => {
+  const name = (document.getElementById("bName") || {}).value;
+  if (name && name.trim()) saveRecipe(name, ui.basket);
+  logItems(ui.basket, ui.sheet.ctx.slot, ui.day || t);
+  closePicker(name && name.trim() ? "Eingetragen und als Gericht gespeichert" : "Eingetragen");
 };
-A.addPicked = (v, t, a) => {
-  const f = ui.pick, c = pickCalc();
-  if (!f || !c) return toast("Bitte eine Menge eingeben.");
-  const unit = f.unit ? (c.a === 1 ? "" : `${nf(c.a, c.a % 1 ? 1 : 0)} × `) : "";
-  const label = f.unit ? `${unit}${f.n}` : `${f.n} (${nf(c.a, c.a % 1 ? 1 : 0)} ${f.ml ? "ml" : "g"})`;
-  addFood(ui.day || t, { s: ui.sheet.slot, n: label.slice(0, 80), k: showNums() ? c.k : 0, p: showNums() ? Math.round(c.p) : 0 });
-  ui.sheet = null; ui.pick = null; toast("Eingetragen"); render();
+A.logRecipe = (v, t) => {
+  const r = recipeOf(v); if (!r) return;
+  const nums = showNums();
+  addFood(ui.day || t, { s: ui.sheet.ctx.slot, n: r.n, k: nums ? Math.round(recipeK(r)) : 0, p: nums ? Math.round(recipeP(r)) : 0, r: r.id });
+  closePicker("Eingetragen");
 };
-A.quickRecent = (v, t, a) => {
-  const [s, i] = v.split("|"), f = ui.sheet.recent[+i]; addFood(ui.day || t, { s, n: f.n, k: f.k || 0, p: f.p || 0 }); ui.sheet = null; render();
+A.quickRecent = (v, t) => {
+  const f = ui.sheet.ctx.recent[+v]; addFood(ui.day || t, { s: ui.sheet.ctx.slot, n: f.n, k: f.k || 0, p: f.p || 0 }); closePicker();
 };
-A.quickPlan = (v, t, a) => {
-  const [s, id, di] = v.split("|"), m = mealOf(id), f = dayFactor(S.plan.days[+di]); addFood(ui.day || t, { s, n: m.n, k: showNums() ? Math.round(baseKcal(m) * f) : 0, p: showNums() ? Math.round(baseProt(m) * f) : 0 }); ui.sheet = null; render();
+A.quickPlan = (v, t) => {
+  const [di, j] = v.split("|").map(Number), x = S.plan.days[di][j], info = slotInfo(x, dayFactor(S.plan.days[di])), nums = showNums();
+  addFood(ui.day || t, { s: ui.sheet.ctx.slot, n: info.n, k: nums ? Math.round(info.k) : 0, p: nums ? Math.round(info.p) : 0 }); closePicker();
 };
-A.delFood = (v, t, a) => {
+A.delFood = (v, t) => {
   const d = ui.day || t; S.food[d] = foodOf(d).filter((f) => f.id !== v); if (!S.food[d].length) delete S.food[d]; save(); render();
 };
