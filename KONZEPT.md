@@ -1,0 +1,61 @@
+# Ringwaage – Konzept und Aufbau
+
+Kurz gehaltene Karte für Änderungen. **Für eine Änderung reicht es meist, diese Datei und die eine betroffene Datei aus `src/` zu lesen.**
+
+## Grundsätze (nicht ändern ohne Absprache)
+- Daten nur auf dem Gerät (`localStorage`, Schlüssel `ringwaage.v1`). Keine Server, keine Konten, nicht kommerziell.
+- Wie Ringzeit: Energie nur als Spanne, nie unter dem Grundumsatz. Unter 18 kein Kalorienzählen und kein Abnehmen. Unter 15 keine Gewichtsziele und keine Gewichtsklasse. Bei Essstörung keine Zahlen. Keine Tipps zum Abkochen, Entwässern oder Hungern vor dem Wiegen.
+- Ringzeit wird nur gelesen (Export-Datei `app: "ringzeit"`). Ringwaage schreibt nie nach Ringzeit.
+- Keine Bibliotheken, kein Framework. Eine HTML-Datei zur Auslieferung.
+
+## Ordner
+```
+src/shell.html        Grundgerüst (<head>, #app, #nav)
+src/style.css         Alle Styles (Farben wie Ringzeit, Variablen in :root)
+src/sw.js             Service Worker (offline, eigene Caches „ringwaage-…“)
+src/icons/            App-Icons
+src/data/             Reine Daten, keine Logik
+  10-gerichte.js        ING (Zutaten je 100 g) und MEALS (Gerichte für den Wochenplan)
+  11-ernaehrungsformen.js  DIETS, FAITH, INTOL, Namen der Mahlzeiten
+  20-lebensmittel.js    Suchliste (Textblock FOOD_SRC) + foodSearch()
+src/app/              Logik und Ansichten, Ladereihenfolge = Dateiname
+  10-basis.js           Datum/Zahlen-Helfer, toast, offerFile, ringSvg, Aktions-Register A
+  11-zustand.js         S (alle Daten), ui (Ansicht), load/save/hydrate, Alter, showNums/deficitOK
+  12-gewicht.js         Wiegen, 7-Tage-Schnitt, Trend (kg/Woche)
+  13-energie.js         Bedarf (Mifflin-St Jeor × PAL + Training), Wasserziel
+  14-ringzeit.js        Ringzeit lesen, Turniere, Gewichtsklasse, Import
+  15-essen-daten.js     Essens-Einträge, kcal/Eiweiß pro Tag, Bedarf aus eigenen Daten
+  16-plan-logik.js      Filter nach Ernährungsform/Glaube/Allergien, Wochenplan, Portionen
+  17-diagramme.js       lineChart, barChart (SVG)
+  20-render.js          render(), Tabs, Sheet (Dialog), ask() (Rückfrage)
+  21-heute.js … 26-fragebogen.js   je ein Bereich: Ansicht + seine Aktionen
+  90-ereignisse.js      Klick/Input → act() → A[name]
+  99-start.js           Start
+tools/build.py        Baut index.html, sw.js, manifest + build/vorschau.html (für Claude)
+tests/daten.mjs       Schnelltest ohne Browser (Pläne, Lebensmittel, Suche, Energie)
+tests/e2e.py          Klicktest im Handy-Format, Bilder in build/shots/
+```
+
+## Wie eine Aktion funktioniert
+Ein Knopf trägt `data-act="name" data-v="wert"`. Der Klick ruft `A.name(v, heuteISO)`. Jede Bereichsdatei legt ihre Aktionen selbst an (`A.saveW = (v, t) => {…}`). Neue Funktion also: Knopf im Ansichts-HTML + `A.xyz` in derselben Datei.
+
+## Häufige Änderungen – welche Datei?
+| Änderung | Datei |
+|---|---|
+| Lebensmittel ergänzen | `src/data/20-lebensmittel.js`: eine Zeile `Name|kcal/100g|Eiweiß/100g|Portion:g|Suchwörter`, Markenartikel `=Name|kcal/Stück|Eiweiß/Stück|Suchwörter` |
+| Gericht für den Plan | `src/data/10-gerichte.js` (Zutaten müssen in `ING` stehen) |
+| Neue Ernährungsform/Glaubensregel | `src/data/11-ernaehrungsformen.js` (+ ggf. `allowed()` in `16-plan-logik.js`) |
+| Frage im Fragebogen | `src/app/26-fragebogen.js` (`ONB_STEPS`, `viewOnb`, `onbCheck`) |
+| Karte auf „Heute“ | `src/app/21-heute.js` |
+| Diagramm/Auswertung | `src/app/24-verlauf.js` (`insights()`) |
+| Rechenformel | `src/app/13-energie.js` |
+| Farben/Abstände | `src/style.css` |
+
+## Prüfen und ausliefern
+```
+python3 tools/build.py && node tests/daten.mjs && python3 tests/e2e.py
+```
+Danach im Repo nur die geänderten Dateien hochladen. Fürs iPhone zählen `index.html` und `sw.js`, die Quellen in `src/` sind fürs Weiterentwickeln da.
+
+## Datenformat (S)
+`profile` (Fragebogen), `weights [{date,kg}]`, `food {Datum: [{id,s,n,k,p,plan?}]}`, `water {Datum: Gläser à 250 ml}`, `sleep {Datum: h}`, `body [{date,waist,hip,…}]`, `plan {start,days,sig}`, `shop`, `myfoods`, `rz {at,log,comps}`. Neue Felder immer in `hydrate()` mit Standardwert anlegen, damit alte Sicherungen weiter laden.
