@@ -22,7 +22,7 @@ function reportRows(r) {
   if (nums && r.kcal != null) rows.push(["Ø Kalorien pro Tag", `${n0(r.kcal)} kcal`], ["Tage in der Zielspanne", `${r.inRange} von ${r.fd}`]);
   if (nums && r.p != null) rows.push(["Ø Eiweiß · Kohlenhydrate · Fett", `${n0(r.p)} · ${n0(r.kh)} · ${n0(r.fe)} g`]);
   if (!under15() && r.wn) rows.push(["Gewicht (7-Tage-Schnitt)", r.wn > 1 ? `${nf(r.w0)} → ${nf(r.w1)} kg (${r.w1 - r.w0 > 0 ? "+" : ""}${nf(r.w1 - r.w0)})` : `${nf(r.w1)} kg`]);
-  if (S.rz) rows.push(["Training (Ringzeit)", `${r.sess} Einheiten, ${r.min} Min.${nums && r.tk ? `, ca. ${n0(r.tk)} kcal` : ""}`]);
+  if (S.rz) rows.push(["Training (Ringzeit)", `${r.sess} Einheiten, ${r.min} Min.${nums && r.tk ? `, geschätzt ca. ${n0(r.tk)} kcal zusätzlich` : ""}`]);
   if (r.sleep != null) rows.push(["Ø Schlaf", `${nf(r.sleep)} h`]);
   if (r.water != null) rows.push(["Ø Trinken", `${nf(r.water)} l`]);
   return rows;

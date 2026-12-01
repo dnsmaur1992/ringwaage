@@ -334,3 +334,27 @@ nav.tabs button[aria-current=page] svg { color: var(--ice); }
 .zoomrow b { min-width: 38px; text-align: right; color: var(--frost); font-variant-numeric: tabular-nums; }
 .backupnote { margin-bottom: 14px; background: var(--panel); border-radius: 16px; color: var(--frost); font-size: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
 .backupnote .btn { width: auto; }
+.donebox { display: flex; align-items: center; gap: 12px; width: 100%; margin: 0 0 14px; padding: 12px 14px; border-radius: 16px; border: 1px solid var(--line); background: var(--panel); color: var(--frost); text-align: left; cursor: pointer; font: inherit; }
+.donebox .tick { flex: none; width: 26px; height: 26px; border-radius: 8px; border: 2px solid var(--line); display: grid; place-items: center; font-weight: 800; color: var(--ink); }
+.donebox.on { border-color: #2b4434; }
+.donebox.on .tick { background: var(--done); border-color: var(--done); }
+.donebox b { display: block; font-size: 15px; }
+.donebox small { display: block; font-size: 12.5px; color: var(--mist); }
+/* Hilfe wie in Ringzeit */
+.helpbtn { width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--line); background: none; color: var(--ice); font-size: 15px; font-weight: 700; cursor: pointer; padding: 0; }
+#helpQ { width: 100%; margin: 4px 0 12px; }
+.hsec, .hgrp { margin: 0 0 10px; }
+.hgrp > summary { font-weight: 700; padding: 10px 0; cursor: pointer; color: var(--frost); font-size: 15px; }
+.hq { border: 1px solid var(--line); border-radius: 12px; padding: 0 12px; margin: 6px 0; }
+.hq > summary { padding: 11px 0; cursor: pointer; font-weight: 600; color: var(--frost); font-size: 14.5px; }
+.hq p { margin: 0 0 10px; color: var(--mist); line-height: 1.5; font-size: 14px; }
+.hq .btn { margin: 0 0 12px; width: auto; }
+.hlp { box-shadow: 0 0 0 3px var(--ice) !important; border-radius: 14px; animation: hlpPulse 1s ease-in-out 3; }
+@keyframes hlpPulse { 50% { box-shadow: 0 0 0 7px color-mix(in srgb, var(--ice) 35%, transparent) !important; } }
+@media (prefers-reduced-motion: reduce) { .hlp { animation: none; } }
+.steps { display: flex; flex-direction: column; gap: 10px; margin-bottom: 10px; }
+.srow { display: flex; gap: 12px; align-items: flex-start; }
+.srow b { display: block; font-size: 15px; }
+.srow small { display: block; color: var(--mist); font-size: 13px; line-height: 1.45; }
+.st { flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 13px; background: var(--panel2); color: var(--mist); }
+.st.on { background: var(--done); color: var(--ink); }

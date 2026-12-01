@@ -5,6 +5,13 @@ function trendAt(dateStr, span = 7) {
   const w = S.weights.filter((x) => x.date >= from && x.date <= dateStr);
   return w.length ? w.reduce((a, x) => a + x.kg, 0) / w.length : null;
 }
+/* Gewicht für einen bestimmten Tag (Review 01.12.2026): 7-Tage-Schnitt bis zu diesem Tag, sonst die letzte Wiegung davor,
+   sonst das heutige. So ändern sich Bedarf und Trainingsverbrauch vergangener Tage nicht, wenn man später ab- oder zunimmt. */
+function kgAt(dateStr) {
+  const t = trendAt(dateStr); if (t != null) return t;
+  const before = S.weights.filter((w) => w.date <= dateStr); if (before.length) return before[before.length - 1].kg;
+  return curKg();
+}
 const curKg = () => { const t = trendAt(iso(today())); return t != null ? t : lastW() ? lastW().kg : num(P().startKg); };
 /* Steigung (kg pro Woche) über die letzten n Tage, lineare Regression, mindestens 4 Wiegungen über 10 Tage */
 function slope(days = 21) {

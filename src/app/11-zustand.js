@@ -72,7 +72,9 @@ function cProfile(q) {
 }
 function cRz(r) {
   if (!r || typeof r !== "object") return null;
-  return { at: isDate(r.at) ? r.at : iso(today()), sync: !!r.sync,
+  const rg = r.range && isDate(r.range.from) && isDate(r.range.to) && r.range.from <= r.range.to ? { from: r.range.from, to: r.range.to } : null;
+  return { at: isDate(r.at) ? r.at : iso(today()), sync: !!r.sync, ...(rg ? { range: rg } : {}), ...(r.ts != null ? { ts: cNum(r.ts, 0, 1e14, 0) } : {}),
+    ...(r.how === "sync" || r.how === "file" ? { how: r.how } : {}), ...(r.n != null ? { n: cNum(r.n, 0, 1e5, 0) } : {}), ...(r.nw != null ? { nw: cNum(r.nw, 0, 1e5, 0) } : {}),
     log: cArr(r.log).filter((e) => e && isDate(e.date)).map((e) => ({ date: e.date, minutes: cNum(e.minutes, 0, 600, 0), rpe: cNum(e.rpe, 1, 10, null), type: cTok(e.type), src: cTok(e.src), sport: cTok(e.sport) })),
     comps: cArr(r.comps, 200).filter((c) => c && isDate(c.date)).map((c) => ({ date: c.date, name: cStr(c.name, 60), wc: cNum(c.wc, 20, 200, null), kind: cTok(c.kind, "comp") })) };
 }
@@ -84,6 +86,8 @@ function hydrate(o) {
   s.weights = cArr(o.weights).filter((w) => w && isDate(w.date) && cNum(w.kg, 25, 250) != null).map((w) => ({ date: w.date, kg: +w.kg })).sort((a, b) => a.date.localeCompare(b.date));
   s.food = cDays(o.food, (v) => cArr(v, 60).map(cFood).filter(Boolean));
   s.water = cDays(o.water, (v) => cNum(v, 0, 40, null));
+  // vollständig erfasste Tage; alte Sicherungen haben keine – dann gilt kein Tag als vollständig
+  s.done = cDays(o.done, (v) => (v && typeof v === "object" ? { at: cNum(v.at, 0, 1e14, 0), ...(v.mod ? { mod: cNum(v.mod, 0, 1e14, 1) } : {}) } : null));
   s.sleep = cDays(o.sleep, (v) => cNum(v, 0, 24, null));
   s.shop = Object.fromEntries(Object.entries(cObj(o.shop)).slice(0, 500).filter(([k]) => k.length < 80).map(([k, v]) => [k, !!v]));
   s.body = cArr(o.body, 1000).filter((b) => b && isDate(b.date)).map((b) => { const e = { date: b.date }; for (const k of ["waist", "hip", "chest", "arm", "thigh", "bf"]) if (b[k] != null) { const v = cNum(b[k], 1, 300, null); if (v != null) e[k] = v; } return e; });
@@ -93,6 +97,7 @@ function hydrate(o) {
   s.recipes = cArr(o.recipes, 300).filter((r) => r && typeof r === "object").map((r) => ({ id: cTok(String(r.id || ""), "r" + uid()) || "r" + uid(), n: cStr(r.n, 60), items: cArr(r.items, 40).map(cFood).filter(Boolean) })).filter((r) => r.n && r.items.length);
   s.templates = cArr(o.templates, 50).filter((t) => t && typeof t === "object").map((t) => ({ id: cTok(String(t.id || ""), "t" + uid()) || "t" + uid(), n: cStr(t.n, 60), days: cWeek(t.days) })).filter((t) => t.n && t.days);
   if (o.syncAt != null) s.syncAt = cNum(o.syncAt, 0, 1e14, 0);
+  if (o.copyAt != null) s.copyAt = cNum(o.copyAt, 0, 1e14, 0);
   for (const k of ["backupAt", "backupSnooze"]) if (o[k] != null) s[k] = cNum(o[k], 0, 1e14, 0);
   s.autoTpl = typeof o.autoTpl === "string" ? cTok(o.autoTpl, null) : null;
   const pl = cObj(o.plan), wk = cWeek(pl.days);

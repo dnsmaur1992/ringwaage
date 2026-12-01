@@ -79,7 +79,8 @@ function viewOnb() {
       <span>Plan</span><span>${d.autoPlan ? esc(DIETS[d.diet].n) + (d.faith !== "none" ? ", " + esc(FAITH[d.faith].n) : "") : "selbst bestimmt"}</span><span>Mahlzeiten</span><span>${d.meals} pro Tag</span>
       <span>Schlaf</span><span>${nf(d.sleepGoal, 1)} h</span></div></div>
       ${e && e.floored ? `<div class="note gold">Deine Zielspanne liegt am Grundumsatz – weniger zeigt Ringwaage nie an.</div>` : ""}
-      <div class="note">Schätzwerte. Nach 2–4 Wochen zeigt dein Gewichtsverlauf, ob die Menge passt – Ringwaage rechnet das unter „Verlauf“ für dich nach.</div>`;
+      ${e ? `<div class="note">Schätzwerte aus einer Formel. Hast du an einem vergangenen Tag wirklich alles eingetragen, hake ihn im Tagebuch als „vollständig erfasst“ ab – nach 14 solchen Tagen am Stück schätzt Ringwaage unter „Verlauf“ zusätzlich, was deine eigenen Daten sagen.</div>` : ""}
+      <div class="note">Training aus Ringzeit kommt nur dazu, wenn du abgleichst (Profil → Ringzeit) – nicht automatisch im Hintergrund.</div>`;
   }
   const last = o.step === ONB_STEPS.length - 1;
   h += `<div class="foot">${o.step > 0 ? '<button class="btn sec" data-act="onbBack">Zurück</button>' : P().done ? '<button class="btn sec" data-act="onbCancel">Abbrechen</button>' : ""}<button class="btn" data-act="onbNext">${last ? "Plan erstellen & loslegen" : o.step === 0 ? "Los geht's" : "Weiter"}</button></div></div>`;

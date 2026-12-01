@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
 <title>Ringwaage</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Uw5miE1gJ7hBahonawnvqNBAIKNQIhwWoashzkow6yU='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://world.openfoodfacts.org https://search.openfoodfacts.org https://api.upcitemdb.com; media-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-f/v3BhJ6XQAzJ6c+OjlFooLAZbIqapfqFYo9LRlLbBA='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://world.openfoodfacts.org https://search.openfoodfacts.org https://api.upcitemdb.com; media-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'" />
 <meta name="referrer" content="no-referrer" />
 <meta name="description" content="Gewicht, Essen, Trinken und Schlaf – passend zu Ringzeit" />
 <meta name="theme-color" content="#0a0b0d" />
@@ -352,6 +352,30 @@ nav.tabs button[aria-current=page] svg { color: var(--ice); }
 .zoomrow b { min-width: 38px; text-align: right; color: var(--frost); font-variant-numeric: tabular-nums; }
 .backupnote { margin-bottom: 14px; background: var(--panel); border-radius: 16px; color: var(--frost); font-size: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
 .backupnote .btn { width: auto; }
+.donebox { display: flex; align-items: center; gap: 12px; width: 100%; margin: 0 0 14px; padding: 12px 14px; border-radius: 16px; border: 1px solid var(--line); background: var(--panel); color: var(--frost); text-align: left; cursor: pointer; font: inherit; }
+.donebox .tick { flex: none; width: 26px; height: 26px; border-radius: 8px; border: 2px solid var(--line); display: grid; place-items: center; font-weight: 800; color: var(--ink); }
+.donebox.on { border-color: #2b4434; }
+.donebox.on .tick { background: var(--done); border-color: var(--done); }
+.donebox b { display: block; font-size: 15px; }
+.donebox small { display: block; font-size: 12.5px; color: var(--mist); }
+/* Hilfe wie in Ringzeit */
+.helpbtn { width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--line); background: none; color: var(--ice); font-size: 15px; font-weight: 700; cursor: pointer; padding: 0; }
+#helpQ { width: 100%; margin: 4px 0 12px; }
+.hsec, .hgrp { margin: 0 0 10px; }
+.hgrp > summary { font-weight: 700; padding: 10px 0; cursor: pointer; color: var(--frost); font-size: 15px; }
+.hq { border: 1px solid var(--line); border-radius: 12px; padding: 0 12px; margin: 6px 0; }
+.hq > summary { padding: 11px 0; cursor: pointer; font-weight: 600; color: var(--frost); font-size: 14.5px; }
+.hq p { margin: 0 0 10px; color: var(--mist); line-height: 1.5; font-size: 14px; }
+.hq .btn { margin: 0 0 12px; width: auto; }
+.hlp { box-shadow: 0 0 0 3px var(--ice) !important; border-radius: 14px; animation: hlpPulse 1s ease-in-out 3; }
+@keyframes hlpPulse { 50% { box-shadow: 0 0 0 7px color-mix(in srgb, var(--ice) 35%, transparent) !important; } }
+@media (prefers-reduced-motion: reduce) { .hlp { animation: none; } }
+.steps { display: flex; flex-direction: column; gap: 10px; margin-bottom: 10px; }
+.srow { display: flex; gap: 12px; align-items: flex-start; }
+.srow b { display: block; font-size: 15px; }
+.srow small { display: block; color: var(--mist); font-size: 13px; line-height: 1.45; }
+.st { flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 13px; background: var(--panel2); color: var(--mist); }
+.st.on { background: var(--done); color: var(--ink); }
 
 </style>
 </head>
@@ -1693,6 +1717,124 @@ Jetzt sichern => Back up now
 Später => Later
 Letzte Sicherung: # => Last backup: #
 Noch keine Sicherung exportiert. => No backup exported yet.
+Tag vollständig erfasst => Day fully logged
+Nach dem Abhaken geändert – zählt weiter als vollständig. => Changed after ticking – still counts as complete.
+Zählt für die Bedarfs-Schätzung im Verlauf. => Counts for the needs estimate under Progress.
+Alles gegessen eingetragen? Dann abhaken – freiwillig. => Logged everything you ate? Then tick it – optional.
+Dein Bedarf => Your needs
+Formel-Schätzung (Grundumsatz × Alltag + Training) => Formula estimate (BMR × daily life + training)
+Aus deinen Daten geschätzt => Estimated from your data
+rund # kcal => about # kcal
+Aus # vollständig erfassten Tagen (# – #): Ø # kcal gegessen, # Wiegungen, Gewicht −# kg pro Woche. => From # fully logged days (# – #): avg. # kcal eaten, # weigh-ins, weight −# kg per week.
+Aus # vollständig erfassten Tagen (# – #): Ø # kcal gegessen, # Wiegungen, Gewicht +# kg pro Woche. => From # fully logged days (# – #): avg. # kcal eaten, # weigh-ins, weight +# kg per week.
+Grobe Schätzung, keine Messung. Vergessene Einträge und kurzfristige Gewichtsschwankungen (Wasser, Salz, Verdauung) können sie deutlich verzerren; umgerechnet wird vereinfacht mit #.# kcal pro kg. Deine Zielwerte ändert Ringwaage dadurch nicht. => A rough estimate, not a measurement. Forgotten entries and short-term weight swings (water, salt, digestion) can skew it a lot; it uses the simplified figure of #,# kcal per kg. Ringwaage doesn't change your targets because of it.
+Dafür fehlen noch vollständig erfasste Tage am Stück: # von #. Hake im Tagebuch vergangene Tage ab, an denen du alles eingetragen hast. => Still missing fully logged days in a row: # of #. In the diary, tick past days on which you logged everything.
+# vollständige Tage sind da (# – #), aber zu wenige Wiegungen: # von mindestens #, davon je # in den ersten und letzten # Tagen. => # complete days are there (# – #), but too few weigh-ins: # of at least #, with # each in the first and last # days.
+Aus # – # ergibt sich kein plausibler Wert (rund # kcal). Wahrscheinlich fehlen Einträge oder das Gewicht schwankte stark – darum zeigt Ringwaage keine Zahl. => # – # gives no plausible value (about # kcal). Probably entries are missing or your weight swung a lot – so Ringwaage shows no number.
+Eine Schätzung aus deinen eigenen Daten gibt es, sobald # Tage am Stück vollständig erfasst sind und du in dieser Zeit mindestens #-mal gewogen hast. => An estimate from your own data appears once # days in a row are fully logged and you weighed yourself at least # times in that period.
+# ältere Eintrag hat keine Angaben zu Kohlenhydraten und Fett. => # older entry has no carb and fat values.
+# ältere Einträge haben keine Angaben zu Kohlenhydraten und Fett. => # older entries have no carb and fat values.
+Wie entsteht mein Kalorienziel? => How is my calorie goal worked out?
+Ringwaage schätzt deinen Grundumsatz mit der Mifflin-St-Jeor-Formel (aus Gewicht, Größe, Alter, Geschlecht) und multipliziert ihn mit einem Faktor für deinen Alltag (sitzend #, stehend #, körperlich #). Dazu kommt der geschätzte Trainingsverbrauch. Je nach Ziel wird ein maßvolles Minus oder Plus abgezogen bzw. aufgeschlagen – nie unter den Grundumsatz. Das alles sind Schätzungen; dein Gewichtsverlauf zeigt nach einigen Wochen, ob die Menge passt. => Ringwaage estimates your basal metabolic rate with the Mifflin-St Jeor formula (from weight, height, age, sex) and multiplies it by a factor for your daily life (sitting #, standing #, physical #). The estimated training burn is added. Depending on your goal a moderate minus or plus is applied – never below your basal metabolic rate. All of this is an estimate; after a few weeks your weight trend shows whether the amount fits.
+Wie wird der Trainingsverbrauch geschätzt? => How is the training burn estimated?
+Gezeigt wird der geschätzte zusätzliche Verbrauch durch Training. Aus der Quelle (Compendium of Physical Activities #) stammen die MET-Werte: Kickboxen #, Kampfkunst mittleres Tempo #, Sandsack #, Boxen-Sparring #, Zirkel/Kondition #, Krafttraining ca. #, Mobility ca. #. Annahmen von Ringwaage selbst: Je Stufe der eingetragenen Anstrengung (RPE) über oder unter # werden # % auf- oder abgeschlagen, und die Spanne ±# % zeigt die Unsicherheit der Schätzung – sie ist keine garantierte Fehlergrenze. Gerechnet wird (MET − #) × Gewicht × Stunden: Das „− #“ zieht den Ruheanteil ab, der schon im Grundumsatz steckt, damit nichts doppelt zählt. Ohne Ringzeit nimmt Ringwaage den Wochenschnitt deiner Angaben aus dem Fragebogen mit # MET über Ruhe an. => What you see is the estimated additional burn from training. The MET values come from the source (Compendium of Physical Activities #): kickboxing #, martial arts moderate pace #, heavy bag #, boxing sparring #, circuit/conditioning #, strength training about #, mobility about #. Assumptions made by Ringwaage itself: for each step of your logged effort (RPE) above or below #, # % is added or taken off, and the ±# % range shows the uncertainty of the estimate – it is not a guaranteed error margin. The calculation is (MET − #) × weight × hours: the “− #” removes the resting part that is already in your basal metabolic rate, so nothing counts twice. Without Ringzeit, Ringwaage uses the weekly average from your questionnaire at # MET above rest.
+Ändern sich alte Tage, wenn ich ab- oder zunehme? => Do past days change when I lose or gain weight?
+Nein, beim Gewicht nicht: Für jeden Tag rechnet Ringwaage mit dem #-Tage-Schnitt deines Gewichts an diesem Tag (gibt es keinen, mit der letzten Wiegung davor). Alter, Größe und deine Einstellungen (Alltag, Ziel, Tempo) sind dagegen immer die heutigen – änderst du sie, verschieben sich auch die Zielspannen vergangener Tage. Eingetragenes Essen ändert sich nie. => Not because of weight: for each day Ringwaage uses the #-day average of your weight on that day (if there is none, the last weigh-in before it). Age, height and your settings (daily life, goal, pace) are always today's – if you change them, the target ranges of past days shift too. Logged food never changes.
+Was bedeutet „Tag vollständig erfasst“? => What does “Day fully logged” mean?
+Etwas eingetragen heißt nicht, dass alles eingetragen ist. Hast du an einem vergangenen Tag wirklich alles erfasst, was du gegessen und getrunken hast, hakst du ihn im Tagebuch ab. Das ist freiwillig. Nur abgehakte Tage zählen für die Schätzung deines Bedarfs aus deinen eigenen Daten. Änderst du einen abgehakten Tag, bleibt das Häkchen mit einem Hinweis. Tage aus alten Sicherungen gelten nicht als vollständig. => Logging something doesn't mean logging everything. If you really logged everything you ate and drank on a past day, tick it in the diary. It's optional. Only ticked days count for the estimate of your needs from your own data. If you change a ticked day, the tick stays with a note. Days from old backups don't count as complete.
+Wie schätzt Ringwaage meinen Bedarf aus meinen Daten? => How does Ringwaage estimate my needs from my data?
+Aus # vollständig erfassten Tagen am Stück und mindestens # Wiegungen im selben Zeitraum (je # in den ersten und letzten # Tagen): Durchschnitt der gegessenen kcal minus Gewichtsänderung × # kcal pro kg. Die # sind eine vereinfachte Modellannahme. Das Ergebnis ist eine grobe Schätzung: Vergessene Einträge, Wasser, Salz und Verdauung können es verzerren, und mehr Daten machen es nicht genauer, wenn sie unvollständig sind. Ringwaage ändert dadurch nie automatisch deine Zielwerte. Ergibt sich ein unplausibler Wert, zeigt Ringwaage keine Zahl, sondern was fehlt. => From # fully logged days in a row and at least # weigh-ins in the same period (# each in the first and last # days): average calories eaten minus weight change × # kcal per kg. The # is a simplified model assumption. The result is a rough estimate: forgotten entries, water, salt and digestion can skew it, and more data doesn't make it more accurate if it's incomplete. Ringwaage never changes your targets automatically because of it. If the value is implausible, Ringwaage shows no number but what's missing.
+Was ist der Unterschied zwischen Formel und Schätzung aus meinen Daten? => What's the difference between the formula and the estimate from my data?
+Die Formel-Schätzung rechnet aus Körperdaten, Alltag und Training – sie steht sofort zur Verfügung, kennt dich aber nicht persönlich. Die Schätzung aus deinen Daten nutzt, was du wirklich gegessen hast und wie sich dein Gewicht entwickelt hat – sie braucht dafür # vollständige Tage und ist ebenfalls nur eine Schätzung. Deine Zielwerte richten sich immer nach der Formel. => The formula estimate uses body data, daily life and training – it's available right away but doesn't know you personally. The estimate from your data uses what you actually ate and how your weight developed – it needs # complete days and is also just an estimate. Your targets always follow the formula.
+Woher kommen die Ziele für Eiweiß, Kohlenhydrate und Fett? => Where do the protein, carb and fat goals come from?
+Eiweiß #–# g pro kg Körpergewicht (Sporternährung, Morton et al. #), Fett #–# % der Energie und mindestens # g pro kg, Kohlenhydrate der Rest deiner Zielspanne. Bei einer Nierenerkrankung setzt Ringwaage kein Eiweißziel. => Protein #–# g per kg body weight (sports nutrition, Morton et al. #), fat #–# % of energy and at least # g per kg, carbs the rest of your target range. With kidney disease Ringwaage sets no protein goal.
+Ein Lebensmittel fehlt – was tun? => A food is missing – what now?
+Unten im Eintragen-Dialog „Freies Lebensmittel eintragen“ öffnen und Name, kcal und – wenn du sie hast – Eiweiß, Kohlenhydrate und Fett angeben. Mit dem Häkchen „merken“ steht es danach in der Suche. Mehr Produkte findest du mit der Online-Suche. => At the bottom of the add dialog open “Enter a custom food” and enter the name, kcal and – if you have them – protein, carbs and fat. With the “remember” tick it shows up in search afterwards. You find more products with the online search.
+Wie funktioniert der Barcode-Scan? => How does barcode scanning work?
+Online-Suche unter Profil einschalten, dann im Eintragen-Dialog auf das Barcode-Symbol tippen. Etwa #–# cm Abstand halten, mit zwei Fingern oder dem Regler zoomen und einmal aufs Ziel tippen zum Scharfstellen. Gesucht wird auf dem Handy, bei Open Food Facts, den anderen Open-…-Facts-Datenbanken und zuletzt bei UPCitemdb (nur Name). Unbekannte Produkte trägst du einmal ein – danach kennt Ringwaage den Barcode. => Turn on online search under Profile, then tap the barcode symbol in the add dialog. Keep about #–# cm away, zoom with two fingers or the slider and tap the target once to focus. Ringwaage looks on your phone, at Open Food Facts, the other Open … Facts databases and finally UPCitemdb (name only). Unknown products you enter once – after that Ringwaage knows the barcode.
+Wie kommt mein Training aus Ringzeit hierher? => How does my training get here from Ringzeit?
+Über die Zwischenablage, nicht automatisch im Hintergrund: In Ringzeit unter Profil → Ringwaage „Abgleichen“ tippen, dann hier unter Profil → Ringzeit „Abgleichen“. Danach in Ringzeit noch einmal, damit dein Gewicht dort ankommt. Unter Profil → Ringzeit siehst du, wann zuletzt übernommen wurde und bis zu welchem Tag Trainings bekannt sind. Für Tage danach rechnet Ringwaage mit deinem Wochenschnitt – sie gelten nicht als Ruhetage, und ab # Tagen erinnert „Heute“ ans Abgleichen. Wiederholtes Abgleichen zählt nichts doppelt; in Ringzeit geänderte oder gelöschte Einheiten werden übernommen. => Via the clipboard, not automatically in the background: in Ringzeit tap “Sync” under Profile → Ringwaage, then here under Profile → Ringzeit tap “Sync”. Then once more in Ringzeit so your weight arrives there. Under Profile → Ringzeit you see when data was last taken over and up to which day training is known. For days after that Ringwaage uses your weekly average – they don't count as rest days, and after # days “Today” reminds you to sync. Syncing again never counts anything twice; sessions changed or deleted in Ringzeit are taken over.
+Warum zeigt Ringwaage den #-Tage-Schnitt? => Why does Ringwaage show the #-day average?
+Das Gewicht schwankt von Tag zu Tag um #–# kg (Wasser, Salz, Verdauung). Der Schnitt der letzten # Tage zeigt die echte Richtung. Am besten morgens nach dem Aufstehen wiegen. => Weight varies by #–# kg from day to day (water, salt, digestion). The average of the last # days shows the real direction. Best weigh yourself in the morning after getting up.
+Was zeigt die Karte Gewichtsklasse? => What does the weight class card show?
+Abstand deines #-Tage-Schnitts zum Limit und wie viel pro Woche bis zum Turnier nötig wäre. Ab mehr als # % deines Gewichts pro Woche rät Ringwaage, mit dem Trainer über die Klasse zu sprechen. Abkochen, Sauna oder Hungern vor dem Wiegen empfiehlt Ringwaage nie. => The gap between your #-day average and the limit, and how much per week would be needed until the tournament. Above # % of your weight per week Ringwaage suggests talking to your coach about the class. Ringwaage never recommends cutting, sauna or starving before the weigh-in.
+Warum sehe ich keine Kalorien? => Why don't I see any calories?
+Unter # Jahren, bei einer angegebenen Essstörung oder wenn du „ohne Zahlen“ gewählt hast, zeigt Ringwaage keine Kalorien und keine Abnehmziele – nur, was und wann du isst, dazu Trinken und Schlaf. In Schwangerschaft und Stillzeit gibt es kein Defizit, bei einer Nierenerkrankung kein Eiweißziel. => Under #, with an eating disorder entered or if you chose “without numbers”, Ringwaage shows no calories and no weight-loss goals – only what and when you eat, plus drinking and sleep. During pregnancy and breastfeeding there is no deficit, with kidney disease no protein goal.
+Ersetzt Ringwaage eine Beratung? => Does Ringwaage replace professional advice?
+Nein. Alle Werte sind Schätzungen und gerundete Richtwerte. Bei gesundheitlichen Fragen, Erkrankungen oder einem Gewichtsmachen vor Turnieren sprich mit Ärztin, Arzt oder Trainer. => No. All values are estimates and rounded guide values. For health questions, illnesses or making weight before tournaments, talk to a doctor or your coach.
+Wie teile ich meine Woche mit dem Trainer? => How do I share my week with my coach?
+Oben im Verlauf „Bericht teilen“ tippen, # oder # Tage wählen und als Text oder Bild teilen. Es geht nur das raus, was dort steht. => Tap “Share report” at the top of Progress, choose # or # days and share as text or image. Only what is shown there is shared.
+Wo sind meine Daten und wie sichere ich sie? => Where is my data and how do I back it up?
+Alles liegt nur auf diesem Handy. Unter Profil → App & Daten „Exportieren“ speichert eine Sicherung, z. B. in iCloud Drive; „Importieren“ lädt sie wieder. Alle # Tage erinnert Ringwaage dezent daran. => Everything is only on this phone. Under Profile → App & data, “Export” saves a backup, e.g. to iCloud Drive; “Import” loads it again. Every # days Ringwaage gently reminds you.
+Wie stelle ich auf Englisch um? => How do I switch to English?
+Oben rechts DE/EN antippen oder unter Profil → App & Daten. Namen von Lebensmitteln und Gerichten bleiben Deutsch. => Tap DE/EN at the top right or go to Profile → App & data. Names of foods and meals stay in German.
+Hilfe & Fragen => Help & questions
+Hilfe durchsuchen => Search help
+Nichts gefunden. => Nothing found.
+Auf dieser Seite => On this page
+Hinzeigen › => Show me ›
+Hilfe => Help
+Erste Schritte => Getting started
+Essen & Kalorien => Food & calories
+Bedarf & Auswertung => Needs & analysis
+Training & Ringzeit => Training & Ringzeit
+Gewicht & Gewichtsklasse => Weight & weight class
+Daten, Sicherung & Sprache => Data, backup & language
+Training geschätzt ⓘ => Training estimated ⓘ
+Training geschätzt (Ø) ⓘ => Training estimated (avg.) ⓘ
+Training heute – geschätzt => Training today – estimated
+ca. +#–# kcal => approx. +#–# kcal
+ca. +#–# => approx. +#–#
+ca. +# => approx. +#
+Geschätzter zusätzlicher Verbrauch aus Ringzeit – schon in deinem Ziel eingerechnet. => Estimated additional burn from Ringzeit – already included in your goal.
+# Einheiten, # Min., geschätzt ca. # kcal zusätzlich => # sessions, # min, estimated approx. # kcal extra
+Bericht teilen => Share report
+Von Ringzeit übernommen => Taken from Ringzeit
+# Einheiten (# – #), # neue Gewichte, Profil. Heute geschätzt ca. +# kcal Training. => # sessions (# – #), # new weights, profile. Today estimated approx. +# kcal training.
+# Einheiten (# – #), # neue Gewichte. Heute geschätzt ca. +# kcal Training. => # sessions (# – #), # new weights. Today estimated approx. +# kcal training.
+# Einheiten (# – #), keine neuen Gewichte. Heute geschätzt ca. +# kcal Training. => # sessions (# – #), no new weights. Today estimated approx. +# kcal training.
+# Einheiten (# – #), keine neuen Gewichte, Profil. Heute geschätzt ca. +# kcal Training. => # sessions (# – #), no new weights, profile. Today estimated approx. +# kcal training.
+# Einheiten (# – #), # neue Gewichte, Profil. => # sessions (# – #), # new weights, profile.
+# Einheiten (# – #), # neue Gewichte. => # sessions (# – #), # new weights.
+# Einheiten (# – #), keine neuen Gewichte. => # sessions (# – #), no new weights.
+# Einheiten (# – #), keine neuen Gewichte, Profil. => # sessions (# – #), no new weights, profile.
+Nichts übernommen => Nothing taken over
+Die Zwischenablage ließ sich nicht lesen. => The clipboard couldn't be read.
+In der Zwischenablage lagen noch die Daten von Ringwaage selbst. => The clipboard still held Ringwaage's own data.
+In der Zwischenablage lagen keine Ringzeit-Daten. => There was no Ringzeit data on the clipboard.
+Für Ringzeit kopiert => Copied for Ringzeit
+Gewichte und Profil liegen in der Zwischenablage – übernommen sind sie erst, wenn du in Ringzeit „Abgleichen“ tippst. => Weights and profile are on the clipboard – they're only taken over once you tap “Sync” in Ringzeit.
+Noch nicht kopiert => Not copied yet
+iOS hat das Schreiben verweigert. Tippe unten auf „Für Ringzeit kopieren“. => iOS refused to write. Tap “Copy for Ringzeit” below.
+Nächster Schritt: => Next step:
+Öffne Ringzeit, tippe dort unter Profil → Ringwaage auf „Abgleichen“ und dann hier noch einmal. => Open Ringzeit, tap “Sync” under Profile → Ringwaage there and then here again.
+Öffne jetzt Ringzeit und tippe dort auf „Abgleichen“, damit dein Gewicht ankommt. => Now open Ringzeit and tap “Sync” there so your weight arrives.
+Kopiere die Daten für Ringzeit und tippe dann in Ringzeit auf „Abgleichen“. => Copy the data for Ringzeit and then tap “Sync” in Ringzeit.
+In Ringzeit unter Profil → Ringwaage „Abgleichen“ tippen. Kommt dort ein Textfeld, den ganzen Text kopieren und hier einfügen: => In Ringzeit tap “Sync” under Profile → Ringwaage. If a text box appears there, copy all the text and paste it here:
+Noch nichts aus Ringzeit übernommen. Bis dahin rechnet Ringwaage mit dem Wochenschnitt aus deinem Fragebogen. => Nothing taken from Ringzeit yet. Until then Ringwaage uses the weekly average from your questionnaire.
+Zuletzt übernommen => Last taken over
+Von => From
+Ringzeit (Abgleich) => Ringzeit (sync)
+Ringzeit (Sicherungsdatei) => Ringzeit (backup file)
+Übernommen => Taken over
+# Einheiten, # neue Gewichte => # sessions, # new weights
+Trainings bekannt bis => Training known until
+An Ringzeit kopiert => Copied to Ringzeit
+# (übernimmt Ringzeit erst beim Abgleichen dort) => # (Ringzeit only takes it over when you sync there)
+noch nie => never
+# Uhr => #
+Einheiten nach dem # kennt Ringwaage noch nicht – dort rechnet sie mit deinem Wochenschnitt, der echte Trainingsverbrauch kann fehlen. Abgleichen holt sie. => Ringwaage doesn't know sessions after # yet – it uses your weekly average there, the real training burn may be missing. Syncing gets them.
+Einheiten nach dem # kennt Ringwaage noch nicht. Abgleichen holt sie. => Ringwaage doesn't know sessions after # yet. Syncing gets them.
+Der Abgleich läuft nicht automatisch im Hintergrund, sondern nur, wenn du ihn anstößt. Übertragen werden nur: abgeschlossene Einheiten (Datum, Dauer, Anstrengung, Art), Turniere, Gewichte und Geburtsdatum, Geschlecht, Größe. => Syncing doesn't run automatically in the background, only when you start it. Only these are transferred: completed sessions (date, duration, effort, type), tournaments, weights and date of birth, sex, height.
+So geht's: #. In Ringzeit unter Profil → Ringwaage auf „Abgleichen“ tippen. #. Hier auf „Abgleichen“ tippen. #. In Ringzeit noch einmal, damit dein Gewicht dort ankommt. => How it works: #. In Ringzeit tap “Sync” under Profile → Ringwaage. #. Tap “Sync” here. #. Once more in Ringzeit so your weight arrives there.
+Zuletzt übernommen # => Last taken over #
+Zuletzt übernommen # · veraltet => Last taken over # · out of date
+Training noch nicht abgeglichen (Ø) ⓘ => Training not synced yet (avg.) ⓘ
+Trainingsdaten von Ringzeit sind # Tage alt. => Training data from Ringzeit is # days old.
+Einheiten seit dem # fehlen noch – bis zum Abgleich rechnet Ringwaage mit deinem Wochenschnitt. => Sessions since # are still missing – until you sync, Ringwaage uses your weekly average.
+Kopiert – jetzt in Ringzeit abgleichen => Copied – now sync in Ringzeit
+Schätzwerte aus einer Formel. Hast du an einem vergangenen Tag wirklich alles eingetragen, hake ihn im Tagebuch als „vollständig erfasst“ ab – nach # solchen Tagen am Stück schätzt Ringwaage unter „Verlauf“ zusätzlich, was deine eigenen Daten sagen. => Estimates from a formula. If you really logged everything on a past day, tick it as “fully logged” in the diary – after # such days in a row Ringwaage also estimates under “Progress” what your own data says.
+Training aus Ringzeit kommt nur dazu, wenn du abgleichst (Profil → Ringzeit) – nicht automatisch im Hintergrund. => Training from Ringzeit is only added when you sync (Profile → Ringzeit) – not automatically in the background.
 `;
 /* ============ Ringwaage – Aufbau und Regeln: siehe KONZEPT.md ============
    Alle Daten bleiben im Speicher dieses Geräts (localStorage). Keine Konten, keine Server.
@@ -1700,7 +1842,7 @@ Noch keine Sicherung exportiert. => No backup exported yet.
    unter 15 keine Gewichtsklassen-Karte, keine Tipps zum Abkochen, Entwässern oder Hungern vor dem Wiegen. */
 const APP_ID = "ringwaage";
 const APP_NAME = "Ringwaage";
-const APP_VER = "01.12.2026 15:49";
+const APP_VER = "01.12.2026 20:37";
 const LS = APP_ID + ".v1";
 
 /* Aktionen: jede Datei hängt ihre Knöpfe hier an – data-act="name" ruft A.name(v, heuteISO, name) */
@@ -1848,7 +1990,9 @@ function cProfile(q) {
 }
 function cRz(r) {
   if (!r || typeof r !== "object") return null;
-  return { at: isDate(r.at) ? r.at : iso(today()), sync: !!r.sync,
+  const rg = r.range && isDate(r.range.from) && isDate(r.range.to) && r.range.from <= r.range.to ? { from: r.range.from, to: r.range.to } : null;
+  return { at: isDate(r.at) ? r.at : iso(today()), sync: !!r.sync, ...(rg ? { range: rg } : {}), ...(r.ts != null ? { ts: cNum(r.ts, 0, 1e14, 0) } : {}),
+    ...(r.how === "sync" || r.how === "file" ? { how: r.how } : {}), ...(r.n != null ? { n: cNum(r.n, 0, 1e5, 0) } : {}), ...(r.nw != null ? { nw: cNum(r.nw, 0, 1e5, 0) } : {}),
     log: cArr(r.log).filter((e) => e && isDate(e.date)).map((e) => ({ date: e.date, minutes: cNum(e.minutes, 0, 600, 0), rpe: cNum(e.rpe, 1, 10, null), type: cTok(e.type), src: cTok(e.src), sport: cTok(e.sport) })),
     comps: cArr(r.comps, 200).filter((c) => c && isDate(c.date)).map((c) => ({ date: c.date, name: cStr(c.name, 60), wc: cNum(c.wc, 20, 200, null), kind: cTok(c.kind, "comp") })) };
 }
@@ -1860,6 +2004,8 @@ function hydrate(o) {
   s.weights = cArr(o.weights).filter((w) => w && isDate(w.date) && cNum(w.kg, 25, 250) != null).map((w) => ({ date: w.date, kg: +w.kg })).sort((a, b) => a.date.localeCompare(b.date));
   s.food = cDays(o.food, (v) => cArr(v, 60).map(cFood).filter(Boolean));
   s.water = cDays(o.water, (v) => cNum(v, 0, 40, null));
+  // vollständig erfasste Tage; alte Sicherungen haben keine – dann gilt kein Tag als vollständig
+  s.done = cDays(o.done, (v) => (v && typeof v === "object" ? { at: cNum(v.at, 0, 1e14, 0), ...(v.mod ? { mod: cNum(v.mod, 0, 1e14, 1) } : {}) } : null));
   s.sleep = cDays(o.sleep, (v) => cNum(v, 0, 24, null));
   s.shop = Object.fromEntries(Object.entries(cObj(o.shop)).slice(0, 500).filter(([k]) => k.length < 80).map(([k, v]) => [k, !!v]));
   s.body = cArr(o.body, 1000).filter((b) => b && isDate(b.date)).map((b) => { const e = { date: b.date }; for (const k of ["waist", "hip", "chest", "arm", "thigh", "bf"]) if (b[k] != null) { const v = cNum(b[k], 1, 300, null); if (v != null) e[k] = v; } return e; });
@@ -1869,6 +2015,7 @@ function hydrate(o) {
   s.recipes = cArr(o.recipes, 300).filter((r) => r && typeof r === "object").map((r) => ({ id: cTok(String(r.id || ""), "r" + uid()) || "r" + uid(), n: cStr(r.n, 60), items: cArr(r.items, 40).map(cFood).filter(Boolean) })).filter((r) => r.n && r.items.length);
   s.templates = cArr(o.templates, 50).filter((t) => t && typeof t === "object").map((t) => ({ id: cTok(String(t.id || ""), "t" + uid()) || "t" + uid(), n: cStr(t.n, 60), days: cWeek(t.days) })).filter((t) => t.n && t.days);
   if (o.syncAt != null) s.syncAt = cNum(o.syncAt, 0, 1e14, 0);
+  if (o.copyAt != null) s.copyAt = cNum(o.copyAt, 0, 1e14, 0);
   for (const k of ["backupAt", "backupSnooze"]) if (o[k] != null) s[k] = cNum(o[k], 0, 1e14, 0);
   s.autoTpl = typeof o.autoTpl === "string" ? cTok(o.autoTpl, null) : null;
   const pl = cObj(o.plan), wk = cWeek(pl.days);
@@ -1906,6 +2053,13 @@ function trendAt(dateStr, span = 7) {
   const w = S.weights.filter((x) => x.date >= from && x.date <= dateStr);
   return w.length ? w.reduce((a, x) => a + x.kg, 0) / w.length : null;
 }
+/* Gewicht für einen bestimmten Tag (Review 01.12.2026): 7-Tage-Schnitt bis zu diesem Tag, sonst die letzte Wiegung davor,
+   sonst das heutige. So ändern sich Bedarf und Trainingsverbrauch vergangener Tage nicht, wenn man später ab- oder zunimmt. */
+function kgAt(dateStr) {
+  const t = trendAt(dateStr); if (t != null) return t;
+  const before = S.weights.filter((w) => w.date <= dateStr); if (before.length) return before[before.length - 1].kg;
+  return curKg();
+}
 const curKg = () => { const t = trendAt(iso(today())); return t != null ? t : lastW() ? lastW().kg : num(P().startKg); };
 /* Steigung (kg pro Woche) über die letzten n Tage, lineare Regression, mindestens 4 Wiegungen über 10 Tage */
 function slope(days = 21) {
@@ -1930,12 +2084,14 @@ function saveWeight(raw, date = iso(today())) {
    sonst der Wochenschnitt aus den Trainingsangaben im Fragebogen (5 MET netto). */
 const PAL = { sit: 1.4, stand: 1.6, phys: 1.8 };
 function energy(p = P(), dateStr = iso(today())) {
-  const a = age(p), cm = num(p.height), kg = curKg();
+  // Gewicht des jeweiligen Tages (heute = aktueller Schnitt); Alter, Größe und Einstellungen sind die heutigen
+  const a = age(p), cm = num(p.height), kg = dateStr === iso(today()) ? curKg() : kgAt(dateStr);
   if (!adult(p) || !(cm >= 120 && cm <= 230) || !kg) return null;
   const sexAdd = p.sex === "m" ? 5 : p.sex === "f" ? -161 : -78;
   const bmr = 10 * kg + 6.25 * cm - 5 * a + sexAdd;
   const weekMin = (+p.days || 0) * (+p.minutes || 0) + (+p.club || 0) * (+p.clubMin || 0);
-  const actual = rzActual(), avg = ((weekMin / 60) * 5 * kg) / 7;
+  // echte Einheiten nur an Tagen, die Ringzeit-Daten sicher abdecken; sonst (vor dem ersten Abgleich oder danach noch nicht abgeglichen) der Wochenschnitt
+  const actual = rzCovers(dateStr), pending = rzPending(dateStr), avg = ((weekMin / 60) * 5 * kg) / 7;
   // mit Ringzeit: Training des Tages als Spanne ±15 %, sonst Wochenschnitt aus dem Fragebogen
   const tr = actual ? dayTrain(dateStr, kg) : { lo: avg, mid: avg, hi: avg }, train = tr.mid;
   const base = bmr * (PAL[p.work] || 1.4), need = base + train, nLo = base + tr.lo, nHi = base + tr.hi;
@@ -1945,7 +2101,7 @@ function energy(p = P(), dateStr = iso(today())) {
   if (g === "gain") { lo = nLo + 200; hi = nHi + 300; }
   lo = Math.max(lo, bmr); hi = Math.max(hi, bmr + 50);
   return {
-    bmr: r50(bmr), train: r50(train), trainLo: r50(tr.lo), trainHi: r50(tr.hi), actual, weekMin,
+    bmr: r50(bmr), train: r50(train), trainLo: r50(tr.lo), trainHi: r50(tr.hi), actual, pending, weekMin,
     need: [r50(Math.min(need * 0.925, nLo)), r50(Math.max(need * 1.075, nHi))],
     tgt: [r50(lo), r50(hi)], mid: r50((lo + hi) / 2), floored: lo <= bmr + 1 && g === "lose",
     prot: hasH("kidney", p) ? null : [Math.round(kg * 1.6), Math.round(kg * 2.2)],
@@ -1963,8 +2119,30 @@ const waterGoal = (p = P()) => { const v = num(p.waterGoal); if (v >= 1 && v <= 
 
 /* ---------- Ringzeit-Daten ---------- */
 const rzLog = () => (S.rz && S.rz.log) || [];
-/* tatsächlich absolvierte Einheiten zählen, sobald Ringzeit-Daten da sind (Abgleich oder Import der letzten 30 Tage) */
-const rzActual = () => !!(S.rz && S.rz.at && daysBetween(parse(S.rz.at), today()) <= 30);
+/* Welche Tage kennt Ringwaage aus Ringzeit sicher? (Review 01.12.2026)
+   S.rz.range = { from, to } – der Zeitraum, den die übernommenen Daten abdecken. Nur dort gilt „keine Einheit“ als Ruhetag.
+   Tage nach range.to sind „noch nicht abgeglichen“: dort rechnet Ringwaage mit dem Wochenschnitt aus dem Fragebogen.
+   Alte Daten ohne range: wie bisher das Abgleich-Datum und die 30 Tage davor. */
+function rzRange() {
+  if (!S.rz || !S.rz.at) return null;
+  if (S.rz.range && S.rz.range.from && S.rz.range.to) return S.rz.range;
+  return { from: iso(addDays(parse(S.rz.at), -30)), to: S.rz.at };
+}
+const rzCovers = (d) => { const r = rzRange(); return !!r && d >= r.from && d <= r.to; };
+const rzPending = (d) => { const r = rzRange(); return !!r && d > r.to; };
+/* Tage seit dem letzten übernommenen Stand (null ohne Ringzeit-Daten) */
+const rzAge = () => { const r = rzRange(); return r ? daysBetween(parse(r.to), today()) : null; };
+const rzActual = () => rzCovers(iso(today()));
+/* Einheiten eines Zeitraums ersetzen, alles außerhalb bleibt – so zählt wiederholtes Übernehmen nichts doppelt,
+   in Ringzeit geänderte oder gelöschte Einheiten werden übernommen, ältere Einheiten gehen nicht verloren. */
+function rzMergeLog(log, range, how, extra = {}) {
+  const old = S.rz || {}, keep = (old.log || []).filter((e) => e.date < range.from || e.date > range.to);
+  const inR = log.filter((e) => e.date >= range.from && e.date <= range.to);
+  const or = old.range, joined = or && or.to >= iso(addDays(parse(range.from), -1)) && or.from <= range.to;
+  S.rz = { ...old, at: iso(today()), ts: Date.now(), how, sync: how === "sync" || !!old.sync, log: [...keep, ...inR].sort((a, b) => a.date.localeCompare(b.date)),
+    range: { from: joined && or.from < range.from ? or.from : range.from, to: joined && or.to > range.to ? or.to : range.to }, n: inR.length, ...extra };
+  return inR.length;
+}
 /* kcal einer absolvierten Einheit (netto, ohne Grundumsatz) – Vorgabe Betreiber 01.12.2026:
    MET nach Compendium of Physical Activities 2024: Kickboxen 7,3 · Kampfkunst mittleres Tempo 10,3 · Sandsack 5,8 ·
    Boxen-Sparring 7,8 · Zirkel/Kondition 8,0 · Krafttraining ca. 5 · Mobility ca. 2,5.
@@ -1980,7 +2158,7 @@ function sessMet(e) {
 }
 const sessKcal = (e, kg) => Math.max(0, (sessMet(e) - 1) * kg * (Math.min(600, +e.minutes || 0) / 60));
 /* Trainings-kcal eines Tages als Spanne { lo, mid, hi } (±15 %) */
-function dayTrain(dateStr, kg = curKg()) {
+function dayTrain(dateStr, kg = kgAt(dateStr)) {
   const mid = rzLog().filter((e) => e.date === dateStr).reduce((a, e) => a + sessKcal(e, kg || 70), 0);
   return { lo: mid * 0.85, mid, hi: mid * 1.15 };
 }
@@ -2015,7 +2193,9 @@ function rzApply(d, prefill) {
   S.weights.sort((a, b) => a.date.localeCompare(b.date));
   const log = (Array.isArray(d.log) ? d.log.slice(-5000) : []).filter((e) => e && /^\d{4}-\d\d-\d\d$/.test(e.date)).map((e) => ({ date: e.date, minutes: Math.max(0, Math.min(600, +e.minutes || 0)), rpe: +e.rpe || null, type: String(e.type || "").slice(0, 2), src: e.src === "club" ? "club" : "own", sport: ["kickboxing", "boxing", "taekwondo"].includes(e.sport) ? e.sport : d.profile.sport || "kickboxing" })).slice(-500);
   const comps = (Array.isArray(rp.comps) ? rp.comps : []).filter((c) => c && /^\d{4}-\d\d-\d\d$/.test(c.date)).map((c) => ({ date: c.date, name: String(c.name || "").slice(0, 60), wc: num(c.wc), kind: /^[a-z]{1,12}$/.test(c.kind) ? c.kind : "comp" }));
-  S.rz = { at: iso(today()), log, comps };
+  // Sicherungsdatei: deckt die ganze darin enthaltene Zeit bis heute ab
+  const first = log.length ? log.reduce((m, e) => (e.date < m ? e.date : m), log[0].date) : iso(today());
+  rzMergeLog(log, { from: first, to: iso(today()) }, "file", { comps, nw });
   if (prefill) {
     if (!p.birth && /^\d{4}-\d\d-\d\d$/.test(rp.birth || "")) p.birth = rp.birth;
     if (!p.sex && ["m", "f"].includes(rp.sex)) p.sex = rp.sex;
@@ -2089,15 +2269,62 @@ function macrosOf(d) {
 /* kurze Nährstoffzeile, z. B. „24 g E · 6 g KH · 4 g F“ */
 const macroTxt = (o) => [o.p != null ? `${nf(o.p, o.p < 10 && o.p % 1 ? 1 : 0)} g E` : "", o.kh != null ? `${nf(o.kh, o.kh < 10 && o.kh % 1 ? 1 : 0)} g KH` : "", o.fe != null ? `${nf(o.fe, o.fe < 10 && o.fe % 1 ? 1 : 0)} g F` : ""].filter(Boolean).join(" · ");
 const r1 = (v) => Math.round(v * 10) / 10;
-function addFood(d, item) { (S.food[d] = S.food[d] || []).push({ id: uid(), ...item }); save(); }
+function addFood(d, item) { (S.food[d] = S.food[d] || []).push({ id: uid(), ...item }); foodChanged(d); save(); }
+
+/* ----- Vollständig erfasste Tage (Review 01.12.2026) -----
+   „Etwas eingetragen“ heißt nicht „alles eingetragen“. Nur wer einen vergangenen Tag selbst als vollständig markiert
+   (Häkchen im Tagebuch), liefert Daten für die Schätzung des Erhaltungsbedarfs. Keine Pflicht, keine Rückfragen.
+   S.done[Datum] = { at } – wird der Tag danach geändert, bleibt die Markierung mit mod (Hinweis „nach Bestätigung geändert“).
+   Ein Tag ohne Einträge kann nicht vollständig sein; alte Sicherungen haben keine Markierungen und gelten nicht als vollständig. */
+const isDone = (d) => !!(S.done && S.done[d]) && foodOf(d).length > 0;
+function foodChanged(d) {
+  if (!S.done || !S.done[d]) return;
+  if (!foodOf(d).length) delete S.done[d];
+  else S.done[d].mod = Date.now();
+}
+function setDone(d, on) {
+  if (!(d < iso(today())) || !foodOf(d).length) return false; // nur vergangene Tage mit Einträgen
+  S.done = S.done || {};
+  if (on) S.done[d] = { at: Date.now() }; else delete S.done[d];
+  save(); return true;
+}
 /* Erhaltungsbedarf aus den eigenen Daten: Ø gegessene kcal + Gewichtsänderung × 7700 kcal/kg */
+/* Erhaltungsbedarf aus den eigenen Daten – nur aus 14 zusammenhängenden, als vollständig markierten Tagen.
+   Kalorien und Gewichtstrend stammen aus genau diesem Zeitraum; fehlende Tage zählen nie als 0 kcal.
+   Gewicht: mindestens 6 Wiegungen im Zeitraum, davon je mindestens 2 in den ersten und den letzten 4 Tagen.
+   Umrechnung vereinfacht mit 7.700 kcal je kg (Modellannahme). Ergebnis nur zur Information – die Zielwerte bleiben
+   bei der Formel; nichts wird automatisch angepasst. Unplausible Ergebnisse (unter dem Grundumsatz oder weit über der
+   Formel) werden nicht als Zahl gezeigt.
+   Rückgabe: { ok:true, tdee, avg, slope, from, to, nW } oder { ok:false, why, run, nW } */
+const AD = { DAYS: 14, MIN_W: 6, EDGE: 4, EDGE_W: 2, LOOK: 90 };
 function adaptive() {
   if (!showNums()) return null;
-  const sl = slope(21); if (sl == null) return null;
-  const days = []; for (let i = 1; i <= 21; i++) { const d = iso(addDays(today(), -i)); if (kcalOf(d) > 600) days.push(kcalOf(d)); }
-  if (days.length < 12) return null;
-  const avg = days.reduce((a, b) => a + b, 0) / days.length;
-  return { avg: r50(avg), tdee: r50(avg - (sl * 7700) / 7), n: days.length };
+  const T0 = today();
+  // jüngster Block aus 14 vollständigen Tagen am Stück (bis gestern), sonst die längste aktuelle Serie für die Anzeige
+  let run = 0, to = null;
+  for (let i = 1; i <= AD.LOOK; i++) {
+    const d = iso(addDays(T0, -i));
+    if (isDone(d)) { run++; if (run === 1) to = d; if (run >= AD.DAYS) break; } else { run = 0; to = null; }
+  }
+  if (run < AD.DAYS) {
+    // für die Anzeige: wie viele vollständige Tage am Stück zuletzt (bis gestern)
+    let cur = 0; for (let i = 1; i <= AD.LOOK && isDone(iso(addDays(T0, -i))); i++) cur++;
+    return { ok: false, why: "days", run: cur };
+  }
+  const from = iso(addDays(parse(to), -(AD.DAYS - 1)));
+  const days = Array.from({ length: AD.DAYS }, (_, k) => iso(addDays(parse(from), k)));
+  const ws = S.weights.filter((w) => w.date >= from && w.date <= to);
+  const head = ws.filter((w) => w.date <= days[AD.EDGE - 1]).length, tail = ws.filter((w) => w.date >= days[AD.DAYS - AD.EDGE]).length;
+  if (ws.length < AD.MIN_W || head < AD.EDGE_W || tail < AD.EDGE_W) return { ok: false, why: "weights", run: AD.DAYS, nW: ws.length, head, tail, from, to };
+  // Gewichtstrend (kg pro Tag) als Ausgleichsgerade über genau diese Tage
+  const x0 = parse(from), pts = ws.map((w) => [daysBetween(x0, parse(w.date)), w.kg]);
+  const n = pts.length, mx = pts.reduce((s, q) => s + q[0], 0) / n, my = pts.reduce((s, q) => s + q[1], 0) / n;
+  let sxy = 0, sxx = 0; for (const [x, y] of pts) { sxy += (x - mx) * (y - my); sxx += (x - mx) ** 2; }
+  const perDay = sxx ? sxy / sxx : 0, avg = days.reduce((s, d) => s + kcalOf(d), 0) / AD.DAYS;
+  const tdee = avg - perDay * 7700, e = energy();
+  const res = { avg: r50(avg), tdee: r50(tdee), slope: perDay * 7, from, to, nW: ws.length };
+  if (e && (tdee < e.bmr || tdee > e.need[1] * 1.5)) return { ok: false, why: "implausible", ...res };
+  return { ok: true, ...res };
 }
 
 /* ---------- Ernährungsplan ---------- */
@@ -2367,13 +2594,17 @@ function syncMerge(o) {
   if (o.from !== "ringzeit") return null;
   const log = (Array.isArray(o.log) ? o.log.slice(-5000) : []).filter((e) => e && okDate(e.date)).map((e) => ({ date: e.date, minutes: Math.max(0, Math.min(600, +e.minutes || 0)), rpe: +e.rpe >= 1 && +e.rpe <= 10 ? +e.rpe : null, type: String(e.type || "").slice(0, 2), src: e.src === "club" ? "club" : "own", sport: ["kickboxing", "boxing", "taekwondo"].includes(e.sport) ? e.sport : "kickboxing" })).slice(-500);
   const comps = (Array.isArray(o.comps) ? o.comps : []).filter((c) => c && okDate(c.date)).map((c) => ({ date: c.date, name: String(c.name || "").slice(0, 60), wc: num(c.wc), kind: /^[a-z]{1,12}$/.test(c.kind) ? c.kind : "comp" }));
-  S.rz = { at: iso(today()), log, comps, sync: true };
+  // Zeitraum, den das Paket abdeckt: aus dem Paket (Ringzeit ab Teil 62), sonst die festen 120 Tage bis zum Paketdatum
+  const pd = typeof o.at === "string" && !isNaN(Date.parse(o.at)) ? iso(new Date(o.at)) : iso(today());
+  const to0 = o.range && okDate(o.range.to) ? o.range.to : pd, from0 = o.range && okDate(o.range.from) ? o.range.from : iso(addDays(parse(to0), -120));
+  const range = { from: from0 <= to0 ? from0 : to0, to: to0 > iso(today()) ? iso(today()) : to0 };
   let nw = 0;
   for (const w of Array.isArray(o.weights) ? o.weights.slice(-3000) : []) {
     if (!w || !okDate(w.date) || !(w.kg >= 25 && w.kg <= 250) || S.weights.some((x) => x.date === w.date)) continue;
     S.weights.push({ date: w.date, kg: Math.round(w.kg * 10) / 10 }); nw++;
   }
   S.weights.sort((a, b) => a.date.localeCompare(b.date));
+  rzMergeLog(log, range, "sync", { comps, nw });
   let prof = false;
   const mine = syncStamp(), rp = o.profile;
   if (rp && !(+rp.at > (+mine.at || 0))) {
@@ -2394,7 +2625,7 @@ function syncMerge(o) {
   }
   S.syncAt = Date.now(); save();
   const today0 = iso(today()), tk = dayTrainKcal(today0);
-  return { nw, n: log.length, prof, tk };
+  return { nw, n: S.rz.n, prof, tk, range };
 }
 /* ein Tipp: lesen → übernehmen → eigenes Paket kopieren. Schreiben kann iOS nach dem Lesen verweigern – dann ein zweiter Knopf. */
 async function syncRun() {
@@ -2403,17 +2634,34 @@ async function syncRun() {
   const o = syncParse(txt);
   if (o && o.from === "ringzeit") res = syncMerge(o);
   let copied = false;
-  try { await navigator.clipboard.writeText(syncPacket()); copied = true; } catch (e) { /* zweiter Tipp nötig */ }
+  try { await navigator.clipboard.writeText(syncPacket()); copied = true; S.copyAt = Date.now(); save(); } catch (e) { /* zweiter Tipp nötig */ }
   syncSheet(res, copied, txt == null, o && o.from === "ringwaage");
 }
+/* Ergebnis eines Abgleichs: was übernommen (importiert) und was nur kopiert wurde, und was als Nächstes zu tun ist */
 function syncSheet(res, copied, noRead, ownPacket) {
-  const nums = showNums();
-  const got = res ? `<div class="note gold">Von Ringzeit übernommen: ${res.n} Einheiten${res.nw ? `, ${res.nw} neue Gewichte` : ""}${res.prof ? ", Profil (Geburtsdatum/Größe)" : ""}.${nums && res.tk ? ` Heute: + ${n0(res.tk)} kcal Training.` : ""}</div>`
-    : `<div class="note">${noRead ? "Die Zwischenablage ließ sich nicht lesen." : ownPacket ? "In der Zwischenablage liegen noch die Daten von Ringwaage selbst." : "In der Zwischenablage lagen keine Ringzeit-Daten."} Tippe zuerst in Ringzeit auf <b>Profil → Ringwaage → Abgleichen</b> und dann hier noch einmal.</div>`;
-  ui.sheet = { kind: "html", title: "Abgleich mit Ringzeit", html: `${got}
-    ${copied ? `<div class="note gold">Deine Gewichte und dein Profil liegen jetzt in der Zwischenablage. Öffne Ringzeit und tippe dort auf „Abgleichen“.</div>` : `<button class="btn full" style="margin-top:10px" data-act="syncCopy">Für Ringzeit kopieren</button>`}
-    <details style="margin-top:12px"><summary>Klappt nicht? Text einfügen ▾</summary><textarea id="syncTxt" style="min-height:120px;margin-top:8px" placeholder='{"sync":"ringwaage-sync", …'></textarea><button class="btn sec full" style="margin-top:8px" data-act="syncPasteGo">Übernehmen</button></details>` };
+  const nums = showNums(), ok = (b) => `<span class="st ${b ? "on" : ""}" aria-hidden="true">${b ? "✓" : "–"}</span>`;
+  const step1 = res ? `${ok(true)}<span><b>Von Ringzeit übernommen</b><small>${res.n} Einheiten (${fmtDM(res.range.from)} – ${fmtDM(res.range.to)})${res.nw ? `, ${res.nw} neue Gewichte` : ", keine neuen Gewichte"}${res.prof ? ", Profil" : ""}${nums && res.tk ? `. Heute geschätzt ca. +${n0(res.tk)} kcal Training` : ""}.</small></span>`
+    : `${ok(false)}<span><b>Nichts übernommen</b><small>${noRead ? "Die Zwischenablage ließ sich nicht lesen." : ownPacket ? "In der Zwischenablage lagen noch die Daten von Ringwaage selbst." : "In der Zwischenablage lagen keine Ringzeit-Daten."}</small></span>`;
+  const step2 = copied ? `${ok(true)}<span><b>Für Ringzeit kopiert</b><small>Gewichte und Profil liegen in der Zwischenablage – übernommen sind sie erst, wenn du in Ringzeit „Abgleichen“ tippst.</small></span>`
+    : `${ok(false)}<span><b>Noch nicht kopiert</b><small>iOS hat das Schreiben verweigert. Tippe unten auf „Für Ringzeit kopieren“.</small></span>`;
+  const next = !res ? "Öffne Ringzeit, tippe dort unter Profil → Ringwaage auf „Abgleichen“ und dann hier noch einmal."
+    : copied ? "Öffne jetzt Ringzeit und tippe dort auf „Abgleichen“, damit dein Gewicht ankommt." : "Kopiere die Daten für Ringzeit und tippe dann in Ringzeit auf „Abgleichen“.";
+  ui.sheet = { kind: "html", title: "Abgleich mit Ringzeit", html: `<div class="steps"><div class="srow">${step1}</div><div class="srow">${step2}</div></div>
+    <div class="note"><b>Nächster Schritt:</b> ${next}</div>
+    ${copied ? "" : `<button class="btn full" style="margin-top:10px" data-act="syncCopy">Für Ringzeit kopieren</button>`}
+    <details style="margin-top:12px"><summary>Klappt nicht? Text einfügen ▾</summary><div class="sub small" style="margin-top:6px">In Ringzeit unter Profil → Ringwaage „Abgleichen“ tippen. Kommt dort ein Textfeld, den ganzen Text kopieren und hier einfügen:</div><textarea id="syncTxt" style="min-height:120px;margin-top:8px" placeholder='{"sync":"ringwaage-sync", …'></textarea><button class="btn sec full" style="margin-top:8px" data-act="syncPasteGo">Übernehmen</button></details>` };
   render();
+}
+/* Stand für Profil → Ringzeit */
+function syncStatusHtml() {
+  const r = S.rz, rg = rzRange(), age = rzAge(), nums = showNums();
+  if (!r) return `<div class="sub">Noch nichts aus Ringzeit übernommen. Bis dahin rechnet Ringwaage mit dem Wochenschnitt aus deinem Fragebogen.</div>`;
+  const when = r.ts ? `${fmtDL(iso(new Date(r.ts)))}, ${String(new Date(r.ts).getHours()).padStart(2, "0")}:${String(new Date(r.ts).getMinutes()).padStart(2, "0")} Uhr` : fmtDL(r.at);
+  let h = `<div class="kv"><span>Zuletzt übernommen</span><span>${when}</span><span>Von</span><span>Ringzeit (${r.how === "file" ? "Sicherungsdatei" : "Abgleich"})</span>
+    <span>Übernommen</span><span>${r.n != null ? r.n : r.log.length} Einheiten${r.nw != null ? `, ${r.nw} neue Gewichte` : ""}</span><span>Trainings bekannt bis</span><span>${fmtDM(rg.to)}</span>
+    <span>An Ringzeit kopiert</span><span>${S.copyAt ? fmtDM(iso(new Date(S.copyAt))) + " (übernimmt Ringzeit erst beim Abgleichen dort)" : "noch nie"}</span></div>`;
+  if (age >= 1) h += `<div class="note ${age >= 3 ? "red" : ""}">Einheiten nach dem ${fmtDM(rg.to)} kennt Ringwaage noch nicht${nums ? " – dort rechnet sie mit deinem Wochenschnitt, der echte Trainingsverbrauch kann fehlen" : ""}. Abgleichen holt sie.</div>`;
+  return h;
 }
 /* Hinweis oben beim Öffnen und beim Zurückkehren in die App – nur wenn schon einmal mit Ringzeit abgeglichen wurde */
 function syncBanner() {
@@ -2431,7 +2679,7 @@ A.syncRun = () => { syncBarOff(); syncRun(); };
 A.syncBar = A.syncRun;
 A.syncBarX = () => syncBarOff();
 A.syncCopy = async () => {
-  try { await navigator.clipboard.writeText(syncPacket()); toast("Kopiert – jetzt in Ringzeit abgleichen"); ui.sheet = null; render(); }
+  try { await navigator.clipboard.writeText(syncPacket()); S.copyAt = Date.now(); save(); toast("Kopiert – jetzt in Ringzeit abgleichen"); ui.sheet = null; render(); }
   catch (e) { ui.sheet = { kind: "text", title: "Für Ringzeit kopieren", text: syncPacket() }; render(); }
 };
 A.syncPasteGo = () => {
@@ -2487,9 +2735,9 @@ function topHtml() {
   const nc = nextComp(), dd = nc ? Math.round((parse(nc.date) - parse(T0)) / 864e5) : null;
   const line2 = nc && dd <= 120 ? `${nc.name ? `<span data-notr>${esc(nc.name)}</span>` : "<span>Turnier</span>"}<span> ${dd === 0 ? "heute" : dd === 1 ? "morgen" : `in ${dd} Tagen`}</span>` : "";
   const title = { today: d === T0 ? "Heute" : d === iso(addDays(today(), -1)) ? "Gestern" : WDL[wdi(parse(d))], food: "Essen", plan: "Wochenplan", stats: "Verlauf", me: (ui.meSec && (meSections().find((x) => x.k === ui.meSec) || {}).t) || "Profil" }[ui.tab] || "";
-  const extra = ui.tab === "stats" ? `<button type="button" class="pill" data-act="report" data-v="7">Bericht</button>` : "";
+  const extra = "";
   return `<header class="top"><div><div class="eyebrow"><span>${line1}</span>${line2 ? `<em>${line2}</em>` : ""}</div><h1>${title}</h1></div>
-    <div class="topr">${extra}<div class="lang" data-notr>${[["de", "DE"], ["en", "EN"]].map(([v, l]) => `<button type="button" data-act="lang" data-v="${v}" aria-pressed="${LANG === v}">${l}</button>`).join("")}</div></div></header>`;
+    <div class="topr">${extra}<button type="button" class="helpbtn" data-act="help" aria-label="Hilfe">?</button><div class="lang" data-notr>${[["de", "DE"], ["en", "EN"]].map(([v, l]) => `<button type="button" data-act="lang" data-v="${v}" aria-pressed="${LANG === v}">${l}</button>`).join("")}</div></div></header>`;
 }
 
 /* Rückfrage im eigenen Dialog (die Browser-Rückfrage ist in manchen Ansichten gesperrt) */
@@ -2522,7 +2770,7 @@ function viewToday() {
   const todayW = S.weights.find((w) => w.date === t);
   let h = weekStrip(t);
   // Figur-Karte wie in Ringzeit (nur für heute), darunter die Tachonadel
-  if (isT) h += figCard() + backupNote();
+  if (isT) h += figCard() + rzStaleNote() + backupNote();
   // Essen & Energie – oben, weil Kalorienzählen der Kern ist: Waagen-Skala mit Zielbereich
   const slots = P().ramadan ? ["b", "d", "s"] : ["b", "l", "d", "s"];
   const quick = `<div class="quick ${slots.length === 3 ? "q3" : ""}">${slots.map((s) => `<button type="button" data-act="quickAdd" data-v="${s}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${SLOT_ICO[s]}</svg>${P().ramadan ? slotName(s) : { b: "Frühstück", l: "Mittag", d: "Abend", s: "Snack" }[s]}</button>`).join("")}</div>`;
@@ -2532,7 +2780,7 @@ function viewToday() {
       <div class="dial-read"><div class="big">${n0(k)}</div><div class="sub">kcal ${dayLbl} gegessen</div></div>
       <div class="stats3"><div><b>${n0(e.tgt[0])}–${n0(e.tgt[1])}</b><span>Ziel</span></div>
         <div><b>${rest[1] <= 0 ? "erreicht" : rest[0] <= 0 ? `bis ${n0(rest[1])}` : `${n0(rest[0])}–${n0(rest[1])}`}</b><span>${rest[1] <= 0 ? "Zielspanne" : "noch offen"}</span></div>
-        <div><b>${e.actual ? (e.train ? `+${n0(e.trainLo)}–${n0(e.trainHi)}` : "–") : `+${n0(e.train)}`}</b><span>${e.actual ? (isT ? "Training heute" : "Training") : "Training (Schnitt)"}</span></div></div>
+        <div data-act="help" data-v="trainkcal" style="cursor:pointer"><b>${e.actual ? (e.train ? `ca. +${n0(e.trainLo)}–${n0(e.trainHi)}` : "–") : `ca. +${n0(e.train)}`}</b><span>${e.actual ? "Training geschätzt" : e.pending ? "Training noch nicht abgeglichen (Ø)" : "Training geschätzt (Ø)"} ⓘ</span></div></div>
       ${[["Eiweiß", mc.p, e.prot, "var(--sea)"], ["Kohlenhydrate", mc.kh, e.carb, "var(--ice)"], ["Fett", mc.fe, e.fat, "var(--ember)"]].map(([l, v, g, c]) => { if (!g) return ""; const max = g[1] * 1.15; return `<div class="mac"><div class="row sp small"><span class="sub">${l}</span><span class="mono">${n0(v)} / ${n0(g[0])}–${n0(g[1])} g</span></div><div class="mbar"><span class="zone" style="left:${((g[0] / max) * 100).toFixed(1)}%;width:${(((g[1] - g[0]) / max) * 100).toFixed(1)}%"></span><i style="width:${Math.min(100, (v / max) * 100).toFixed(1)}%;background:${c}"></i></div></div>`; }).join("")}
       ${quick}</section>`;
   } else h += `<section class="hero"><div class="row sp"><h2>Essen ${dayLbl}</h2><button class="btn sm sec" data-tab="food">Tagebuch</button></div><div class="sub">${foodOf(t).length ? `${foodOf(t).length} Einträge` : "Noch nichts eingetragen."}</div>${quick}</section>`;
@@ -2643,10 +2891,22 @@ function backupNote() {
 }
 A.backupLater = () => { S.backupSnooze = Date.now() + 7 * 864e5; save(); render(); };
 
+/* veralteter Ringzeit-Stand: ab 3 Tagen ohne Abgleich auf „Heute“ sagen, dass Trainingsverbrauch fehlen kann */
+function rzStaleNote() {
+  const a = rzAge(); if (a == null || a < 3) return "";
+  return `<div class="note act backupnote"><span><b>Trainingsdaten von Ringzeit sind ${a} Tage alt.</b> <span>Einheiten seit dem ${fmtDM(rzRange().to)} fehlen noch – bis zum Abgleich rechnet Ringwaage mit deinem Wochenschnitt.</span></span><span class="row" style="gap:6px"><button type="button" class="btn sm" data-act="rzGo">Abgleichen</button></span></div>`;
+}
+A.rzGo = () => { ui.tab = "me"; ui.meSec = "rz"; render(); window.scrollTo(0, 0); };
+
 /* ----- Essen ----- */
 function viewFood() {
   const d = ui.day || iso(today()), nums = showNums(), e = nums ? energy(P(), d) : null, list = foodOf(d), mc = macrosOf(d);
   let h = `<div class="wknav"><button class="x" data-act="day" data-v="-1" aria-label="Vortag">‹</button><div class="wkt"><b>${d === iso(today()) ? "Heute" : fmtDL(d)}</b>${nums ? `<small>${n0(mc.k)} kcal${e ? ` von ${n0(e.tgt[0])}–${n0(e.tgt[1])}` : ""}</small>` : ""}</div><button class="x" data-act="day" data-v="1" aria-label="Folgetag" ${d >= iso(today()) ? "disabled" : ""}>›</button></div>`;
+  // vergangener Tag mit Einträgen: freiwillig als vollständig erfasst markieren (zählt für die Bedarfs-Schätzung im Verlauf)
+  if (d < iso(today()) && list.length) {
+    const dn = isDone(d), mod = dn && S.done[d].mod;
+    h += `<button type="button" class="donebox ${dn ? "on" : ""}" data-act="dayDone" aria-pressed="${dn}"><span class="tick" aria-hidden="true">${dn ? "✓" : ""}</span><span class="grow"><b>Tag vollständig erfasst</b><small>${dn ? (mod ? "Nach dem Abhaken geändert – zählt weiter als vollständig." : "Zählt für die Bedarfs-Schätzung im Verlauf.") : "Alles gegessen eingetragen? Dann abhaken – freiwillig."}</small></span></button>`;
+  }
   if (nums && list.length) h += macroPanel(mc, e);
   const slots = P().ramadan ? ["b", "d", "s"] : ["b", "l", "d", "s"];
   for (const s of slots) {
@@ -2832,7 +3092,7 @@ A.quickPlan = (v, t) => {
   addFood(ui.day || t, { s: ui.sheet.ctx.slot, n: info.n, k: nums ? Math.round(info.k) : 0, p: nums ? r1(info.p) : 0, ...(nums && info.kh != null ? { kh: r1(info.kh), fe: r1(info.fe) } : {}) }); closePicker();
 };
 A.delFood = (v, t) => {
-  const d = ui.day || t; S.food[d] = foodOf(d).filter((f) => f.id !== v); if (!S.food[d].length) delete S.food[d]; save(); render();
+  const d = ui.day || t; S.food[d] = foodOf(d).filter((f) => f.id !== v); if (!S.food[d].length) delete S.food[d]; foodChanged(d); save(); render();
 };
 A.bEdit = () => {
   const r = saveRecipe((document.getElementById("bName") || {}).value, ui.basket, ui.sheet.ctx.rid);
@@ -2840,6 +3100,7 @@ A.bEdit = () => {
   closePicker("Gericht gespeichert");
 };
 const SCAN_ICO = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 8V5h3M17 5h3v3M20 16v3h-3M7 19H4v-3"/><path d="M8 9v6M11 9v6M14 9v6M17 9v6"/></svg>';
+A.dayDone = (v, t) => { const d = ui.day || t; setDone(d, !isDone(d)); render(); };
 
 /* ----- Plan -----
    Standard: Du planst selbst (Felder mit eigenen Gerichten belegen, Wochen als Vorlage speichern).
@@ -2953,7 +3214,7 @@ A.cookDay = (v) => {
 function viewStats() {
   const p = P(), N = ui.range, t0 = addDays(today(), -(N - 1)), days = Array.from({ length: N }, (_, i) => iso(addDays(t0, i)));
   const nums = showNums(), e = nums ? energy() : null, cp = classPath();
-  let h = `<div class="seg" style="margin-bottom:12px">${[[30, "30 Tage"], [90, "90 Tage"], [365, "1 Jahr"]].map(([v, l]) => `<button data-act="range" data-v="${v}" aria-pressed="${N === v}">${l}</button>`).join("")}</div>`;
+  let h = `<div class="row" style="justify-content:flex-end;margin:-6px 0 10px"><button type="button" class="pill" data-act="report" data-v="7">Bericht teilen</button></div><div class="seg" style="margin-bottom:12px">${[[30, "30 Tage"], [90, "90 Tage"], [365, "1 Jahr"]].map(([v, l]) => `<button data-act="range" data-v="${v}" aria-pressed="${N === v}">${l}</button>`).join("")}</div>`;
   // Gewicht
   const dots = [], trend = [];
   days.forEach((d, i) => { const w = S.weights.find((x) => x.date === d); if (w) dots.push([i, w.kg]); const tr = S.weights.some((x) => x.date <= d && x.date >= iso(addDays(parse(d), -6))) ? trendAt(d) : null; if (tr != null && (w || i === N - 1 || i % 2 === 0)) trend.push([i, tr]); });
@@ -2964,6 +3225,7 @@ function viewStats() {
   h += `<div class="panel"><h2>Gewicht</h2>${lineChart({ xs: N, series: [{ pts: dots, color: "var(--mist)", dots: true, line: false, op: 0.7 }, { pts: trend, color: "#c9a86a", area: true }], hlines: hl, labels: lbl })}
     <div class="legend"><span><i style="background:var(--mist)"></i>Wiegung</span><span><i style="background:var(--ice)"></i>7-Tage-Schnitt</span>${num(p.target) && !under15() ? '<span><i style="background:var(--done)"></i>Ziel</span>' : ""}${cp ? '<span><i style="background:var(--ember)"></i>Gewichtsklasse</span>' : ""}</div></div>`;
   // Erkenntnisse
+  h += needPanel();
   const ins = insights();
   if (ins.length) h += `<div class="panel gold"><h2>Was deine Daten zeigen</h2>${ins.map((x) => `<div class="note gold">${x}</div>`).join("")}</div>`;
   // 14-Tage-Balken
@@ -2998,8 +3260,6 @@ function insights() {
       if (rest * sl < 0) out.push(`Bleibt es so, erreichst du dein Ziel in etwa ${Math.ceil(Math.abs(rest / sl))} Wochen.`);
     }
   }
-  const ad = adaptive();
-  if (ad) out.push(`Aus Essen und Gewicht geschätzt liegt dein Erhaltungsbedarf bei rund ${n0(ad.tdee - 150)}–${n0(ad.tdee + 150)} kcal (aus ${ad.n} Tagen mit Einträgen). Das ist meist genauer als jede Formel.`);
   const s7 = Array.from({ length: 7 }, (_, i) => S.sleep[iso(addDays(today(), -i))]).filter((v) => v != null);
   if (s7.length >= 4) { const a = s7.reduce((x, y) => x + y, 0) / s7.length; if (a < p.sleepGoal - 0.75) out.push(`Du schläfst im Schnitt ${nf(a)} h – weniger als dein Ziel. Wenig Schlaf macht hungriger und bremst die Erholung.`); }
   if (S.rz) {
@@ -3050,6 +3310,24 @@ A.delBody = (v, t, a) => {
   ask("Diese Messung löschen?", "Löschen", () => { S.body = S.body.filter((b) => b.date !== v); save(); });
 };
 
+/* Bedarf: Formel-Schätzung und – wenn die Daten reichen – die Schätzung aus den eigenen vollständigen Tagen. Zielwerte bleiben bei der Formel. */
+function needPanel() {
+  const e = showNums() ? energy() : null;
+  if (!e) return "";
+  const ad = adaptive();
+  let own;
+  if (ad && ad.ok) own = `<div class="kv" style="margin-top:8px"><span>Aus deinen Daten geschätzt</span><span class="mono">rund ${n0(ad.tdee)} kcal</span></div>
+    <div class="sub small">Aus 14 vollständig erfassten Tagen (${fmtDM(ad.from)} – ${fmtDM(ad.to)}): Ø ${n0(ad.avg)} kcal gegessen, ${ad.nW} Wiegungen, Gewicht ${ad.slope <= 0 ? "−" : "+"}${nf(Math.abs(ad.slope), 2)} kg pro Woche.</div>
+    <div class="note">Grobe Schätzung, keine Messung. Vergessene Einträge und kurzfristige Gewichtsschwankungen (Wasser, Salz, Verdauung) können sie deutlich verzerren; umgerechnet wird vereinfacht mit 7.700 kcal pro kg. Deine Zielwerte ändert Ringwaage dadurch nicht.</div>`;
+  else {
+    const miss = !ad ? "" : ad.why === "days" ? `Dafür fehlen noch vollständig erfasste Tage am Stück: ${ad.run} von 14. Hake im Tagebuch vergangene Tage ab, an denen du alles eingetragen hast.`
+      : ad.why === "weights" ? `14 vollständige Tage sind da (${fmtDM(ad.from)} – ${fmtDM(ad.to)}), aber zu wenige Wiegungen: ${ad.nW} von mindestens 6, davon je 2 in den ersten und letzten 4 Tagen.`
+      : `Aus ${fmtDM(ad.from)} – ${fmtDM(ad.to)} ergibt sich kein plausibler Wert (rund ${n0(ad.tdee)} kcal). Wahrscheinlich fehlen Einträge oder das Gewicht schwankte stark – darum zeigt Ringwaage keine Zahl.`;
+    own = `<div class="sub small" style="margin-top:8px">Eine Schätzung aus deinen eigenen Daten gibt es, sobald 14 Tage am Stück vollständig erfasst sind und du in dieser Zeit mindestens 6-mal gewogen hast.</div>${miss ? `<div class="note">${miss}</div>` : ""}`;
+  }
+  return `<div class="panel" id="needPanel"><h2>Dein Bedarf</h2><div class="kv"><span>Formel-Schätzung (Grundumsatz × Alltag + Training)</span><span class="mono">${n0(e.need[0])}–${n0(e.need[1])} kcal</span></div>${own}</div>`;
+}
+
 /* ----- Profil ----- */
 /* Wie in Ringzeit: oben eine Liste der Bereiche (Symbol, Titel, Kurzinfo, ›), ein Tipp öffnet den Bereich als eigene Seite */
 const ME_ICO = {
@@ -3079,9 +3357,10 @@ function meSections() {
     { k: "comp", t: "Wettkampf", s: c.date ? `${c.name ? c.name + " · " : ""}${fmtD(c.date)}${c.wc ? ` · bis ${nf(c.wc)} kg` : ""}` : "Kein Termin eingetragen", html: () =>
       `<div class="panel"><h2>Wettkampf</h2><div class="two"><div><label class="lab" for="cD">Datum</label><input id="cD" type="date" value="${esc(c.date || "")}"></div><div><label class="lab" for="cW">Klasse bis kg</label><input id="cW" type="text" inputmode="decimal" value="${c.wc ? nf(c.wc) : ""}" placeholder="z. B. 71"></div></div><label class="lab" for="cN">Name (freiwillig)</label><input id="cN" type="text" value="${esc(c.name || "")}" maxlength="60">
     <div class="acts"><button class="btn sec" data-act="saveComp">Speichern</button>${p.comp ? '<button class="btn ghost" data-act="delComp">Entfernen</button>' : ""}</div>${S.rz && (S.rz.comps || []).length ? `<div class="note">Turniere aus Ringzeit werden automatisch berücksichtigt.</div>` : ""}</div>` },
-    { k: "rz", t: "Ringzeit", s: S.rz ? `Zuletzt abgeglichen ${fmtD(S.rz.at)}` : "Noch nicht abgeglichen", html: () =>
-      `<div class="panel"><h2>Mit Ringzeit abgleichen</h2>${S.rz ? `<div class="sub">Zuletzt abgeglichen am ${fmtD(S.rz.at)}: ${S.rz.log.length} Einheiten, ${(S.rz.comps || []).length} Termine.</div>` : `<div class="sub">Holt die Einheiten aus Ringzeit (für deinen Trainings-Verbrauch) und schickt Gewicht, Geburtsdatum und Größe dorthin.</div>`}
-    <div class="note">So geht's: In Ringzeit unter Profil → Ringwaage auf „Abgleichen“ tippen, dann hier auf „Abgleichen“. Danach in Ringzeit noch einmal, damit dein Gewicht dort ankommt.</div>
+    { k: "rz", t: "Ringzeit", s: S.rz ? `Zuletzt übernommen ${fmtD(S.rz.at)}${rzAge() >= 3 ? " · veraltet" : ""}` : "Noch nicht abgeglichen", html: () =>
+      `<div class="panel"><h2>Mit Ringzeit abgleichen</h2>${syncStatusHtml()}
+    <div class="sub small" style="margin-top:8px">Der Abgleich läuft nicht automatisch im Hintergrund, sondern nur, wenn du ihn anstößt. Übertragen werden nur: abgeschlossene Einheiten (Datum, Dauer, Anstrengung, Art), Turniere, Gewichte und Geburtsdatum, Geschlecht, Größe.</div>
+    <div class="note">So geht's: 1. In Ringzeit unter Profil → Ringwaage auf „Abgleichen“ tippen. 2. Hier auf „Abgleichen“ tippen. 3. In Ringzeit noch einmal, damit dein Gewicht dort ankommt.</div>
     <button class="btn full" style="margin-top:10px" data-act="syncRun">Abgleichen</button>
     <details style="margin-top:10px"><summary>Andere Wege ▾</summary><div class="acts"><button class="btn sec" data-act="rzFile">Ringzeit-Sicherung wählen</button><button class="btn sec" data-act="rzPaste">Text einfügen</button></div></details></div>` },
     { k: "own", t: "Eigene Gerichte & Lebensmittel", s: nR || nF ? `${nR} ${nR === 1 ? "Gericht" : "Gerichte"} · ${nF} Lebensmittel` : "Noch keine – entstehen beim Eintragen", html: () => {
@@ -3236,7 +3515,8 @@ function viewOnb() {
       <span>Plan</span><span>${d.autoPlan ? esc(DIETS[d.diet].n) + (d.faith !== "none" ? ", " + esc(FAITH[d.faith].n) : "") : "selbst bestimmt"}</span><span>Mahlzeiten</span><span>${d.meals} pro Tag</span>
       <span>Schlaf</span><span>${nf(d.sleepGoal, 1)} h</span></div></div>
       ${e && e.floored ? `<div class="note gold">Deine Zielspanne liegt am Grundumsatz – weniger zeigt Ringwaage nie an.</div>` : ""}
-      <div class="note">Schätzwerte. Nach 2–4 Wochen zeigt dein Gewichtsverlauf, ob die Menge passt – Ringwaage rechnet das unter „Verlauf“ für dich nach.</div>`;
+      ${e ? `<div class="note">Schätzwerte aus einer Formel. Hast du an einem vergangenen Tag wirklich alles eingetragen, hake ihn im Tagebuch als „vollständig erfasst“ ab – nach 14 solchen Tagen am Stück schätzt Ringwaage unter „Verlauf“ zusätzlich, was deine eigenen Daten sagen.</div>` : ""}
+      <div class="note">Training aus Ringzeit kommt nur dazu, wenn du abgleichst (Profil → Ringzeit) – nicht automatisch im Hintergrund.</div>`;
   }
   const last = o.step === ONB_STEPS.length - 1;
   h += `<div class="foot">${o.step > 0 ? '<button class="btn sec" data-act="onbBack">Zurück</button>' : P().done ? '<button class="btn sec" data-act="onbCancel">Abbrechen</button>' : ""}<button class="btn" data-act="onbNext">${last ? "Plan erstellen & loslegen" : o.step === 0 ? "Los geht's" : "Weiter"}</button></div></div>`;
@@ -3336,7 +3616,7 @@ function reportRows(r) {
   if (nums && r.kcal != null) rows.push(["Ø Kalorien pro Tag", `${n0(r.kcal)} kcal`], ["Tage in der Zielspanne", `${r.inRange} von ${r.fd}`]);
   if (nums && r.p != null) rows.push(["Ø Eiweiß · Kohlenhydrate · Fett", `${n0(r.p)} · ${n0(r.kh)} · ${n0(r.fe)} g`]);
   if (!under15() && r.wn) rows.push(["Gewicht (7-Tage-Schnitt)", r.wn > 1 ? `${nf(r.w0)} → ${nf(r.w1)} kg (${r.w1 - r.w0 > 0 ? "+" : ""}${nf(r.w1 - r.w0)})` : `${nf(r.w1)} kg`]);
-  if (S.rz) rows.push(["Training (Ringzeit)", `${r.sess} Einheiten, ${r.min} Min.${nums && r.tk ? `, ca. ${n0(r.tk)} kcal` : ""}`]);
+  if (S.rz) rows.push(["Training (Ringzeit)", `${r.sess} Einheiten, ${r.min} Min.${nums && r.tk ? `, geschätzt ca. ${n0(r.tk)} kcal zusätzlich` : ""}`]);
   if (r.sleep != null) rows.push(["Ø Schlaf", `${nf(r.sleep)} h`]);
   if (r.water != null) rows.push(["Ø Trinken", `${nf(r.water)} l`]);
   return rows;
@@ -3857,7 +4137,7 @@ function figState() {
     title: num(nc.wc) ? `Klasse bis ${nf(num(nc.wc), num(nc.wc) % 1 ? 1 : 0)} kg` : "Bald ist Turnier", sub: cp ? (cp.diff <= 0 ? "Du liegst unter dem Limit." : `Abstand ${nf(cp.diff)} kg`) : "Normal essen, gut schlafen.", btn: cp ? { act: "goto", v: "clsCard", lbl: "Ansehen" } : add };
   if (!weighed && h < 12 && !under15()) return { pose: "scale", small: "Guten Morgen", title: "Zeit fürs Wiegen", sub: "Am besten direkt nach dem Aufstehen.", btn: { act: "goto", v: "wIn", lbl: "Wiegen" } };
   if (!list.length) return { pose: "eat", small: "Noch nichts eingetragen", title: `${slotName(sl)} eintragen`, sub: e ? `Dein Ziel heute: ${n0(e.tgt[0])}–${n0(e.tgt[1])} kcal` : "", btn: add };
-  if (e && e.actual && e.train && h < 20) return { pose: "fight", col: "#d9545c", small: "Training heute", title: `+${n0(e.trainLo)}–${n0(e.trainHi)} kcal`, sub: "Aus Ringzeit – schon in deinem Ziel eingerechnet.", btn: add };
+  if (e && e.actual && e.train && h < 20) return { pose: "fight", col: "#d9545c", small: "Training heute – geschätzt", title: `ca. +${n0(e.trainLo)}–${n0(e.trainHi)} kcal`, sub: "Geschätzter zusätzlicher Verbrauch aus Ringzeit – schon in deinem Ziel eingerechnet.", btn: add };
   if (e) {
     const k = kcalOf(t);
     if (k > e.tgt[1]) return { pose: "stand", small: "Etwas über der Zielspanne", title: "Kein Problem", sub: "Ein Tag ändert wenig – zählen tut der Schnitt.", btn: { tab: "food", lbl: "Tagebuch" } };
@@ -3872,6 +4152,91 @@ function figCard() {
   return `<section class="figcard" style="--tc:${s.col || "var(--ice)"}">${figScene(s.pose, s.col)}<div class="tbody"><div style="min-width:0"><small>${esc(s.small)}</small><b>${esc(s.title)}</b>${s.sub ? `<div class="sub">${esc(s.sub)}</div>` : ""}</div>${btn}</div></section>`;
 }
 A.goto = (v) => { const el = document.getElementById(v); if (!el) return; el.scrollIntoView({ behavior: "smooth", block: "center" }); if (el.tagName === "INPUT") setTimeout(() => el.focus(), 350); };
+
+/* ----- Hilfe & Fragen – aufgebaut wie in Ringzeit -----
+   Ein „?“ oben neben DE/EN öffnet die Hilfe: zuerst die Fragen zu dieser Seite, dann alle nach Thema, mit Suche.
+   Wo eine Antwort zu einer Funktion gehört, führt „Hinzeigen ›“ dorthin und markiert die Stelle.
+   Texte auf Deutsch hier, Englisch im Wörterbuch (90-englisch.js). Eintrag: [Schlüssel, Thema, Seiten, Ziel, Frage, Antwort] */
+const HELP_TOPICS = [["start", "Erste Schritte"], ["essen", "Essen & Kalorien"], ["bedarf", "Bedarf & Auswertung"], ["training", "Training & Ringzeit"], ["gewicht", "Gewicht & Gewichtsklasse"], ["daten", "Daten, Sicherung & Sprache"]];
+const HELP_GO = {
+  done: { tab: "food", sel: ".donebox, .wknav" }, need: { tab: "stats", sel: "#needPanel" }, free: { tab: "food", sel: "[data-act=addFood]" },
+  online: { tab: "me", sec: "online", sel: "[data-act=onlineToggle]" }, rz: { tab: "me", sec: "rz", sel: "[data-act=syncRun]" }, weight: { tab: "today", sel: "#wIn" },
+  comp: { tab: "me", sec: "comp", sel: "#cD" }, backup: { tab: "me", sec: "data", sel: "[data-act=export]" }, lang: { sel: ".lang" }, about: { tab: "me", sec: "about", sel: "[data-act=editOnb]" },
+  report: { tab: "stats", sel: "[data-act=report]" },
+};
+const HELP_Q = [
+  ["kcalgoal", "bedarf", ["today", "food"], "about", "Wie entsteht mein Kalorienziel?",
+    "Ringwaage schätzt deinen Grundumsatz mit der Mifflin-St-Jeor-Formel (aus Gewicht, Größe, Alter, Geschlecht) und multipliziert ihn mit einem Faktor für deinen Alltag (sitzend 1,4, stehend 1,6, körperlich 1,8). Dazu kommt der geschätzte Trainingsverbrauch. Je nach Ziel wird ein maßvolles Minus oder Plus abgezogen bzw. aufgeschlagen – nie unter den Grundumsatz. Das alles sind Schätzungen; dein Gewichtsverlauf zeigt nach einigen Wochen, ob die Menge passt."],
+  ["trainkcal", "training", ["today"], "rz", "Wie wird der Trainingsverbrauch geschätzt?",
+    "Gezeigt wird der geschätzte zusätzliche Verbrauch durch Training. Aus der Quelle (Compendium of Physical Activities 2024) stammen die MET-Werte: Kickboxen 7,3, Kampfkunst mittleres Tempo 10,3, Sandsack 5,8, Boxen-Sparring 7,8, Zirkel/Kondition 8,0, Krafttraining ca. 5, Mobility ca. 2,5. Annahmen von Ringwaage selbst: Je Stufe der eingetragenen Anstrengung (RPE) über oder unter 5 werden 10 % auf- oder abgeschlagen, und die Spanne ±15 % zeigt die Unsicherheit der Schätzung – sie ist keine garantierte Fehlergrenze. Gerechnet wird (MET − 1) × Gewicht × Stunden: Das „− 1“ zieht den Ruheanteil ab, der schon im Grundumsatz steckt, damit nichts doppelt zählt. Ohne Ringzeit nimmt Ringwaage den Wochenschnitt deiner Angaben aus dem Fragebogen mit 5 MET über Ruhe an."],
+  ["trainhist", "training", ["stats"], "", "Ändern sich alte Tage, wenn ich ab- oder zunehme?",
+    "Nein, beim Gewicht nicht: Für jeden Tag rechnet Ringwaage mit dem 7-Tage-Schnitt deines Gewichts an diesem Tag (gibt es keinen, mit der letzten Wiegung davor). Alter, Größe und deine Einstellungen (Alltag, Ziel, Tempo) sind dagegen immer die heutigen – änderst du sie, verschieben sich auch die Zielspannen vergangener Tage. Eingetragenes Essen ändert sich nie."],
+  ["done", "bedarf", ["food", "stats"], "done", "Was bedeutet „Tag vollständig erfasst“?",
+    "Etwas eingetragen heißt nicht, dass alles eingetragen ist. Hast du an einem vergangenen Tag wirklich alles erfasst, was du gegessen und getrunken hast, hakst du ihn im Tagebuch ab. Das ist freiwillig. Nur abgehakte Tage zählen für die Schätzung deines Bedarfs aus deinen eigenen Daten. Änderst du einen abgehakten Tag, bleibt das Häkchen mit einem Hinweis. Tage aus alten Sicherungen gelten nicht als vollständig."],
+  ["ownneed", "bedarf", ["stats"], "need", "Wie schätzt Ringwaage meinen Bedarf aus meinen Daten?",
+    "Aus 14 vollständig erfassten Tagen am Stück und mindestens 6 Wiegungen im selben Zeitraum (je 2 in den ersten und letzten 4 Tagen): Durchschnitt der gegessenen kcal minus Gewichtsänderung × 7.700 kcal pro kg. Die 7.700 sind eine vereinfachte Modellannahme. Das Ergebnis ist eine grobe Schätzung: Vergessene Einträge, Wasser, Salz und Verdauung können es verzerren, und mehr Daten machen es nicht genauer, wenn sie unvollständig sind. Ringwaage ändert dadurch nie automatisch deine Zielwerte. Ergibt sich ein unplausibler Wert, zeigt Ringwaage keine Zahl, sondern was fehlt."],
+  ["formula", "bedarf", ["stats", "me"], "need", "Was ist der Unterschied zwischen Formel und Schätzung aus meinen Daten?",
+    "Die Formel-Schätzung rechnet aus Körperdaten, Alltag und Training – sie steht sofort zur Verfügung, kennt dich aber nicht persönlich. Die Schätzung aus deinen Daten nutzt, was du wirklich gegessen hast und wie sich dein Gewicht entwickelt hat – sie braucht dafür 14 vollständige Tage und ist ebenfalls nur eine Schätzung. Deine Zielwerte richten sich immer nach der Formel."],
+  ["macros", "essen", ["food", "today"], "", "Woher kommen die Ziele für Eiweiß, Kohlenhydrate und Fett?",
+    "Eiweiß 1,6–2,2 g pro kg Körpergewicht (Sporternährung, Morton et al. 2018), Fett 25–35 % der Energie und mindestens 0,8 g pro kg, Kohlenhydrate der Rest deiner Zielspanne. Bei einer Nierenerkrankung setzt Ringwaage kein Eiweißziel."],
+  ["free", "essen", ["food"], "free", "Ein Lebensmittel fehlt – was tun?",
+    "Unten im Eintragen-Dialog „Freies Lebensmittel eintragen“ öffnen und Name, kcal und – wenn du sie hast – Eiweiß, Kohlenhydrate und Fett angeben. Mit dem Häkchen „merken“ steht es danach in der Suche. Mehr Produkte findest du mit der Online-Suche."],
+  ["scan", "essen", ["food"], "online", "Wie funktioniert der Barcode-Scan?",
+    "Online-Suche unter Profil einschalten, dann im Eintragen-Dialog auf das Barcode-Symbol tippen. Etwa 15–20 cm Abstand halten, mit zwei Fingern oder dem Regler zoomen und einmal aufs Ziel tippen zum Scharfstellen. Gesucht wird auf dem Handy, bei Open Food Facts, den anderen Open-…-Facts-Datenbanken und zuletzt bei UPCitemdb (nur Name). Unbekannte Produkte trägst du einmal ein – danach kennt Ringwaage den Barcode."],
+  ["sync", "training", ["me", "today"], "rz", "Wie kommt mein Training aus Ringzeit hierher?",
+    "Über die Zwischenablage, nicht automatisch im Hintergrund: In Ringzeit unter Profil → Ringwaage „Abgleichen“ tippen, dann hier unter Profil → Ringzeit „Abgleichen“. Danach in Ringzeit noch einmal, damit dein Gewicht dort ankommt. Unter Profil → Ringzeit siehst du, wann zuletzt übernommen wurde und bis zu welchem Tag Trainings bekannt sind. Für Tage danach rechnet Ringwaage mit deinem Wochenschnitt – sie gelten nicht als Ruhetage, und ab 3 Tagen erinnert „Heute“ ans Abgleichen. Wiederholtes Abgleichen zählt nichts doppelt; in Ringzeit geänderte oder gelöschte Einheiten werden übernommen."],
+  ["weightavg", "gewicht", ["today", "stats"], "weight", "Warum zeigt Ringwaage den 7-Tage-Schnitt?",
+    "Das Gewicht schwankt von Tag zu Tag um 1–2 kg (Wasser, Salz, Verdauung). Der Schnitt der letzten 7 Tage zeigt die echte Richtung. Am besten morgens nach dem Aufstehen wiegen."],
+  ["class", "gewicht", ["today", "me"], "comp", "Was zeigt die Karte Gewichtsklasse?",
+    "Abstand deines 7-Tage-Schnitts zum Limit und wie viel pro Woche bis zum Turnier nötig wäre. Ab mehr als 1 % deines Gewichts pro Woche rät Ringwaage, mit dem Trainer über die Klasse zu sprechen. Abkochen, Sauna oder Hungern vor dem Wiegen empfiehlt Ringwaage nie."],
+  ["nonums", "start", ["today", "food"], "about", "Warum sehe ich keine Kalorien?",
+    "Unter 18 Jahren, bei einer angegebenen Essstörung oder wenn du „ohne Zahlen“ gewählt hast, zeigt Ringwaage keine Kalorien und keine Abnehmziele – nur, was und wann du isst, dazu Trinken und Schlaf. In Schwangerschaft und Stillzeit gibt es kein Defizit, bei einer Nierenerkrankung kein Eiweißziel."],
+  ["advice", "start", ["me"], "", "Ersetzt Ringwaage eine Beratung?",
+    "Nein. Alle Werte sind Schätzungen und gerundete Richtwerte. Bei gesundheitlichen Fragen, Erkrankungen oder einem Gewichtsmachen vor Turnieren sprich mit Ärztin, Arzt oder Trainer."],
+  ["report", "bedarf", ["stats"], "report", "Wie teile ich meine Woche mit dem Trainer?",
+    "Oben im Verlauf „Bericht teilen“ tippen, 7 oder 30 Tage wählen und als Text oder Bild teilen. Es geht nur das raus, was dort steht."],
+  ["backup", "daten", ["me"], "backup", "Wo sind meine Daten und wie sichere ich sie?",
+    "Alles liegt nur auf diesem Handy. Unter Profil → App & Daten „Exportieren“ speichert eine Sicherung, z. B. in iCloud Drive; „Importieren“ lädt sie wieder. Alle 14 Tage erinnert Ringwaage dezent daran."],
+  ["lang", "daten", ["today", "food", "plan", "stats", "me"], "lang", "Wie stelle ich auf Englisch um?",
+    "Oben rechts DE/EN antippen oder unter Profil → App & Daten. Namen von Lebensmitteln und Gerichten bleiben Deutsch."],
+];
+function helpItem(q, open) {
+  const [k, , , go, qq, a] = q;
+  return `<details class="hq" data-q="${esc((tr(qq) + " " + tr(a) + " " + qq + " " + a).toLowerCase())}"${open ? " open" : ""}><summary>${esc(qq)}</summary><div><p>${esc(a)}</p>${go ? `<button type="button" class="btn sec" data-act="helpGo" data-v="${go}">Hinzeigen ›</button>` : ""}</div></details>`;
+}
+function helpHtml(focus) {
+  const page = ui.tab, here = HELP_Q.filter((q) => q[2].includes(page));
+  let h = `<input id="helpQ" type="search" placeholder="Hilfe durchsuchen" autocomplete="off" aria-label="Hilfe durchsuchen"><p class="sub hnone" hidden>Nichts gefunden.</p>`;
+  if (focus) { const q = HELP_Q.find((x) => x[0] === focus); if (q) h += `<div class="hsec hhere">${helpItem(q, true)}</div>`; }
+  else if (here.length) h += `<div class="hsec hhere"><div class="lab">Auf dieser Seite</div>${here.map((q) => helpItem(q)).join("")}</div>`;
+  h += HELP_TOPICS.map(([k, l]) => `<details class="hgrp"><summary>${l}</summary>${HELP_Q.filter((q) => q[1] === k).map((q) => helpItem(q)).join("")}</details>`).join("");
+  return h;
+}
+/* Suche filtert an Ort und Stelle (kein Neuzeichnen, die Tastatur bleibt offen) */
+function helpFilter(v) {
+  const box = document.getElementById("sheet"); if (!box) return;
+  const words = (v || "").trim().toLowerCase().split(/\s+/).filter(Boolean), here = box.querySelector(".hhere");
+  if (here) here.hidden = words.length > 0;
+  let n = 0;
+  box.querySelectorAll(".hgrp").forEach((g) => {
+    let m = 0;
+    g.querySelectorAll(".hq").forEach((it) => { const hit = !words.length || words.every((w) => it.dataset.q.includes(w)); it.hidden = !hit; if (hit) m++; });
+    g.hidden = !m; g.open = words.length > 0 && m > 0; n += m;
+  });
+  const none = box.querySelector(".hnone"); if (none) none.hidden = !words.length || n > 0;
+}
+A.help = (v) => { ui.sheet = { kind: "html", title: "Hilfe & Fragen", html: helpHtml(typeof v === "string" && v ? v : null) }; render(); };
+A.helpGo = (v) => {
+  const g = HELP_GO[v]; if (!g) return;
+  ui.sheet = null;
+  if (g.tab) { ui.tab = g.tab; if (g.tab === "me") ui.meSec = g.sec || null; }
+  render(); window.scrollTo(0, 0);
+  setTimeout(() => {
+    const el = g.sel && document.querySelector(g.sel); if (!el) return;
+    el.scrollIntoView({ behavior: "smooth", block: "center" });
+    el.classList.add("hlp"); setTimeout(() => el.classList.remove("hlp"), 3200);
+  }, 60);
+};
 
 /* ---------- Ereignisse ---------- */
 document.addEventListener("click", (ev) => {
@@ -3906,6 +4271,7 @@ document.addEventListener("change", (ev) => {
 document.addEventListener("input", (ev) => {
   if (ev.target.id === "fS") { ui.pick = null; const p = document.getElementById("fPick"); if (p) p.innerHTML = ""; foodResults(); }
   if (ev.target.id === "fAmt") pickPreview();
+  if (ev.target.id === "helpQ") return helpFilter(ev.target.value);
   if (ev.target.id === "bName") ui.bName = ev.target.value;
 });
 document.addEventListener("keydown", (ev) => { if (ev.key === "Enter" && ev.target.id === "wIn") act("saveW"); });

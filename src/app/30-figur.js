@@ -83,7 +83,7 @@ function figState() {
     title: num(nc.wc) ? `Klasse bis ${nf(num(nc.wc), num(nc.wc) % 1 ? 1 : 0)} kg` : "Bald ist Turnier", sub: cp ? (cp.diff <= 0 ? "Du liegst unter dem Limit." : `Abstand ${nf(cp.diff)} kg`) : "Normal essen, gut schlafen.", btn: cp ? { act: "goto", v: "clsCard", lbl: "Ansehen" } : add };
   if (!weighed && h < 12 && !under15()) return { pose: "scale", small: "Guten Morgen", title: "Zeit fürs Wiegen", sub: "Am besten direkt nach dem Aufstehen.", btn: { act: "goto", v: "wIn", lbl: "Wiegen" } };
   if (!list.length) return { pose: "eat", small: "Noch nichts eingetragen", title: `${slotName(sl)} eintragen`, sub: e ? `Dein Ziel heute: ${n0(e.tgt[0])}–${n0(e.tgt[1])} kcal` : "", btn: add };
-  if (e && e.actual && e.train && h < 20) return { pose: "fight", col: "#d9545c", small: "Training heute", title: `+${n0(e.trainLo)}–${n0(e.trainHi)} kcal`, sub: "Aus Ringzeit – schon in deinem Ziel eingerechnet.", btn: add };
+  if (e && e.actual && e.train && h < 20) return { pose: "fight", col: "#d9545c", small: "Training heute – geschätzt", title: `ca. +${n0(e.trainLo)}–${n0(e.trainHi)} kcal`, sub: "Geschätzter zusätzlicher Verbrauch aus Ringzeit – schon in deinem Ziel eingerechnet.", btn: add };
   if (e) {
     const k = kcalOf(t);
     if (k > e.tgt[1]) return { pose: "stand", small: "Etwas über der Zielspanne", title: "Kein Problem", sub: "Ein Tag ändert wenig – zählen tut der Schnitt.", btn: { tab: "food", lbl: "Tagebuch" } };

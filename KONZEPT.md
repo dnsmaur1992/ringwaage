@@ -53,6 +53,13 @@ Kalorienzählen und selbst bestimmen. Der automatische Wochenplan ist nur ein An
 
 ## Abgleich mit Ringzeit
 Zwei getrennte Apps (iOS gibt jeder Home-Bildschirm-App eigenen Speicher). „Abgleichen“ liest ein Paket aus der Zwischenablage und legt das eigene hinein. Ringzeit → Ringwaage: Einheiten (für die Trainings-kcal des Tages), Turniere, Gewichte, Profil. Ringwaage → Ringzeit: Gewichte, Profil (Geburtsdatum, Geschlecht, Größe; die neuere Änderung gewinnt). Gegenstück in Ringzeit: `src/app/38c-ringwaage-sync.js` im Repo ringzeit-dev. **Paketformat in beiden Apps gleich halten.**
+Kein Hintergrund-Abgleich – nur auf Knopfdruck. Das Ringzeit-Paket nennt `range {from,to}` (ab Ringzeit Teil 63, sonst 120 Tage bis Paketdatum); `rzMergeLog` ersetzt genau diesen Zeitraum in `S.rz.log` (nichts doppelt, Geänderte/Gelöschte kommen an, Älteres bleibt). `rzCovers(d)`: nur diese Tage gelten ohne Einheit als Ruhetag; `rzPending(d)`: Tage danach rechnen mit dem Wochenschnitt („noch nicht abgeglichen“), ab 3 Tagen Hinweis auf „Heute“ (`rzStaleNote`). Status in Profil → Ringzeit (`syncStatusHtml`), Ergebnis-Ansicht trennt „übernommen“ und „kopiert“ (`syncSheet`).
+
+## Schätzungen ehrlich halten (Review 01.12.2026)
+- **Formel-Bedarf** (`energy`): Mifflin-St Jeor × PAL + Training; Grundlage aller Zielwerte. Vergangene Tage mit dem Gewicht dieses Tages (`kgAt`: 7-Tage-Schnitt), Alter/Größe/Einstellungen von heute.
+- **Trainingsverbrauch** (`dayTrain`): Quellenwerte = MET (Compendium 2024); Modellannahmen = ±10 % je RPE-Stufe, (MET − 1) gegen Doppelzählung des Ruheanteils, ±15 % als Unsicherheit (keine Fehlergrenze). Überall als „geschätzt“ beschriftet. Keine genauere Formel erfinden.
+- **Bedarf aus eigenen Daten** (`adaptive`, Konstanten `AD`): nur aus 14 zusammenhängenden, vom Nutzer als vollständig markierten Tagen (`S.done`, `isDone`, `setDone`, `foodChanged`) und ≥ 6 Wiegungen (je 2 in den ersten/letzten 4 Tagen) im selben Zeitraum; 7.700 kcal/kg als vereinfachte Annahme; unplausibel → keine Zahl, sondern Grund. Reine Information in „Dein Bedarf“ (`needPanel`), ändert nie automatisch Ziele. Eine Kalorienschwelle ist kein Nachweis vollständiger Erfassung.
+- **Hilfe** (`31-hilfe.js`, `HELP_Q`): neue Begriffe dort erklären (DE hier, EN im Wörterbuch).
 Regel: Dateien `src/app/1x-*.js` enthalten nur Logik ohne DOM-Zugriff beim Laden (so laufen sie in `tests/daten.mjs`).
 
 ## Häufige Änderungen – welche Datei?
@@ -68,7 +75,9 @@ Regel: Dateien `src/app/1x-*.js` enthalten nur Logik ohne DOM-Zugriff beim Laden
 | Frage im Fragebogen | `src/app/26-fragebogen.js` (`ONB_STEPS`, `viewOnb`, `onbCheck`) |
 | Essen-Dialog, Zutaten-Korb, Einheiten (g/Stück) | `src/app/22-essen.js` (`openPicker`, `showPick`, `renderBasket`) |
 | Karte auf „Heute“ | `src/app/21-heute.js` |
-| Diagramm/Auswertung | `src/app/24-verlauf.js` (`insights()`) |
+| Diagramm/Auswertung | `src/app/24-verlauf.js` (`insights()`, `needPanel()`); Schätzung aus eigenen Daten `15-essen-daten.js` (`adaptive`, `AD`) |
+| Hilfe-Frage ergänzen | `src/app/31-hilfe.js` (`HELP_Q`, Ziel für „Hinzeigen“ in `HELP_GO`) |
+| Figuren-Karte „Heute“ | `src/app/30-figur.js` (`figState`) |
 | Rechenformel | `src/app/13-energie.js` |
 | Farben/Abstände/Schriften | `src/style.css` (Variablen in `:root`) |
 | Waagen-Skala, Mini-Verlauf | `src/app/17-diagramme.js` (`dialSvg`, `sparkSvg`) |
@@ -79,9 +88,10 @@ Regel: Dateien `src/app/1x-*.js` enthalten nur Logik ohne DOM-Zugriff beim Laden
 
 ## Prüfen und ausliefern
 ```
-python3 tools/build.py && node tests/daten.mjs && python3 tests/e2e.py
+python3 tools/build.py && node tests/daten.mjs && python3 tests/e2e.py && RW_EN=1 python3 tests/e2e.py
+python3 tests/sicherheit.py && python3 tests/barcode_quellen.py && python3 tests/scanner.py   # scanner: ffmpeg + python-barcode
 ```
 Danach im Repo nur die geänderten Dateien hochladen. Fürs iPhone zählen `index.html` und `sw.js`, die Quellen in `src/` sind fürs Weiterentwickeln da.
 
 ## Datenformat (S)
-`profile` (Fragebogen; `cook[0..6]`: 2 kochen, 1 ≤ 15 Min., 0 nicht; `leftover`), `weights [{date,kg}]`, `food {Datum: [{id,s,n,k,p,kh?,fe?,plan?}]}` (kh = Kohlenhydrate, fe = Fett; ältere Einträge ohne), `water {Datum: Gläser à 250 ml}`, `sleep {Datum: h}`, `body [{date,waist,hip,…}]`, `plan {start,days:[[{s,id|r|empty,rest?}]],sig,custom?}`, `shop`, `myfoods`, `recipes [{id,n,items:[{n,k,p,unit,ml,a,cnt?,pn?}]}]`, `templates [{id,n,days}]`, `autoTpl`, `rz {at,log,comps}`, `offCache` (gefundene Online-Produkte), `syncAt`, `backupAt`/`backupSnooze` (Sicherungs-Erinnerung); `myfoods[].ean` = selbst eingetragener Barcode. Neue Felder immer in `hydrate()` aufnehmen – es prüft Typen und Bereiche und lässt Unbekanntes weg (Security-Review 01.12.2026).
+`profile` (Fragebogen; `cook[0..6]`: 2 kochen, 1 ≤ 15 Min., 0 nicht; `leftover`), `weights [{date,kg}]`, `food {Datum: [{id,s,n,k,p,kh?,fe?,plan?}]}` (kh = Kohlenhydrate, fe = Fett; ältere Einträge ohne), `water {Datum: Gläser à 250 ml}`, `sleep {Datum: h}`, `body [{date,waist,hip,…}]`, `plan {start,days:[[{s,id|r|empty,rest?}]],sig,custom?}`, `shop`, `myfoods`, `recipes [{id,n,items:[{n,k,p,unit,ml,a,cnt?,pn?}]}]`, `templates [{id,n,days}]`, `autoTpl`, `rz {at,ts,how,range{from,to},n,nw,log,comps,sync}`, `done {Datum: {at, mod?}}` (vollständig erfasste Tage), `copyAt` (zuletzt für Ringzeit kopiert), `offCache` (gefundene Online-Produkte), `syncAt`, `backupAt`/`backupSnooze` (Sicherungs-Erinnerung); `myfoods[].ean` = selbst eingetragener Barcode. Neue Felder immer in `hydrate()` aufnehmen – es prüft Typen und Bereiche und lässt Unbekanntes weg (Security-Review 01.12.2026).

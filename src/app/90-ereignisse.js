@@ -31,6 +31,7 @@ document.addEventListener("change", (ev) => {
 document.addEventListener("input", (ev) => {
   if (ev.target.id === "fS") { ui.pick = null; const p = document.getElementById("fPick"); if (p) p.innerHTML = ""; foodResults(); }
   if (ev.target.id === "fAmt") pickPreview();
+  if (ev.target.id === "helpQ") return helpFilter(ev.target.value);
   if (ev.target.id === "bName") ui.bName = ev.target.value;
 });
 document.addEventListener("keydown", (ev) => { if (ev.key === "Enter" && ev.target.id === "wIn") act("saveW"); });

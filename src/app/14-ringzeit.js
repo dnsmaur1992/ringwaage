@@ -1,7 +1,29 @@
 /* ---------- Ringzeit-Daten ---------- */
 const rzLog = () => (S.rz && S.rz.log) || [];
-/* tatsächlich absolvierte Einheiten zählen, sobald Ringzeit-Daten da sind (Abgleich oder Import der letzten 30 Tage) */
-const rzActual = () => !!(S.rz && S.rz.at && daysBetween(parse(S.rz.at), today()) <= 30);
+/* Welche Tage kennt Ringwaage aus Ringzeit sicher? (Review 01.12.2026)
+   S.rz.range = { from, to } – der Zeitraum, den die übernommenen Daten abdecken. Nur dort gilt „keine Einheit“ als Ruhetag.
+   Tage nach range.to sind „noch nicht abgeglichen“: dort rechnet Ringwaage mit dem Wochenschnitt aus dem Fragebogen.
+   Alte Daten ohne range: wie bisher das Abgleich-Datum und die 30 Tage davor. */
+function rzRange() {
+  if (!S.rz || !S.rz.at) return null;
+  if (S.rz.range && S.rz.range.from && S.rz.range.to) return S.rz.range;
+  return { from: iso(addDays(parse(S.rz.at), -30)), to: S.rz.at };
+}
+const rzCovers = (d) => { const r = rzRange(); return !!r && d >= r.from && d <= r.to; };
+const rzPending = (d) => { const r = rzRange(); return !!r && d > r.to; };
+/* Tage seit dem letzten übernommenen Stand (null ohne Ringzeit-Daten) */
+const rzAge = () => { const r = rzRange(); return r ? daysBetween(parse(r.to), today()) : null; };
+const rzActual = () => rzCovers(iso(today()));
+/* Einheiten eines Zeitraums ersetzen, alles außerhalb bleibt – so zählt wiederholtes Übernehmen nichts doppelt,
+   in Ringzeit geänderte oder gelöschte Einheiten werden übernommen, ältere Einheiten gehen nicht verloren. */
+function rzMergeLog(log, range, how, extra = {}) {
+  const old = S.rz || {}, keep = (old.log || []).filter((e) => e.date < range.from || e.date > range.to);
+  const inR = log.filter((e) => e.date >= range.from && e.date <= range.to);
+  const or = old.range, joined = or && or.to >= iso(addDays(parse(range.from), -1)) && or.from <= range.to;
+  S.rz = { ...old, at: iso(today()), ts: Date.now(), how, sync: how === "sync" || !!old.sync, log: [...keep, ...inR].sort((a, b) => a.date.localeCompare(b.date)),
+    range: { from: joined && or.from < range.from ? or.from : range.from, to: joined && or.to > range.to ? or.to : range.to }, n: inR.length, ...extra };
+  return inR.length;
+}
 /* kcal einer absolvierten Einheit (netto, ohne Grundumsatz) – Vorgabe Betreiber 01.12.2026:
    MET nach Compendium of Physical Activities 2024: Kickboxen 7,3 · Kampfkunst mittleres Tempo 10,3 · Sandsack 5,8 ·
    Boxen-Sparring 7,8 · Zirkel/Kondition 8,0 · Krafttraining ca. 5 · Mobility ca. 2,5.
@@ -17,7 +39,7 @@ function sessMet(e) {
 }
 const sessKcal = (e, kg) => Math.max(0, (sessMet(e) - 1) * kg * (Math.min(600, +e.minutes || 0) / 60));
 /* Trainings-kcal eines Tages als Spanne { lo, mid, hi } (±15 %) */
-function dayTrain(dateStr, kg = curKg()) {
+function dayTrain(dateStr, kg = kgAt(dateStr)) {
   const mid = rzLog().filter((e) => e.date === dateStr).reduce((a, e) => a + sessKcal(e, kg || 70), 0);
   return { lo: mid * 0.85, mid, hi: mid * 1.15 };
 }
@@ -52,7 +74,9 @@ function rzApply(d, prefill) {
   S.weights.sort((a, b) => a.date.localeCompare(b.date));
   const log = (Array.isArray(d.log) ? d.log.slice(-5000) : []).filter((e) => e && /^\d{4}-\d\d-\d\d$/.test(e.date)).map((e) => ({ date: e.date, minutes: Math.max(0, Math.min(600, +e.minutes || 0)), rpe: +e.rpe || null, type: String(e.type || "").slice(0, 2), src: e.src === "club" ? "club" : "own", sport: ["kickboxing", "boxing", "taekwondo"].includes(e.sport) ? e.sport : d.profile.sport || "kickboxing" })).slice(-500);
   const comps = (Array.isArray(rp.comps) ? rp.comps : []).filter((c) => c && /^\d{4}-\d\d-\d\d$/.test(c.date)).map((c) => ({ date: c.date, name: String(c.name || "").slice(0, 60), wc: num(c.wc), kind: /^[a-z]{1,12}$/.test(c.kind) ? c.kind : "comp" }));
-  S.rz = { at: iso(today()), log, comps };
+  // Sicherungsdatei: deckt die ganze darin enthaltene Zeit bis heute ab
+  const first = log.length ? log.reduce((m, e) => (e.date < m ? e.date : m), log[0].date) : iso(today());
+  rzMergeLog(log, { from: first, to: iso(today()) }, "file", { comps, nw });
   if (prefill) {
     if (!p.birth && /^\d{4}-\d\d-\d\d$/.test(rp.birth || "")) p.birth = rp.birth;
     if (!p.sex && ["m", "f"].includes(rp.sex)) p.sex = rp.sex;

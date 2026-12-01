@@ -6,7 +6,7 @@ function viewToday() {
   const todayW = S.weights.find((w) => w.date === t);
   let h = weekStrip(t);
   // Figur-Karte wie in Ringzeit (nur für heute), darunter die Tachonadel
-  if (isT) h += figCard() + backupNote();
+  if (isT) h += figCard() + rzStaleNote() + backupNote();
   // Essen & Energie – oben, weil Kalorienzählen der Kern ist: Waagen-Skala mit Zielbereich
   const slots = P().ramadan ? ["b", "d", "s"] : ["b", "l", "d", "s"];
   const quick = `<div class="quick ${slots.length === 3 ? "q3" : ""}">${slots.map((s) => `<button type="button" data-act="quickAdd" data-v="${s}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${SLOT_ICO[s]}</svg>${P().ramadan ? slotName(s) : { b: "Frühstück", l: "Mittag", d: "Abend", s: "Snack" }[s]}</button>`).join("")}</div>`;
@@ -16,7 +16,7 @@ function viewToday() {
       <div class="dial-read"><div class="big">${n0(k)}</div><div class="sub">kcal ${dayLbl} gegessen</div></div>
       <div class="stats3"><div><b>${n0(e.tgt[0])}–${n0(e.tgt[1])}</b><span>Ziel</span></div>
         <div><b>${rest[1] <= 0 ? "erreicht" : rest[0] <= 0 ? `bis ${n0(rest[1])}` : `${n0(rest[0])}–${n0(rest[1])}`}</b><span>${rest[1] <= 0 ? "Zielspanne" : "noch offen"}</span></div>
-        <div><b>${e.actual ? (e.train ? `+${n0(e.trainLo)}–${n0(e.trainHi)}` : "–") : `+${n0(e.train)}`}</b><span>${e.actual ? (isT ? "Training heute" : "Training") : "Training (Schnitt)"}</span></div></div>
+        <div data-act="help" data-v="trainkcal" style="cursor:pointer"><b>${e.actual ? (e.train ? `ca. +${n0(e.trainLo)}–${n0(e.trainHi)}` : "–") : `ca. +${n0(e.train)}`}</b><span>${e.actual ? "Training geschätzt" : e.pending ? "Training noch nicht abgeglichen (Ø)" : "Training geschätzt (Ø)"} ⓘ</span></div></div>
       ${[["Eiweiß", mc.p, e.prot, "var(--sea)"], ["Kohlenhydrate", mc.kh, e.carb, "var(--ice)"], ["Fett", mc.fe, e.fat, "var(--ember)"]].map(([l, v, g, c]) => { if (!g) return ""; const max = g[1] * 1.15; return `<div class="mac"><div class="row sp small"><span class="sub">${l}</span><span class="mono">${n0(v)} / ${n0(g[0])}–${n0(g[1])} g</span></div><div class="mbar"><span class="zone" style="left:${((g[0] / max) * 100).toFixed(1)}%;width:${(((g[1] - g[0]) / max) * 100).toFixed(1)}%"></span><i style="width:${Math.min(100, (v / max) * 100).toFixed(1)}%;background:${c}"></i></div></div>`; }).join("")}
       ${quick}</section>`;
   } else h += `<section class="hero"><div class="row sp"><h2>Essen ${dayLbl}</h2><button class="btn sm sec" data-tab="food">Tagebuch</button></div><div class="sub">${foodOf(t).length ? `${foodOf(t).length} Einträge` : "Noch nichts eingetragen."}</div>${quick}</section>`;
@@ -126,3 +126,10 @@ function backupNote() {
   return `<div class="note act backupnote"><span><b>${ago != null ? `Deine letzte Sicherung ist ${ago} Tage her.` : "Du hast noch keine Sicherung."}</b> <span>Deine Daten liegen nur auf diesem Handy – kurz sichern, z. B. in iCloud Drive?</span></span><span class="row" style="gap:6px"><button type="button" class="btn sm" data-act="export">Jetzt sichern</button><button type="button" class="btn sm ghost" data-act="backupLater">Später</button></span></div>`;
 }
 A.backupLater = () => { S.backupSnooze = Date.now() + 7 * 864e5; save(); render(); };
+
+/* veralteter Ringzeit-Stand: ab 3 Tagen ohne Abgleich auf „Heute“ sagen, dass Trainingsverbrauch fehlen kann */
+function rzStaleNote() {
+  const a = rzAge(); if (a == null || a < 3) return "";
+  return `<div class="note act backupnote"><span><b>Trainingsdaten von Ringzeit sind ${a} Tage alt.</b> <span>Einheiten seit dem ${fmtDM(rzRange().to)} fehlen noch – bis zum Abgleich rechnet Ringwaage mit deinem Wochenschnitt.</span></span><span class="row" style="gap:6px"><button type="button" class="btn sm" data-act="rzGo">Abgleichen</button></span></div>`;
+}
+A.rzGo = () => { ui.tab = "me"; ui.meSec = "rz"; render(); window.scrollTo(0, 0); };

@@ -2,7 +2,7 @@
 function viewStats() {
   const p = P(), N = ui.range, t0 = addDays(today(), -(N - 1)), days = Array.from({ length: N }, (_, i) => iso(addDays(t0, i)));
   const nums = showNums(), e = nums ? energy() : null, cp = classPath();
-  let h = `<div class="seg" style="margin-bottom:12px">${[[30, "30 Tage"], [90, "90 Tage"], [365, "1 Jahr"]].map(([v, l]) => `<button data-act="range" data-v="${v}" aria-pressed="${N === v}">${l}</button>`).join("")}</div>`;
+  let h = `<div class="row" style="justify-content:flex-end;margin:-6px 0 10px"><button type="button" class="pill" data-act="report" data-v="7">Bericht teilen</button></div><div class="seg" style="margin-bottom:12px">${[[30, "30 Tage"], [90, "90 Tage"], [365, "1 Jahr"]].map(([v, l]) => `<button data-act="range" data-v="${v}" aria-pressed="${N === v}">${l}</button>`).join("")}</div>`;
   // Gewicht
   const dots = [], trend = [];
   days.forEach((d, i) => { const w = S.weights.find((x) => x.date === d); if (w) dots.push([i, w.kg]); const tr = S.weights.some((x) => x.date <= d && x.date >= iso(addDays(parse(d), -6))) ? trendAt(d) : null; if (tr != null && (w || i === N - 1 || i % 2 === 0)) trend.push([i, tr]); });
@@ -13,6 +13,7 @@ function viewStats() {
   h += `<div class="panel"><h2>Gewicht</h2>${lineChart({ xs: N, series: [{ pts: dots, color: "var(--mist)", dots: true, line: false, op: 0.7 }, { pts: trend, color: "#c9a86a", area: true }], hlines: hl, labels: lbl })}
     <div class="legend"><span><i style="background:var(--mist)"></i>Wiegung</span><span><i style="background:var(--ice)"></i>7-Tage-Schnitt</span>${num(p.target) && !under15() ? '<span><i style="background:var(--done)"></i>Ziel</span>' : ""}${cp ? '<span><i style="background:var(--ember)"></i>Gewichtsklasse</span>' : ""}</div></div>`;
   // Erkenntnisse
+  h += needPanel();
   const ins = insights();
   if (ins.length) h += `<div class="panel gold"><h2>Was deine Daten zeigen</h2>${ins.map((x) => `<div class="note gold">${x}</div>`).join("")}</div>`;
   // 14-Tage-Balken
@@ -47,8 +48,6 @@ function insights() {
       if (rest * sl < 0) out.push(`Bleibt es so, erreichst du dein Ziel in etwa ${Math.ceil(Math.abs(rest / sl))} Wochen.`);
     }
   }
-  const ad = adaptive();
-  if (ad) out.push(`Aus Essen und Gewicht geschätzt liegt dein Erhaltungsbedarf bei rund ${n0(ad.tdee - 150)}–${n0(ad.tdee + 150)} kcal (aus ${ad.n} Tagen mit Einträgen). Das ist meist genauer als jede Formel.`);
   const s7 = Array.from({ length: 7 }, (_, i) => S.sleep[iso(addDays(today(), -i))]).filter((v) => v != null);
   if (s7.length >= 4) { const a = s7.reduce((x, y) => x + y, 0) / s7.length; if (a < p.sleepGoal - 0.75) out.push(`Du schläfst im Schnitt ${nf(a)} h – weniger als dein Ziel. Wenig Schlaf macht hungriger und bremst die Erholung.`); }
   if (S.rz) {
@@ -98,3 +97,21 @@ A.saveBody = (v, t, a) => {
 A.delBody = (v, t, a) => {
   ask("Diese Messung löschen?", "Löschen", () => { S.body = S.body.filter((b) => b.date !== v); save(); });
 };
+
+/* Bedarf: Formel-Schätzung und – wenn die Daten reichen – die Schätzung aus den eigenen vollständigen Tagen. Zielwerte bleiben bei der Formel. */
+function needPanel() {
+  const e = showNums() ? energy() : null;
+  if (!e) return "";
+  const ad = adaptive();
+  let own;
+  if (ad && ad.ok) own = `<div class="kv" style="margin-top:8px"><span>Aus deinen Daten geschätzt</span><span class="mono">rund ${n0(ad.tdee)} kcal</span></div>
+    <div class="sub small">Aus 14 vollständig erfassten Tagen (${fmtDM(ad.from)} – ${fmtDM(ad.to)}): Ø ${n0(ad.avg)} kcal gegessen, ${ad.nW} Wiegungen, Gewicht ${ad.slope <= 0 ? "−" : "+"}${nf(Math.abs(ad.slope), 2)} kg pro Woche.</div>
+    <div class="note">Grobe Schätzung, keine Messung. Vergessene Einträge und kurzfristige Gewichtsschwankungen (Wasser, Salz, Verdauung) können sie deutlich verzerren; umgerechnet wird vereinfacht mit 7.700 kcal pro kg. Deine Zielwerte ändert Ringwaage dadurch nicht.</div>`;
+  else {
+    const miss = !ad ? "" : ad.why === "days" ? `Dafür fehlen noch vollständig erfasste Tage am Stück: ${ad.run} von 14. Hake im Tagebuch vergangene Tage ab, an denen du alles eingetragen hast.`
+      : ad.why === "weights" ? `14 vollständige Tage sind da (${fmtDM(ad.from)} – ${fmtDM(ad.to)}), aber zu wenige Wiegungen: ${ad.nW} von mindestens 6, davon je 2 in den ersten und letzten 4 Tagen.`
+      : `Aus ${fmtDM(ad.from)} – ${fmtDM(ad.to)} ergibt sich kein plausibler Wert (rund ${n0(ad.tdee)} kcal). Wahrscheinlich fehlen Einträge oder das Gewicht schwankte stark – darum zeigt Ringwaage keine Zahl.`;
+    own = `<div class="sub small" style="margin-top:8px">Eine Schätzung aus deinen eigenen Daten gibt es, sobald 14 Tage am Stück vollständig erfasst sind und du in dieser Zeit mindestens 6-mal gewogen hast.</div>${miss ? `<div class="note">${miss}</div>` : ""}`;
+  }
+  return `<div class="panel" id="needPanel"><h2>Dein Bedarf</h2><div class="kv"><span>Formel-Schätzung (Grundumsatz × Alltag + Training)</span><span class="mono">${n0(e.need[0])}–${n0(e.need[1])} kcal</span></div>${own}</div>`;
+}

@@ -25,13 +25,17 @@ function syncMerge(o) {
   if (o.from !== "ringzeit") return null;
   const log = (Array.isArray(o.log) ? o.log.slice(-5000) : []).filter((e) => e && okDate(e.date)).map((e) => ({ date: e.date, minutes: Math.max(0, Math.min(600, +e.minutes || 0)), rpe: +e.rpe >= 1 && +e.rpe <= 10 ? +e.rpe : null, type: String(e.type || "").slice(0, 2), src: e.src === "club" ? "club" : "own", sport: ["kickboxing", "boxing", "taekwondo"].includes(e.sport) ? e.sport : "kickboxing" })).slice(-500);
   const comps = (Array.isArray(o.comps) ? o.comps : []).filter((c) => c && okDate(c.date)).map((c) => ({ date: c.date, name: String(c.name || "").slice(0, 60), wc: num(c.wc), kind: /^[a-z]{1,12}$/.test(c.kind) ? c.kind : "comp" }));
-  S.rz = { at: iso(today()), log, comps, sync: true };
+  // Zeitraum, den das Paket abdeckt: aus dem Paket (Ringzeit ab Teil 62), sonst die festen 120 Tage bis zum Paketdatum
+  const pd = typeof o.at === "string" && !isNaN(Date.parse(o.at)) ? iso(new Date(o.at)) : iso(today());
+  const to0 = o.range && okDate(o.range.to) ? o.range.to : pd, from0 = o.range && okDate(o.range.from) ? o.range.from : iso(addDays(parse(to0), -120));
+  const range = { from: from0 <= to0 ? from0 : to0, to: to0 > iso(today()) ? iso(today()) : to0 };
   let nw = 0;
   for (const w of Array.isArray(o.weights) ? o.weights.slice(-3000) : []) {
     if (!w || !okDate(w.date) || !(w.kg >= 25 && w.kg <= 250) || S.weights.some((x) => x.date === w.date)) continue;
     S.weights.push({ date: w.date, kg: Math.round(w.kg * 10) / 10 }); nw++;
   }
   S.weights.sort((a, b) => a.date.localeCompare(b.date));
+  rzMergeLog(log, range, "sync", { comps, nw });
   let prof = false;
   const mine = syncStamp(), rp = o.profile;
   if (rp && !(+rp.at > (+mine.at || 0))) {
@@ -52,7 +56,7 @@ function syncMerge(o) {
   }
   S.syncAt = Date.now(); save();
   const today0 = iso(today()), tk = dayTrainKcal(today0);
-  return { nw, n: log.length, prof, tk };
+  return { nw, n: S.rz.n, prof, tk, range };
 }
 /* ein Tipp: lesen → übernehmen → eigenes Paket kopieren. Schreiben kann iOS nach dem Lesen verweigern – dann ein zweiter Knopf. */
 async function syncRun() {
@@ -61,17 +65,34 @@ async function syncRun() {
   const o = syncParse(txt);
   if (o && o.from === "ringzeit") res = syncMerge(o);
   let copied = false;
-  try { await navigator.clipboard.writeText(syncPacket()); copied = true; } catch (e) { /* zweiter Tipp nötig */ }
+  try { await navigator.clipboard.writeText(syncPacket()); copied = true; S.copyAt = Date.now(); save(); } catch (e) { /* zweiter Tipp nötig */ }
   syncSheet(res, copied, txt == null, o && o.from === "ringwaage");
 }
+/* Ergebnis eines Abgleichs: was übernommen (importiert) und was nur kopiert wurde, und was als Nächstes zu tun ist */
 function syncSheet(res, copied, noRead, ownPacket) {
-  const nums = showNums();
-  const got = res ? `<div class="note gold">Von Ringzeit übernommen: ${res.n} Einheiten${res.nw ? `, ${res.nw} neue Gewichte` : ""}${res.prof ? ", Profil (Geburtsdatum/Größe)" : ""}.${nums && res.tk ? ` Heute: + ${n0(res.tk)} kcal Training.` : ""}</div>`
-    : `<div class="note">${noRead ? "Die Zwischenablage ließ sich nicht lesen." : ownPacket ? "In der Zwischenablage liegen noch die Daten von Ringwaage selbst." : "In der Zwischenablage lagen keine Ringzeit-Daten."} Tippe zuerst in Ringzeit auf <b>Profil → Ringwaage → Abgleichen</b> und dann hier noch einmal.</div>`;
-  ui.sheet = { kind: "html", title: "Abgleich mit Ringzeit", html: `${got}
-    ${copied ? `<div class="note gold">Deine Gewichte und dein Profil liegen jetzt in der Zwischenablage. Öffne Ringzeit und tippe dort auf „Abgleichen“.</div>` : `<button class="btn full" style="margin-top:10px" data-act="syncCopy">Für Ringzeit kopieren</button>`}
-    <details style="margin-top:12px"><summary>Klappt nicht? Text einfügen ▾</summary><textarea id="syncTxt" style="min-height:120px;margin-top:8px" placeholder='{"sync":"ringwaage-sync", …'></textarea><button class="btn sec full" style="margin-top:8px" data-act="syncPasteGo">Übernehmen</button></details>` };
+  const nums = showNums(), ok = (b) => `<span class="st ${b ? "on" : ""}" aria-hidden="true">${b ? "✓" : "–"}</span>`;
+  const step1 = res ? `${ok(true)}<span><b>Von Ringzeit übernommen</b><small>${res.n} Einheiten (${fmtDM(res.range.from)} – ${fmtDM(res.range.to)})${res.nw ? `, ${res.nw} neue Gewichte` : ", keine neuen Gewichte"}${res.prof ? ", Profil" : ""}${nums && res.tk ? `. Heute geschätzt ca. +${n0(res.tk)} kcal Training` : ""}.</small></span>`
+    : `${ok(false)}<span><b>Nichts übernommen</b><small>${noRead ? "Die Zwischenablage ließ sich nicht lesen." : ownPacket ? "In der Zwischenablage lagen noch die Daten von Ringwaage selbst." : "In der Zwischenablage lagen keine Ringzeit-Daten."}</small></span>`;
+  const step2 = copied ? `${ok(true)}<span><b>Für Ringzeit kopiert</b><small>Gewichte und Profil liegen in der Zwischenablage – übernommen sind sie erst, wenn du in Ringzeit „Abgleichen“ tippst.</small></span>`
+    : `${ok(false)}<span><b>Noch nicht kopiert</b><small>iOS hat das Schreiben verweigert. Tippe unten auf „Für Ringzeit kopieren“.</small></span>`;
+  const next = !res ? "Öffne Ringzeit, tippe dort unter Profil → Ringwaage auf „Abgleichen“ und dann hier noch einmal."
+    : copied ? "Öffne jetzt Ringzeit und tippe dort auf „Abgleichen“, damit dein Gewicht ankommt." : "Kopiere die Daten für Ringzeit und tippe dann in Ringzeit auf „Abgleichen“.";
+  ui.sheet = { kind: "html", title: "Abgleich mit Ringzeit", html: `<div class="steps"><div class="srow">${step1}</div><div class="srow">${step2}</div></div>
+    <div class="note"><b>Nächster Schritt:</b> ${next}</div>
+    ${copied ? "" : `<button class="btn full" style="margin-top:10px" data-act="syncCopy">Für Ringzeit kopieren</button>`}
+    <details style="margin-top:12px"><summary>Klappt nicht? Text einfügen ▾</summary><div class="sub small" style="margin-top:6px">In Ringzeit unter Profil → Ringwaage „Abgleichen“ tippen. Kommt dort ein Textfeld, den ganzen Text kopieren und hier einfügen:</div><textarea id="syncTxt" style="min-height:120px;margin-top:8px" placeholder='{"sync":"ringwaage-sync", …'></textarea><button class="btn sec full" style="margin-top:8px" data-act="syncPasteGo">Übernehmen</button></details>` };
   render();
+}
+/* Stand für Profil → Ringzeit */
+function syncStatusHtml() {
+  const r = S.rz, rg = rzRange(), age = rzAge(), nums = showNums();
+  if (!r) return `<div class="sub">Noch nichts aus Ringzeit übernommen. Bis dahin rechnet Ringwaage mit dem Wochenschnitt aus deinem Fragebogen.</div>`;
+  const when = r.ts ? `${fmtDL(iso(new Date(r.ts)))}, ${String(new Date(r.ts).getHours()).padStart(2, "0")}:${String(new Date(r.ts).getMinutes()).padStart(2, "0")} Uhr` : fmtDL(r.at);
+  let h = `<div class="kv"><span>Zuletzt übernommen</span><span>${when}</span><span>Von</span><span>Ringzeit (${r.how === "file" ? "Sicherungsdatei" : "Abgleich"})</span>
+    <span>Übernommen</span><span>${r.n != null ? r.n : r.log.length} Einheiten${r.nw != null ? `, ${r.nw} neue Gewichte` : ""}</span><span>Trainings bekannt bis</span><span>${fmtDM(rg.to)}</span>
+    <span>An Ringzeit kopiert</span><span>${S.copyAt ? fmtDM(iso(new Date(S.copyAt))) + " (übernimmt Ringzeit erst beim Abgleichen dort)" : "noch nie"}</span></div>`;
+  if (age >= 1) h += `<div class="note ${age >= 3 ? "red" : ""}">Einheiten nach dem ${fmtDM(rg.to)} kennt Ringwaage noch nicht${nums ? " – dort rechnet sie mit deinem Wochenschnitt, der echte Trainingsverbrauch kann fehlen" : ""}. Abgleichen holt sie.</div>`;
+  return h;
 }
 /* Hinweis oben beim Öffnen und beim Zurückkehren in die App – nur wenn schon einmal mit Ringzeit abgeglichen wurde */
 function syncBanner() {
@@ -89,7 +110,7 @@ A.syncRun = () => { syncBarOff(); syncRun(); };
 A.syncBar = A.syncRun;
 A.syncBarX = () => syncBarOff();
 A.syncCopy = async () => {
-  try { await navigator.clipboard.writeText(syncPacket()); toast("Kopiert – jetzt in Ringzeit abgleichen"); ui.sheet = null; render(); }
+  try { await navigator.clipboard.writeText(syncPacket()); S.copyAt = Date.now(); save(); toast("Kopiert – jetzt in Ringzeit abgleichen"); ui.sheet = null; render(); }
   catch (e) { ui.sheet = { kind: "text", title: "Für Ringzeit kopieren", text: syncPacket() }; render(); }
 };
 A.syncPasteGo = () => {

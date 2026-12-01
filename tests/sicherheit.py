@@ -17,8 +17,8 @@ def bad_backup():
     'weights': [{'date': X, 'kg': 80}, {'date': T, 'kg': X}, {'date': '2026-11-30', 'kg': 80}, 5, None],
     'food': {T: [food, 7, None], X: [food], '__proto__': [food]}, 'water': {T: X}, 'sleep': {T: 1e9}, 'body': [{'date': T, 'waist': X, 'bf': 20}],
     'recipes': [{'id': X, 'n': X, 'items': [food]}], 'myfoods': [food], 'offCache': [dict(food, off='123' + X)], 'templates': [{'id': X, 'n': X, 'days': [[{'s': X, 'r': X, 'id': X}]] * 7}],
-    'plan': {'start': T, 'days': [[{'s': X, 'id': X, 'r': X}]] * 7, 'sig': X}, 'rz': {'at': X, 'log': [{'date': T, 'minutes': X, 'rpe': X, 'type': X, 'sport': X}], 'comps': [{'date': '2027-01-23', 'name': X, 'wc': 75, 'kind': X}]},
-    'shop': {X: X}, 'autoTpl': X, 'syncAt': X}}
+    'plan': {'start': T, 'days': [[{'s': X, 'id': X, 'r': X}]] * 7, 'sig': X}, 'rz': {'at': X, 'ts': X, 'how': X, 'n': X, 'nw': X, 'range': {'from': X, 'to': T}, 'log': [{'date': T, 'minutes': X, 'rpe': X, 'type': X, 'sport': X}], 'comps': [{'date': '2027-01-23', 'name': X, 'wc': 75, 'kind': X}]},
+    'shop': {X: X}, 'autoTpl': X, 'syncAt': X, 'copyAt': X, 'done': {T: {'at': X, 'mod': X}, X: {'at': 1}}}}
 async def main():
   errs = []
   async with async_playwright() as p:

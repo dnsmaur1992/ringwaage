@@ -3,12 +3,14 @@
    sonst der Wochenschnitt aus den Trainingsangaben im Fragebogen (5 MET netto). */
 const PAL = { sit: 1.4, stand: 1.6, phys: 1.8 };
 function energy(p = P(), dateStr = iso(today())) {
-  const a = age(p), cm = num(p.height), kg = curKg();
+  // Gewicht des jeweiligen Tages (heute = aktueller Schnitt); Alter, Größe und Einstellungen sind die heutigen
+  const a = age(p), cm = num(p.height), kg = dateStr === iso(today()) ? curKg() : kgAt(dateStr);
   if (!adult(p) || !(cm >= 120 && cm <= 230) || !kg) return null;
   const sexAdd = p.sex === "m" ? 5 : p.sex === "f" ? -161 : -78;
   const bmr = 10 * kg + 6.25 * cm - 5 * a + sexAdd;
   const weekMin = (+p.days || 0) * (+p.minutes || 0) + (+p.club || 0) * (+p.clubMin || 0);
-  const actual = rzActual(), avg = ((weekMin / 60) * 5 * kg) / 7;
+  // echte Einheiten nur an Tagen, die Ringzeit-Daten sicher abdecken; sonst (vor dem ersten Abgleich oder danach noch nicht abgeglichen) der Wochenschnitt
+  const actual = rzCovers(dateStr), pending = rzPending(dateStr), avg = ((weekMin / 60) * 5 * kg) / 7;
   // mit Ringzeit: Training des Tages als Spanne ±15 %, sonst Wochenschnitt aus dem Fragebogen
   const tr = actual ? dayTrain(dateStr, kg) : { lo: avg, mid: avg, hi: avg }, train = tr.mid;
   const base = bmr * (PAL[p.work] || 1.4), need = base + train, nLo = base + tr.lo, nHi = base + tr.hi;
@@ -18,7 +20,7 @@ function energy(p = P(), dateStr = iso(today())) {
   if (g === "gain") { lo = nLo + 200; hi = nHi + 300; }
   lo = Math.max(lo, bmr); hi = Math.max(hi, bmr + 50);
   return {
-    bmr: r50(bmr), train: r50(train), trainLo: r50(tr.lo), trainHi: r50(tr.hi), actual, weekMin,
+    bmr: r50(bmr), train: r50(train), trainLo: r50(tr.lo), trainHi: r50(tr.hi), actual, pending, weekMin,
     need: [r50(Math.min(need * 0.925, nLo)), r50(Math.max(need * 1.075, nHi))],
     tgt: [r50(lo), r50(hi)], mid: r50((lo + hi) / 2), floored: lo <= bmr + 1 && g === "lose",
     prot: hasH("kidney", p) ? null : [Math.round(kg * 1.6), Math.round(kg * 2.2)],

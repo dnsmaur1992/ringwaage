@@ -34,9 +34,9 @@ function topHtml() {
   const nc = nextComp(), dd = nc ? Math.round((parse(nc.date) - parse(T0)) / 864e5) : null;
   const line2 = nc && dd <= 120 ? `${nc.name ? `<span data-notr>${esc(nc.name)}</span>` : "<span>Turnier</span>"}<span> ${dd === 0 ? "heute" : dd === 1 ? "morgen" : `in ${dd} Tagen`}</span>` : "";
   const title = { today: d === T0 ? "Heute" : d === iso(addDays(today(), -1)) ? "Gestern" : WDL[wdi(parse(d))], food: "Essen", plan: "Wochenplan", stats: "Verlauf", me: (ui.meSec && (meSections().find((x) => x.k === ui.meSec) || {}).t) || "Profil" }[ui.tab] || "";
-  const extra = ui.tab === "stats" ? `<button type="button" class="pill" data-act="report" data-v="7">Bericht</button>` : "";
+  const extra = "";
   return `<header class="top"><div><div class="eyebrow"><span>${line1}</span>${line2 ? `<em>${line2}</em>` : ""}</div><h1>${title}</h1></div>
-    <div class="topr">${extra}<div class="lang" data-notr>${[["de", "DE"], ["en", "EN"]].map(([v, l]) => `<button type="button" data-act="lang" data-v="${v}" aria-pressed="${LANG === v}">${l}</button>`).join("")}</div></div></header>`;
+    <div class="topr">${extra}<button type="button" class="helpbtn" data-act="help" aria-label="Hilfe">?</button><div class="lang" data-notr>${[["de", "DE"], ["en", "EN"]].map(([v, l]) => `<button type="button" data-act="lang" data-v="${v}" aria-pressed="${LANG === v}">${l}</button>`).join("")}</div></div></header>`;
 }
 
 /* Rückfrage im eigenen Dialog (die Browser-Rückfrage ist in manchen Ansichten gesperrt) */

@@ -6,7 +6,7 @@ const root = path.dirname(path.dirname(new URL(import.meta.url).pathname));
 const files = [...fs.readdirSync(root + "/src/data").sort().map((f) => "src/data/" + f), ...fs.readdirSync(root + "/src/app").filter((f) => /^1\d-/.test(f)).sort().map((f) => "src/app/" + f)];
 const code = files.map((f) => fs.readFileSync(root + "/" + f, "utf8")).join("\n");
 const mem = {};
-const X = new Function("localStorage", "document", code + "\nreturn { S: () => S, set: (o) => (S = hydrate(o)), DEFAULT_PROFILE, MEALS, ING, FOODS, DIETS, FAITH, INTOL, allowed, poolFor, energy, foodSearch, makePlan, iso, today, showNums, sessKcal, dayTrain, itemOf, itemMac };")(
+const X = new Function("localStorage", "document", code + "\nreturn { S: () => S, set: (o) => (S = hydrate(o)), adaptive, setDone, isDone, addFood, addDays, hydrate, dayTrain, kgAt, syncMerge, rzAge, rzCovers, DEFAULT_PROFILE, MEALS, ING, FOODS, DIETS, FAITH, INTOL, allowed, poolFor, energy, foodSearch, makePlan, iso, today, showNums, sessKcal, dayTrain, itemOf, itemMac };")(
   { getItem: (k) => mem[k] ?? null, setItem: (k, v) => (mem[k] = v), removeItem: (k) => delete mem[k] }, {});
 let fails = 0;
 const ok = (c, msg) => { if (!c) { fails++; console.log("✗ " + msg); } };
@@ -68,5 +68,79 @@ ok(Math.round(mw.kh) === 30 && Math.round(mw.k) === 143, "5 Maiswaffeln: " + JSO
 // 8. Zielwerte für Kohlenhydrate und Fett vorhanden und plausibel
 X.set({ profile: { ...X.DEFAULT_PROFILE, birth: "1990-01-01", sex: "m", height: "180", done: true }, weights: [{ date: X.iso(X.today()), kg: 80 }] });
 const eg = X.energy(); ok(eg.carb && eg.fat && eg.carb[0] > 100 && eg.fat[0] >= 64, "Makro-Ziele: " + JSON.stringify([eg.carb, eg.fat]));
+// 9. Erhaltungsbedarf nur aus vollständig erfassten Tagen (Review 01.12.2026)
+{
+  const d = (i) => X.iso(X.addDays(X.today(), -i));
+  const base = { ...X.DEFAULT_PROFILE, birth: "1990-01-01", sex: "m", height: "180", done: true };
+  const W = (n, f) => Array.from({ length: n }, (_, k) => k).map(f);
+  const mk = (kcal, opt = {}) => {
+    const food = {}, done = {};
+    for (let i = 1; i <= (opt.days || 14); i++) { food[d(i)] = [{ id: "e" + i, s: "l", n: "x", k: kcal, p: 40 }]; if (!opt.skip || !opt.skip.includes(i)) if (opt.mark !== false) done[d(i)] = { at: 1 }; }
+    const weights = opt.weights || W(14, (k) => ({ date: d(14 - k), kg: 80 - (opt.perDay || 0) * k })).filter((_, k) => k % 2 === 0 || k === 13);
+    X.set({ profile: base, food, done: opt.oldBackup ? undefined : done, weights });
+  };
+  // a) der gemeldete Fall: 14 Tage je 800 kcal, nicht markiert → keine Zahl
+  mk(800, { mark: false }); let a = X.adaptive(); ok(a && !a.ok && a.why === "days", "800 kcal ohne Markierung: " + JSON.stringify(a));
+  // b) 800 kcal, aber als vollständig markiert und Gewicht konstant → unplausibel (unter dem Grundumsatz), keine Zahl
+  mk(800); a = X.adaptive(); ok(a && !a.ok && a.why === "implausible", "800 kcal markiert: " + JSON.stringify(a));
+  // c) ausreichend vollständige Daten: 2500 kcal, −0,05 kg/Tag → rund 2500 + 385 = 2900 (auf 50 gerundet)
+  mk(2500, { perDay: 0.05 }); a = X.adaptive(); ok(a && a.ok && a.tdee === 2900 && a.avg === 2500, "vollständig: " + JSON.stringify(a));
+  // d) Lücke in der Mitte → kein Block aus 14 am Stück
+  mk(2500, { skip: [7] }); a = X.adaptive(); ok(a && !a.ok && a.why === "days" && a.run === 6, "Lücke: " + JSON.stringify(a));
+  // e) längerer Zeitraum: 20 vollständige Tage → die jüngsten 14 werden genommen
+  mk(2500, { days: 20, weights: W(20, (k) => ({ date: d(20 - k), kg: 80 })) }); a = X.adaptive(); ok(a && a.ok && a.from === d(14) && a.to === d(1), "Zeitraum: " + JSON.stringify(a));
+  // f) zu wenige Wiegungen / nur in der Mitte gewogen
+  mk(2500, { weights: [d(14), d(12), d(3), d(1), d(8)].map((x) => ({ date: x, kg: 80 })) }); a = X.adaptive(); ok(a && !a.ok && a.why === "weights", "wenige Wiegungen: " + JSON.stringify(a));
+  mk(2500, { weights: [5, 6, 7, 8, 9, 10, 11].map((i) => ({ date: d(i), kg: 80 })) }); a = X.adaptive(); ok(a && !a.ok && a.why === "weights", "nur Mitte gewogen: " + JSON.stringify(a));
+  // g) unplausibler Gewichtsverlauf (−0,5 kg pro Tag) → keine Zahl
+  mk(2500, { perDay: 0.5 }); a = X.adaptive(); ok(a && !a.ok && a.why === "implausible", "Schwankung: " + JSON.stringify(a));
+  // h) nachträglich geändert: bleibt vollständig mit Hinweis; alles gelöscht → nicht mehr vollständig
+  mk(2500); X.addFood(d(3), { s: "s", n: "Nachtrag", k: 200, p: 2 }); ok(X.isDone(d(3)) && X.S().done[d(3)].mod, "geändert bleibt markiert");
+  // i) alte Sicherung ohne Kennzeichen → kein Tag vollständig; Unsinn im Feld wird verworfen
+  mk(2500, { oldBackup: true }); ok(!X.isDone(d(1)) && X.adaptive().why === "days", "alte Sicherung");
+  X.set({ profile: base, done: { "__proto__": { at: 1 }, "kein-datum": { at: 1 }, [d(2)]: "ja" } }); ok(Object.keys(X.S().done).length === 0, "done-Feld geprüft");
+  // j) heute und zukünftige Tage lassen sich nicht markieren, Tage ohne Einträge auch nicht
+  mk(2500); ok(!X.setDone(X.iso(X.today()), true) && !X.setDone(d(-1), true) && !X.setDone(d(30), true), "nur vergangene Tage mit Einträgen");
+}
+// 10. Trainingsverbrauch und Bedarf vergangener Tage hängen am Gewicht dieses Tages, nicht am heutigen
+{
+  const d = (i) => X.iso(X.addDays(X.today(), -i));
+  const base = { ...X.DEFAULT_PROFILE, birth: "1990-01-01", sex: "m", height: "180", done: true };
+  const rz = { at: d(0), sync: true, log: [{ date: d(20), minutes: 60, rpe: 5, type: "T", src: "own", sport: "kickboxing" }], comps: [] };
+  X.set({ profile: base, rz, weights: [{ date: d(22), kg: 90 }, { date: d(20), kg: 90 }] });
+  const t1 = X.dayTrain(d(20)).mid, e1 = X.energy(base, d(20)).bmr;
+  X.set({ profile: base, rz, weights: [{ date: d(22), kg: 90 }, { date: d(20), kg: 90 }, { date: d(1), kg: 75 }, { date: d(0), kg: 75 }] });
+  ok(X.dayTrain(d(20)).mid === t1 && X.energy(base, d(20)).bmr === e1, "alter Tag unverändert nach Abnahme");
+  ok(Math.abs(t1 - (7.3 - 1) * 90) < 1, "MET-Rechnung (7,3 − 1) × 90 kg × 1 h: " + t1);
+  ok(X.kgAt(d(10)) === 90 && X.kgAt(d(0)) === 75, "Gewicht je Tag: " + [X.kgAt(d(10)), X.kgAt(d(0))]);
+  const tr = X.dayTrain(d(20)); ok(Math.abs(tr.lo / tr.mid - 0.85) < 1e-9 && Math.abs(tr.hi / tr.mid - 1.15) < 1e-9, "Spanne ±15 %");
+}
+// 11. Abgleich: Zeitraum ersetzen statt alles, nichts doppelt, ältere bleiben, nicht abgeglichene Tage ≠ Ruhetage
+{
+  const d = (i) => X.iso(X.addDays(X.today(), -i));
+  const base = { ...X.DEFAULT_PROFILE, birth: "1990-01-01", sex: "m", height: "180", done: true };
+  const pk = (log, extra = {}) => ({ sync: "ringwaage-sync", v: 1, from: "ringzeit", at: new Date(Date.now() - (extra.ago || 0) * 864e5).toISOString(), profile: { at: 0 }, weights: [], log, comps: [], ...extra });
+  const s = (i, min = 60) => ({ date: d(i), minutes: min, rpe: 5, type: "T", src: "own", sport: "kickboxing" });
+  X.set({ profile: base, weights: [{ date: d(0), kg: 80 }], rz: { at: d(200), log: [s(200), s(150)], range: { from: d(240), to: d(140) } } });
+  const p1 = pk([s(10), s(5), s(3)], { range: { from: d(120), to: d(0) } });
+  X.syncMerge(p1); X.syncMerge(JSON.parse(JSON.stringify(p1)));
+  let L = X.S().rz.log.map((e) => e.date);
+  ok(L.length === 5 && L.includes(d(200)) && L.includes(d(150)), "zweimal dasselbe Paket, ältere bleiben: " + L.length);
+  // in Ringzeit geändert (Dauer) und gelöscht (Tag 5)
+  X.syncMerge(pk([s(10, 90), s(3)], { range: { from: d(120), to: d(0) } }));
+  L = X.S().rz.log; ok(L.length === 4 && !L.some((e) => e.date === d(5)) && L.find((e) => e.date === d(10)).minutes === 90, "geändert/gelöscht übernommen");
+  // Paket ohne Zeitraum (Ringzeit vor Teil 62): 120 Tage bis zum Paketdatum
+  X.syncMerge(pk([s(4)])); ok(X.S().rz.range.to === d(0) && X.S().rz.log.some((e) => e.date === d(200)) && !X.S().rz.log.some((e) => e.date === d(10)), "Rückfall 120 Tage");
+  // Paket von vor 4 Tagen: Tage danach gelten als nicht abgeglichen (Wochenschnitt), davor ohne Einheit als echter Ruhetag
+  X.set({ profile: { ...base, days: 3, minutes: 60 }, weights: [{ date: d(0), kg: 80 }] });
+  X.syncMerge(pk([s(6)], { ago: 4 }));
+  ok(X.rzAge() === 4 && !X.rzCovers(d(0)) && X.rzCovers(d(5)), "Stand von vor 4 Tagen: " + X.rzAge());
+  const eT = X.energy(X.S().profile, d(0)), eR = X.energy(X.S().profile, d(5)), eS = X.energy(X.S().profile, d(6));
+  ok(eT.pending && !eT.actual && eT.train > 0, "nicht abgeglichener Tag nutzt Wochenschnitt");
+  ok(eR.actual && eR.train === 0 && !eR.pending, "abgedeckter Tag ohne Einheit = Ruhetag");
+  ok(eS.actual && eS.train > 0, "abgedeckter Trainingstag");
+  // Sicherung ohne range (alter Stand) lädt weiter
+  X.set({ profile: base, rz: { at: d(2), log: [s(3)] } }); ok(X.rzCovers(d(3)) && !X.rzCovers(d(1)) && X.rzAge() === 2, "alter Stand ohne Zeitraum");
+}
 console.log(fails ? `${fails} Fehler` : `alles ok (${X.MEALS.length} Gerichte, ${X.FOODS.length} Lebensmittel)`);
 process.exit(fails ? 1 : 0);

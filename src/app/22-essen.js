@@ -2,6 +2,11 @@
 function viewFood() {
   const d = ui.day || iso(today()), nums = showNums(), e = nums ? energy(P(), d) : null, list = foodOf(d), mc = macrosOf(d);
   let h = `<div class="wknav"><button class="x" data-act="day" data-v="-1" aria-label="Vortag">‹</button><div class="wkt"><b>${d === iso(today()) ? "Heute" : fmtDL(d)}</b>${nums ? `<small>${n0(mc.k)} kcal${e ? ` von ${n0(e.tgt[0])}–${n0(e.tgt[1])}` : ""}</small>` : ""}</div><button class="x" data-act="day" data-v="1" aria-label="Folgetag" ${d >= iso(today()) ? "disabled" : ""}>›</button></div>`;
+  // vergangener Tag mit Einträgen: freiwillig als vollständig erfasst markieren (zählt für die Bedarfs-Schätzung im Verlauf)
+  if (d < iso(today()) && list.length) {
+    const dn = isDone(d), mod = dn && S.done[d].mod;
+    h += `<button type="button" class="donebox ${dn ? "on" : ""}" data-act="dayDone" aria-pressed="${dn}"><span class="tick" aria-hidden="true">${dn ? "✓" : ""}</span><span class="grow"><b>Tag vollständig erfasst</b><small>${dn ? (mod ? "Nach dem Abhaken geändert – zählt weiter als vollständig." : "Zählt für die Bedarfs-Schätzung im Verlauf.") : "Alles gegessen eingetragen? Dann abhaken – freiwillig."}</small></span></button>`;
+  }
   if (nums && list.length) h += macroPanel(mc, e);
   const slots = P().ramadan ? ["b", "d", "s"] : ["b", "l", "d", "s"];
   for (const s of slots) {
@@ -187,7 +192,7 @@ A.quickPlan = (v, t) => {
   addFood(ui.day || t, { s: ui.sheet.ctx.slot, n: info.n, k: nums ? Math.round(info.k) : 0, p: nums ? r1(info.p) : 0, ...(nums && info.kh != null ? { kh: r1(info.kh), fe: r1(info.fe) } : {}) }); closePicker();
 };
 A.delFood = (v, t) => {
-  const d = ui.day || t; S.food[d] = foodOf(d).filter((f) => f.id !== v); if (!S.food[d].length) delete S.food[d]; save(); render();
+  const d = ui.day || t; S.food[d] = foodOf(d).filter((f) => f.id !== v); if (!S.food[d].length) delete S.food[d]; foodChanged(d); save(); render();
 };
 A.bEdit = () => {
   const r = saveRecipe((document.getElementById("bName") || {}).value, ui.basket, ui.sheet.ctx.rid);
@@ -195,3 +200,4 @@ A.bEdit = () => {
   closePicker("Gericht gespeichert");
 };
 const SCAN_ICO = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 8V5h3M17 5h3v3M20 16v3h-3M7 19H4v-3"/><path d="M8 9v6M11 9v6M14 9v6M17 9v6"/></svg>';
+A.dayDone = (v, t) => { const d = ui.day || t; setDone(d, !isDone(d)); render(); };

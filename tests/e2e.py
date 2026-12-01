@@ -93,6 +93,23 @@ async def main():
     assert await pg.locator('.backupnote').count() == 1
     await pg.click('[data-act=backupLater]'); assert await pg.locator('.backupnote').count() == 0
     await pg.evaluate("S.backupSnooze = 0; S.backupAt = 0; save()")
+    # vergangenen Tag im Tagebuch als vollständig abhaken, Verlauf zeigt „Dein Bedarf“ mit Formel und was noch fehlt
+    await pg.evaluate("addFood(iso(addDays(today(), -1)), { s: 'l', n: 'Test', k: 600, p: 30 }); ui.tab = 'food'; ui.day = iso(addDays(today(), -1)); ui.sheet = null; render()")
+    await pg.click('[data-act=dayDone]'); assert await pg.evaluate("isDone(iso(addDays(today(), -1)))")
+    assert await pg.locator('.donebox.on').count() == 1; await shot('13-tag-vollstaendig')
+    await pg.click('[data-tab=stats]'); t = await pg.inner_text('#needPanel'); assert ('1 von 14' in t or '1 of 14' in t) and ('Formel' in t or 'Formula' in t), t
+    await pg.evaluate("ui.day = null")
+    # Hilfe wie in Ringzeit: „?“ oben, Fragen zur Seite, Suche, „Hinzeigen“ markiert die Stelle
+    await pg.click('[data-tab=stats]'); await pg.click('.helpbtn'); await pg.wait_for_selector('#helpQ')
+    assert await pg.locator('.hhere .hq').count() >= 3; await shot('14-hilfe')
+    await pg.fill('#helpQ', 'MET'); await pg.wait_for_timeout(100)
+    vis = await pg.evaluate("[...document.querySelectorAll('.hgrp .hq')].filter(x=>!x.hidden).length"); assert vis >= 1, vis
+    await pg.fill('#helpQ', 'xyzxyz'); await pg.wait_for_timeout(100); assert await pg.locator('.hnone:not([hidden])').count() == 1
+    await pg.fill('#helpQ', ''); await pg.evaluate("A.helpGo('need')"); await pg.wait_for_timeout(150)
+    assert await pg.locator('#needPanel.hlp').count() == 1
+    await pg.click('[data-tab=today]'); await pg.evaluate("ui.dayT=null; render()")
+    if await pg.locator('[data-act=help][data-v=trainkcal]').count():
+      await pg.click('[data-act=help][data-v=trainkcal]'); t = await pg.inner_text('.sheet'); assert 'MET' in t and ('Ruheanteil' in t or 'resting' in t), t[:200]; await pg.click('.sheet .x')
     # Bericht
     await pg.click('[data-tab=stats]'); await pg.click('[data-act=report][data-v="7"]'); await shot('10-bericht')
     assert ('Avg. calories' if os.environ.get('RW_EN') else 'Ø Kalorien') in await pg.evaluate('reportText(reportData(7))') or os.environ.get('RW_SAMMELN')
@@ -142,6 +159,11 @@ async def main():
     r = await pg.evaluate("[S.rz.sync, P().height, S.weights.some(w=>w.date==='2026-11-01'), Math.round(dayTrainKcal(iso(today())))]")
     assert r[0] and r[1] == '182' and r[2] and r[3] > 300, r
     back = await pg.evaluate('navigator.clipboard.readText()'); assert '"from":"ringwaage"' in back, back[:80]
+    t = await pg.inner_text('.sheet'); assert all(any(w in t for w in ws) for ws in [('Von Ringzeit übernommen', 'Taken from Ringzeit'), ('Für Ringzeit kopiert', 'Copied for Ringzeit'), ('Nächster Schritt', 'Next step')]), t[:300]
+    await shot('15-abgleich-ergebnis')
+    t = await pg.evaluate("syncStatusHtml()"); assert 'Zuletzt übernommen' in t and 'Trainings bekannt bis' in t and 'An Ringzeit kopiert' in t, t[:400]
+    # veralteter Stand: Hinweis auf „Heute“, Kachel sagt „noch nicht abgeglichen“
+    t = await pg.evaluate("(() => { const o = S.rz.range.to; S.rz.range.to = iso(addDays(today(), -4)); const h = rzStaleNote(); S.rz.range.to = o; return h; })()"); assert '4 Tage alt' in t, t[:300]
     a, h = await pg.evaluate("[JSON.parse(JSON.stringify(S)), JSON.parse(JSON.stringify(hydrate(JSON.parse(JSON.stringify(S)))))]")
     dd = diff(a, h); assert not dd, dd[:10]
     await pg.click('.sheet .x')
