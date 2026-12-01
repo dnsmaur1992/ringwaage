@@ -44,20 +44,20 @@ async function reportImage(r) {
   const W = 1080, H = 1350, c = document.createElement("canvas"); c.width = W; c.height = H;
   const g = c.getContext("2d");
   try { await document.fonts.ready; } catch (e) { /* Standardschrift */ }
-  const bg = g.createRadialGradient(W * 0.6, 0, 50, W * 0.6, 0, H); bg.addColorStop(0, "#22201a"); bg.addColorStop(0.6, "#0a0b0d"); g.fillStyle = bg; g.fillRect(0, 0, W, H);
+  g.fillStyle = "#0a0b0d"; g.fillRect(0, 0, W, H);
   g.fillStyle = "#c8404a"; g.fillRect(80, 110, 120, 8);
-  g.font = '700 96px "Saira Condensed", sans-serif'; g.fillStyle = "#ece8e1"; g.fillText("RING", 80, 230); const w1 = g.measureText("RING").width; g.fillStyle = "#c9a86a"; g.fillText("WAAGE", 80 + w1, 230);
-  g.font = '500 38px Manrope, sans-serif'; g.fillStyle = "#8c9099";
+  g.font = '800 92px -apple-system, "SF Pro Display", "Segoe UI", Roboto, sans-serif'; g.fillStyle = "#ece8e1"; g.fillText("Ringwaage", 80, 230);
+  g.font = '500 36px -apple-system, "SF Pro Text", "Segoe UI", Roboto, sans-serif'; g.fillStyle = "#8c9099";
   g.fillText(`${tr(r.N === 7 ? "Woche" : "30 Tage")} · ${fmtDL(r.from)} – ${fmtDL(r.to)}`, 80, 300);
   if (P().name) g.fillText(P().name, 80, 352);
   let y = 450;
   for (const [l, v] of reportRows(r)) {
-    g.fillStyle = "rgba(255,255,255,.05)"; g.beginPath(); g.roundRect ? g.roundRect(60, y - 62, W - 120, 104, 24) : g.rect(60, y - 62, W - 120, 104); g.fill();
-    g.font = '500 32px Manrope, sans-serif'; g.fillStyle = "#8c9099"; g.fillText(tr(l), 96, y - 14);
-    g.font = '700 44px "Saira Condensed", sans-serif'; g.fillStyle = "#ece8e1"; g.fillText(tr(v), 96, y + 30);
+    g.fillStyle = "#15171c"; g.beginPath(); g.roundRect ? g.roundRect(60, y - 62, W - 120, 104, 24) : g.rect(60, y - 62, W - 120, 104); g.fill();
+    g.font = '500 30px -apple-system, "SF Pro Text", "Segoe UI", Roboto, sans-serif'; g.fillStyle = "#8c9099"; g.fillText(tr(l), 96, y - 14);
+    g.font = '600 44px ui-rounded, "SF Pro Rounded", -apple-system, "Segoe UI", Roboto, sans-serif'; g.fillStyle = "#ece8e1"; g.fillText(tr(v), 96, y + 30);
     y += 124;
   }
-  g.font = '500 26px Manrope, sans-serif'; g.fillStyle = "#5d616a"; g.fillText(tr("Erstellt mit Ringwaage · Schätzwerte, keine ärztliche Beratung"), 80, H - 70);
+  g.font = '500 24px -apple-system, "SF Pro Text", "Segoe UI", Roboto, sans-serif'; g.fillStyle = "#5d616a"; g.fillText(tr("Erstellt mit Ringwaage · Schätzwerte, keine ärztliche Beratung"), 80, H - 70);
   return new Promise((res) => c.toBlob(res, "image/png"));
 }
 

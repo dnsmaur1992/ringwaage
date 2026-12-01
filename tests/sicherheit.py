@@ -31,7 +31,9 @@ async def main():
       assert not bad[0] and bad[1] == 0 and not bad[2], (where, bad)
     async def walk(where):
       for tab in ['today', 'food', 'plan', 'stats', 'me']:
-        await pg.evaluate(f"ui.sheet=null; ui.tab='{tab}'; render()"); await check(where + '/' + tab)
+        await pg.evaluate(f"ui.sheet=null; ui.meSec=null; ui.tab='{tab}'; render()"); await check(where + '/' + tab)
+      for sec in ['about', 'comp', 'rz', 'own', 'online', 'data']:
+        await pg.evaluate(f"ui.meSec='{sec}'; render()"); await check(where + '/me/' + sec)
       for js in ["reportSheet(7)", "reportSheet(30)", "S.recipes[0] && A.editRecipe(S.recipes[0].id)", "S.myfoods[0] && A.editOwn('0')",
                  "openPicker({kind:'food', slot:'b'}); document.getElementById('fS').value='img'; foodResults()", "A.lang('en')", "A.lang('de')"]:
         await pg.evaluate(f"try {{ {js} }} catch (e) {{ window.__err = String(e) }}"); await pg.wait_for_timeout(50); await check(where + ' ' + js)
@@ -53,7 +55,7 @@ async def main():
     pkt = {'sync': 'ringwaage-sync', 'v': 1, 'from': 'ringzeit', 'at': X, 'profile': {'birth': X, 'sex': X, 'height': X, 'at': 1},
            'weights': [{'date': X, 'kg': X}], 'log': [{'date': T, 'minutes': X, 'rpe': X, 'type': X, 'src': X, 'sport': X}], 'comps': [{'date': '2027-03-01', 'name': X, 'wc': X, 'kind': X}]}
     await pg.evaluate("(t) => navigator.clipboard.writeText(t)", json.dumps(pkt))
-    await pg.evaluate("ui.sheet=null; ui.tab='me'; render()"); await pg.click('[data-act=syncRun]'); await pg.wait_for_timeout(300)
+    await pg.evaluate("ui.sheet=null; ui.tab='me'; ui.meSec='rz'; render()"); await pg.click('[data-act=syncRun]'); await pg.wait_for_timeout(300)
     await walk('Abgleich')
     # 4. Online-Treffer mit HTML und unsinnigen Zahlen
     r = await pg.evaluate("(X) => [offFood({ code: '1' + X, product_name: X, brands: X, nutriments: { 'energy-kcal_100g': 50, proteins_100g: 5 } }), offFood({ product_name: 'a', nutriments: { 'energy-kcal_100g': 5000, proteins_100g: 5 } }), offFood({ product_name: 'a', nutriments: { 'energy-kcal_100g': '1e3', proteins_100g: -5 } })]", X)

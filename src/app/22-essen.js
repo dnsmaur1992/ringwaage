@@ -1,7 +1,7 @@
 /* ----- Essen ----- */
 function viewFood() {
   const d = ui.day || iso(today()), nums = showNums(), e = nums ? energy(P(), d) : null, list = foodOf(d), mc = macrosOf(d);
-  let h = `<div class="daynav"><button data-act="day" data-v="-1" aria-label="Vortag">‹</button><div style="text-align:center"><b>${d === iso(today()) ? "Heute" : fmtDL(d)}</b>${nums ? `<div class="sub small">${n0(mc.k)} kcal${e ? ` von ${n0(e.tgt[0])}–${n0(e.tgt[1])}` : ""}</div>` : ""}</div><button data-act="day" data-v="1" aria-label="Folgetag" ${d >= iso(today()) ? "disabled" : ""}>›</button></div>`;
+  let h = `<div class="wknav"><button class="x" data-act="day" data-v="-1" aria-label="Vortag">‹</button><div class="wkt"><b>${d === iso(today()) ? "Heute" : fmtDL(d)}</b>${nums ? `<small>${n0(mc.k)} kcal${e ? ` von ${n0(e.tgt[0])}–${n0(e.tgt[1])}` : ""}</small>` : ""}</div><button class="x" data-act="day" data-v="1" aria-label="Folgetag" ${d >= iso(today()) ? "disabled" : ""}>›</button></div>`;
   if (nums && list.length) h += macroPanel(mc, e);
   const slots = P().ramadan ? ["b", "d", "s"] : ["b", "l", "d", "s"];
   for (const s of slots) {

@@ -1,7 +1,4 @@
 /* Schriften: Saira Condensed (Zahlen, Überschriften) und Manrope (Text), SIL Open Font License – eingebettet von tools/build.py */
-@font-face { font-family: "Saira Condensed"; font-weight: 600; font-display: swap; src: url("@@FONT:saira-condensed-latin-600-normal.woff2@@") format("woff2"); }
-@font-face { font-family: "Saira Condensed"; font-weight: 700; font-display: swap; src: url("@@FONT:saira-condensed-latin-700-normal.woff2@@") format("woff2"); }
-@font-face { font-family: "Manrope"; font-weight: 200 800; font-display: swap; src: url("@@FONT:manrope-latin-wght-normal.woff2@@") format("woff2"); }
 :root {
   --night: #0a0b0d;
   --panel: #121418;
@@ -187,20 +184,121 @@ table.wk th { color: var(--mist); font-weight: 600; font-size: 11px; text-transf
 .mbar .zone { position: absolute; top: 0; bottom: 0; background: rgba(142,201,164,.22); border-left: 1px solid rgba(142,201,164,.6); border-right: 1px solid rgba(142,201,164,.6); }
 .split { display: flex; height: 10px; border-radius: 99px; overflow: hidden; margin: 14px 0 2px; background: var(--panel2); }
 .split i { display: block; height: 100%; }
-/* Wochenleiste auf „Heute“ */
-.week { display: grid; grid-template-columns: 28px repeat(7, minmax(0, 1fr)) 28px; gap: 4px; align-items: stretch; margin: 0 0 14px; }
-.wk-arr { background: none; border: 0; color: var(--mist); font-size: 22px; cursor: pointer; padding: 0; }
-.wk-day { background: var(--panel); border: 1px solid var(--edge); border-radius: 14px; padding: 6px 0 5px; display: flex; flex-direction: column; align-items: center; gap: 1px; cursor: pointer; color: var(--mist); font-size: 11px; font-weight: 600; transition: transform .12s var(--spring); }
-.wk-day b { font-family: var(--display); font-size: 19px; color: var(--frost); line-height: 1.1; }
-.wk-day i { width: 5px; height: 5px; border-radius: 99px; background: transparent; }
-.wk-day i.on { background: var(--ice); }
-.wk-day.is-today { border-color: rgba(201,168,106,.45); }
-.wk-day[aria-pressed=true] { background: var(--ice); border-color: var(--ice); color: #2b2210; }
-.wk-day[aria-pressed=true] b { color: #17130b; }
-.wk-day[aria-pressed=true] i.on { background: #17130b; }
-.wk-day:active { transform: scale(.94); }
 .bamt { width: 64px !important; min-height: 38px !important; padding: 6px 8px !important; text-align: right; flex: none; }
 /* Barcode-Scanner */
 .scan { position: relative; margin-top: 10px; border-radius: 18px; overflow: hidden; background: #000; aspect-ratio: 4 / 3; }
 .scan video { width: 100%; height: 100%; object-fit: cover; display: block; }
 .scan .scanline { position: absolute; left: 12%; right: 12%; top: 50%; height: 2px; background: var(--ember); box-shadow: 0 0 12px var(--ember); }
+
+/* ===== Angleichung an Ringzeit (01.12.2026) =====
+   Gleiche Bausteine wie Ringzeit: Systemschrift (SF Pro, Zahlen SF Pro Rounded), Karten #15171c ohne Rand mit Radius 20,
+   Kopf mit kleiner Zeile + großer Überschrift + DE/EN-Pille, Wochenleiste mit Tageskarten, helle Hauptknöpfe,
+   Hinweise mit goldenem Strich links, Leiste unten ohne Hervorhebungs-Pille. Werte aus Ringzeit (src/index.html) übernommen. */
+:root {
+  --display: -apple-system, "SF Pro Display", "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+  --body: -apple-system, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+  --mono: -apple-system, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+  --num: ui-rounded, "SF Pro Rounded", -apple-system, "Segoe UI", Roboto, sans-serif;
+  --panel: #15171c; --panel2: #1b1e24; --line: #262a31; --card: var(--panel); --edge: transparent; --r: 20px; --ink: #0a0b0d;
+}
+body { font-family: var(--body); background-image: none; line-height: 1.55; }
+#app { display: flex; flex-direction: column; padding-top: calc(env(safe-area-inset-top) + 18px); }
+#app > * { margin-top: 0; }
+/* Kopf */
+header.top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding-top: 4px; margin: 0 0 18px; }
+header.top > div:first-child { min-width: 0; }
+.eyebrow { display: flex; flex-direction: column; font-size: 13px; font-weight: 600; line-height: 1.55; color: var(--mist); }
+.eyebrow em { font-style: normal; color: var(--ember); }
+h1 { font-family: var(--display); font-weight: 700; font-size: 34px; line-height: 1.02; letter-spacing: -0.02em; margin: 8px 0 0; text-transform: none; }
+.topr { display: flex; align-items: center; gap: 6px; flex: none; }
+.lang { display: flex; border: 1px solid var(--line); border-radius: 999px; padding: 2px; }
+.lang button { border: 0; background: none; padding: 5px 10px; border-radius: 999px; font-size: 11px; letter-spacing: .08em; color: var(--mist); cursor: pointer; }
+.lang button[aria-pressed=true] { background: var(--frost); color: var(--ink); }
+.pill { border: 1px solid var(--line); background: none; color: var(--ice); border-radius: 999px; padding: 6px 12px; font-size: 13px; font-weight: 600; cursor: pointer; }
+/* Überschriften und Karten */
+h2 { font-family: var(--body); font-size: 20px; font-weight: 700; line-height: 1.4; letter-spacing: 0; margin: 0 0 10px; text-transform: none; }
+h2.pageh { margin: 6px 0 12px; }
+h3 { font-size: 16px; font-weight: 700; }
+.panel, .hero { background: var(--panel); border: 0; border-radius: var(--r); padding: 16px; box-shadow: none; margin-bottom: 14px; }
+.hero { padding: 18px 16px 16px; }
+.hero::before, .hero::after { display: none; }
+.panel.warn { background: var(--panel); box-shadow: inset 3px 0 0 var(--ember); }
+.panel.gold { box-shadow: inset 3px 0 0 var(--ice); }
+.panel.ok { box-shadow: inset 3px 0 0 var(--done); }
+.sub { font-size: 13.5px; }
+.lab { font-size: 14px; font-weight: 600; color: var(--frost); }
+/* Zahlen in SF Pro Rounded wie in Ringzeit */
+.big, .mid, .mono, .stats3 b, .dial-read .big, .day .n, .ring .c b { font-family: var(--num); font-weight: 600; letter-spacing: 0; }
+.big { font-size: 40px; }
+.dial-read .big { font-size: 52px; }
+.dial text, .chart text { font-family: var(--body); }
+.stats3 > div { background: var(--panel2); border-radius: 14px; }
+.stats3 b { font-size: 16px; }
+.unit { font-family: var(--body); }
+/* Knöpfe */
+.btn { border: 0; border-radius: 14px; font-family: var(--body); font-weight: 600; letter-spacing: 0; background: var(--frost); color: var(--ink); box-shadow: none; }
+.btn.sec { background: transparent; color: var(--frost); border: 1px solid var(--line); }
+.btn.ghost { background: none; border: 0; color: var(--ice); font-weight: 600; }
+.btn.ghost.danger, .btn.danger { color: var(--ember); }
+.btn.sm { border-radius: 12px; }
+.x { color: var(--mist); }
+/* Auswahl */
+.seg { background: #0f1115; border-radius: 12px; padding: 4px; gap: 4px; }
+.seg button { background: none; border: 0; border-radius: 9px; padding: 9px 6px; font-size: 14px; color: var(--mist); }
+.seg button[aria-pressed=true] { background: var(--panel2); color: var(--frost); box-shadow: inset 0 0 0 1px #4a3f2b; font-weight: 600; }
+.chip { background: transparent; border: 1px solid var(--line); border-radius: 999px; padding: 8px 14px; font-size: 14px; font-weight: 500; color: var(--mist); }
+.chip[aria-pressed=true] { border-color: var(--ice); color: var(--frost); background: var(--ice-dim); }
+.opt { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; }
+.tag { font-size: 12px; font-weight: 500; padding: 5px 11px; border-radius: 999px; }
+input[type=search], input[type=text], input[type=number], input[type=date], select, textarea { background: var(--night); border: 1px solid var(--line); border-radius: 10px; }
+/* Hinweise: goldener Strich links wie in Ringzeit */
+.note { border: 0; border-radius: 12px; background: rgba(255,255,255,.03); box-shadow: inset 3px 0 0 var(--ice); padding: 10px 12px; color: var(--mist); }
+.note.red { box-shadow: inset 3px 0 0 var(--ember); }
+#app > .note { background: var(--panel); border-radius: 16px; color: var(--frost); font-size: 14px; padding: 12px 14px; }
+.empty { border: 1px dashed var(--line); border-radius: var(--r); padding: 24px 18px; text-align: center; color: var(--mist); font-size: 14px; }
+.empty b { display: block; color: var(--frost); font-size: 18px; margin-bottom: 4px; }
+/* Wochen- und Tagesnavigation wie Ringzeit */
+.wknav { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; }
+.wknav .x { width: 40px; height: 40px; flex: none; border-radius: 50%; border: 1px solid var(--line); background: var(--panel); color: var(--frost); font-size: 22px; line-height: 1; padding: 0; }
+.wknav .x:disabled { opacity: .35; }
+.wknav .wkt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.wknav .wkt b { font-size: 18px; font-weight: 700; }
+.wknav .wkt small { color: var(--mist); font-size: 12.5px; }
+.wknav .wktoday { flex: none; width: auto; min-height: 0; padding: 6px 12px; font-size: 14px; }
+.week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; margin: 0 0 16px; }
+.day { background: var(--panel); border: 0; border-radius: 14px; padding: 9px 0 10px; display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; color: var(--frost); cursor: pointer; font: inherit; }
+.day .d { font-size: 11px; font-weight: 600; color: var(--mist); }
+.day .n { font-size: 22px; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.day .m { font-size: 9px; height: 11px; line-height: 11px; color: var(--mist); text-transform: uppercase; letter-spacing: .06em; }
+.day .m.first { color: var(--ice); font-weight: 700; }
+.day .k { font-size: 9.5px; font-weight: 700; height: 13px; line-height: 13px; color: var(--mist); }
+.day.done .k { color: var(--ice); }
+.day.today { border-radius: 24px; box-shadow: inset 0 0 0 1.5px var(--ice); }
+.day.sel { background: var(--frost); color: var(--ink); }
+.day.sel .d, .day.sel .k, .day.sel .m { color: var(--ink) !important; }
+/* Profil als Liste wie in Ringzeit */
+.plist { padding: 2px 16px; }
+.prow { display: flex; align-items: center; gap: 14px; width: 100%; padding: 11px 0; background: none; border: 0; border-top: 1px solid var(--line); color: var(--frost); text-align: left; cursor: pointer; font: inherit; }
+.prow:first-child { border-top: 0; }
+.prow b { display: block; font-size: 16px; font-weight: 600; }
+.prow small { display: block; font-size: 13px; color: var(--mist); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gico { flex: none; width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; color: var(--ice); background: color-mix(in srgb, var(--ice) 15%, transparent); }
+.gico svg { width: 21px; height: 21px; }
+.chev { color: var(--mist); font-size: 22px; }
+.back { background: none; border: 0; color: var(--ice); font-size: 15px; font-weight: 600; padding: 4px 0; align-self: flex-start; cursor: pointer; }
+.foot { text-align: center; font-size: 12px; color: var(--mist); margin: 12px 0; }
+/* Leiste unten */
+nav.tabs { background: rgba(10, 11, 13, .86); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); border-top: 1px solid var(--line); }
+nav.tabs button { font-size: 10px; font-weight: 600; gap: 3px; color: var(--mist); }
+nav.tabs svg { width: 22px; height: 22px; }
+nav.tabs button svg { padding: 0; background: none !important; }
+nav.tabs button[aria-current=page] { color: var(--frost); }
+nav.tabs button[aria-current=page] svg { color: var(--ice); }
+/* Dialoge und Meldungen */
+.sheet { background: #15171c; border: 0; border-radius: 22px 22px 0 0; }
+.sheet h3 { font-size: 21px; font-weight: 700; }
+.toast { background: var(--frost); color: var(--ink); border: 0; border-radius: 18px; padding: 10px 18px; font-weight: 600; font-size: 14px; box-shadow: 0 10px 30px rgba(0, 0, 0, .5); }
+.quick button { background: var(--panel2); border: 0; border-radius: 14px; }
+.mbar, .bar { background: var(--panel2); }
+.back { margin: -8px 0 10px; }
+.acts > .btn { font-size: 15px; }

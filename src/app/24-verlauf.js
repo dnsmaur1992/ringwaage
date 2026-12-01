@@ -2,7 +2,7 @@
 function viewStats() {
   const p = P(), N = ui.range, t0 = addDays(today(), -(N - 1)), days = Array.from({ length: N }, (_, i) => iso(addDays(t0, i)));
   const nums = showNums(), e = nums ? energy() : null, cp = classPath();
-  let h = `<div class="row sp"><h1>Verlauf</h1><button class="btn sm sec" data-act="report" data-v="7">Bericht</button></div><div class="seg" style="margin-bottom:12px">${[[30, "30 Tage"], [90, "90 Tage"], [365, "1 Jahr"]].map(([v, l]) => `<button data-act="range" data-v="${v}" aria-pressed="${N === v}">${l}</button>`).join("")}</div>`;
+  let h = `<div class="seg" style="margin-bottom:12px">${[[30, "30 Tage"], [90, "90 Tage"], [365, "1 Jahr"]].map(([v, l]) => `<button data-act="range" data-v="${v}" aria-pressed="${N === v}">${l}</button>`).join("")}</div>`;
   // Gewicht
   const dots = [], trend = [];
   days.forEach((d, i) => { const w = S.weights.find((x) => x.date === d); if (w) dots.push([i, w.kg]); const tr = S.weights.some((x) => x.date <= d && x.date >= iso(addDays(parse(d), -6))) ? trendAt(d) : null; if (tr != null && (w || i === N - 1 || i % 2 === 0)) trend.push([i, tr]); });

@@ -66,11 +66,18 @@ function classCard(cp) {
 }
 
 /* Wochenleiste: sieben Tage mit Punkt bei Einträgen, Pfeile für die Woche davor/danach, „Heute“ zum Zurückspringen */
+/* Wochenleiste wie in Ringzeit: Kopfzeile mit runden Pfeilen, darunter 7 Tageskarten (Kürzel, Datum, Monat, eingetragene kcal) */
+const MON_DE = ["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"];
+function kw(d) { const t = new Date(d); t.setHours(0, 0, 0, 0); t.setDate(t.getDate() + 3 - ((t.getDay() + 6) % 7)); const w1 = new Date(t.getFullYear(), 0, 4); return 1 + Math.round(((t - w1) / 864e5 - 3 + ((w1.getDay() + 6) % 7)) / 7); }
 function weekStrip(t) {
-  const m = monday(parse(t)), T0 = iso(today());
+  const m = monday(parse(t)), T0 = iso(today()), m0 = monday(today());
   const days = Array.from({ length: 7 }, (_, i) => iso(addDays(m, i)));
-  return `<div class="week"><button class="wk-arr" data-act="weekNav" data-v="-7" aria-label="Woche davor">‹</button>${days.map((d, i) => `<button class="wk-day ${d === T0 ? "is-today" : ""}" data-act="pickDay" data-v="${d}" aria-pressed="${d === t}"><span>${WD[i]}</span><b>${parse(d).getDate()}</b><i class="${foodOf(d).length || S.weights.some((w) => w.date === d) ? "on" : ""}"></i></button>`).join("")}<button class="wk-arr" data-act="weekNav" data-v="7" aria-label="Woche danach">›</button></div>
-    ${t !== T0 ? `<div class="row sp" style="margin:-4px 2px 12px"><span class="sub small">${fmtDL(t)}</span><button class="btn sm ghost" data-act="pickDay" data-v="${T0}">Zu heute</button></div>` : ""}`;
+  const off = Math.round((m - m0) / (7 * 864e5)), mon = (d) => (LANG === "en" ? MON_EN : MON_DE)[parse(d).getMonth()];
+  const head = off === 0 ? "Diese Woche" : off === -1 ? "Letzte Woche" : off === 1 ? "Nächste Woche" : `KW ${kw(m)}`;
+  const nums = showNums();
+  return `<div class="wknav"><button class="x" data-act="weekNav" data-v="-7" aria-label="Woche davor">‹</button><div class="wkt"><b>${head}</b><small>KW ${kw(m)} · ${fmtDM(days[0])} – ${fmtDM(days[6])}</small></div>${t !== T0 ? `<button class="btn sec wktoday" data-act="pickDay" data-v="${T0}">Heute</button>` : ""}<button class="x" data-act="weekNav" data-v="7" aria-label="Woche danach">›</button></div>
+    <div class="week">${days.map((d, i) => { const k = kcalOf(d), has = foodOf(d).length, first = i === 0 || parse(d).getDate() === 1;
+      return `<button type="button" class="day ${d === T0 ? "today" : ""} ${d === t ? "sel" : ""} ${has ? "done" : ""}" data-act="pickDay" data-v="${d}" aria-pressed="${d === t}" aria-label="${fmtDL(d)}"><span class="d">${WD[i]}</span><span class="n">${parse(d).getDate()}</span><span class="m ${first ? "first" : ""}">${first ? mon(d) : ""}</span><span class="k">${has ? (nums ? (k >= 1000 ? nf(k / 1000, 1) + "k" : n0(k)) : "✓") : d === T0 ? "·" : ""}</span></button>`; }).join("")}</div>`;
 }
 const selDay = () => ui.dayT || iso(today());
 const notFuture = () => (selDay() > iso(today()) ? (toast("Dieser Tag liegt in der Zukunft."), false) : true);

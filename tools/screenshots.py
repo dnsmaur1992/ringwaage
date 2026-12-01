@@ -33,7 +33,7 @@ async def shot(pg, name, full=False, clip_h=None):
 async def main():
   async with async_playwright() as p:
     b = await p.chromium.launch(executable_path=CHROME) if CHROME else await p.chromium.launch()
-    ctx = await b.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, permissions=['clipboard-read', 'clipboard-write'])
+    ctx = await b.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, locale='de-DE', permissions=['clipboard-read', 'clipboard-write'])
     pg = await ctx.new_page()
     await pg.goto(URL); await pg.evaluate(DEMO)
     await pg.evaluate("document.querySelectorAll('#syncBar,#toast').forEach(e=>e.remove())")
@@ -49,7 +49,7 @@ async def main():
     await pg.evaluate("scrollTo(0, document.querySelectorAll('.panel')[4].offsetTop - 70)"); await shot(pg, 'verlauf-2')
     await pg.click('[data-tab=plan]'); await pg.evaluate("ui.planDay=wdi(today()); S.plan.days[ui.planDay][0]={s:S.plan.days[ui.planDay][0].s, r:'r1'}; S.plan.custom=true; save(); render()")
     await pg.evaluate("scrollTo(0,0)"); await shot(pg, 'plan')
-    await pg.click('[data-tab=me]'); await pg.evaluate("ui.sheet=null; render(); scrollTo(0, [...document.querySelectorAll('.panel h2')].find(h=>h.textContent==='Ringzeit').parentElement.offsetTop - 80)"); await shot(pg, 'abgleich')
+    await pg.click('[data-tab=me]'); await pg.evaluate("ui.sheet=null; ui.meSec='rz'; render(); scrollTo(0,0)"); await shot(pg, 'abgleich')
     await pg.evaluate("ui.onb={step:ONB_STEPS.indexOf('plan'), d:{...JSON.parse(JSON.stringify(P())), autoPlan:false}, kg:'78,5'}; render(); scrollTo(0,0)")
     await shot(pg, 'fragebogen')
     # Banner

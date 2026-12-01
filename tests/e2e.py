@@ -62,13 +62,13 @@ async def main():
     await pg.click('[data-act=shop]'); await pg.click('.sheet .x')
     await pg.click('[data-tab=stats]'); await pg.click('[data-act=addBody]'); await pg.fill('#b_waist', '84'); await pg.click('[data-act=saveBody]'); await shot('05-verlauf')
     await pg.click('[data-tab=me]'); await shot('06-profil')
-    await pg.click('[data-act=reset]'); await pg.click('.sheet .btn.sec')
+    await pg.click('[data-act=meSec][data-v=data]'); await pg.click('[data-act=reset]'); await pg.click('.sheet .btn.sec')
     assert await pg.evaluate('S.profile.done'), 'Abbrechen hat gelöscht'
     st = await pg.evaluate('[S.weights.length, S.rz.log.length, S.food[iso(today())].length, S.myfoods.length]')
     assert st[0] >= 9 and st[1] == 5 and st[2] == 5 and st[3] == 1, st
     # Gericht bearbeiten: Menge ändern, speichern → gleiche id, neue Werte
     rid = await pg.evaluate('S.recipes[0].id'); k0 = await pg.evaluate('recipeMac(S.recipes[0]).k')
-    await pg.click('[data-tab=me]'); await pg.click(f'[data-act=editRecipe][data-v="{rid}"]')
+    await pg.click('[data-tab=me]'); await pg.click('[data-act=meSec][data-v=own]'); await pg.click(f'[data-act=editRecipe][data-v="{rid}"]')
     await pg.fill('[data-bamt="0"]', '300'); await pg.dispatch_event('[data-bamt="0"]', 'change'); await shot('09-gericht-bearbeiten')
     await pg.click('[data-act=bEdit]')
     r = await pg.evaluate('[S.recipes.length, S.recipes[0].id, recipeMac(S.recipes[0]).k]'); assert r[0] == 1 and r[1] == rid and r[2] > k0, (r, k0)
@@ -78,10 +78,10 @@ async def main():
     # Sprache umschalten und zurück (nur im deutschen Lauf)
     if not os.environ.get('RW_EN'):
       await pg.click('[data-tab=me]'); await pg.click('[data-act=lang][data-v=en]'); await pg.wait_for_timeout(100)
-      t = await pg.inner_text('#app'); assert 'Your details' in t and 'Deine Angaben' not in t, t[:200]
+      await pg.click('[data-act=meSec][data-v=about]'); t = await pg.inner_text('#app'); assert 'Your details' in t and 'Deine Angaben' not in t, t[:200]
       assert await pg.evaluate('nf(1234.5)') == '1,234.5' and await pg.evaluate('num("1,200")') == 1200
       await shot('12-englisch'); await pg.click('[data-act=lang][data-v=de]'); await pg.wait_for_timeout(100)
-      assert 'Deine Angaben' in await pg.inner_text('#app')
+      assert 'Deine Angaben' in await pg.inner_text('#app'); await pg.click('[data-act=meSec][data-v=""]')
     # Bericht
     await pg.click('[data-tab=stats]'); await pg.click('[data-act=report][data-v="7"]'); await shot('10-bericht')
     assert ('Avg. calories' if os.environ.get('RW_EN') else 'Ø Kalorien') in await pg.evaluate('reportText(reportData(7))') or os.environ.get('RW_SAMMELN')
@@ -113,7 +113,7 @@ async def main():
     # Abgleich über die Zwischenablage: Paket von Ringzeit → übernehmen → eigenes Paket liegt danach in der Zwischenablage
     pkt = '{"sync":"ringwaage-sync","v":1,"from":"ringzeit","at":"2026-12-01T06:00:00Z","profile":{"birth":"1992-05-10","sex":"m","height":182,"at":9999999999999},"weights":[{"date":"2026-11-01","kg":81}],"log":[{"date":"' + await pg.evaluate('iso(today())') + '","minutes":60,"rpe":7,"type":"T","src":"own"}],"comps":[]}'
     await pg.evaluate(f"navigator.clipboard.writeText({pkt!r})")
-    await pg.click('[data-tab=me]'); await pg.click('[data-act=syncRun]'); await pg.wait_for_timeout(300); await shot('08-abgleich')
+    await pg.click('[data-tab=me]'); await pg.click('[data-act=meSec][data-v=rz]'); await pg.click('[data-act=syncRun]'); await pg.wait_for_timeout(300); await shot('08-abgleich')
     r = await pg.evaluate("[S.rz.sync, P().height, S.weights.some(w=>w.date==='2026-11-01'), Math.round(dayTrainKcal(iso(today())))]")
     assert r[0] and r[1] == '182' and r[2] and r[3] > 300, r
     back = await pg.evaluate('navigator.clipboard.readText()'); assert '"from":"ringwaage"' in back, back[:80]

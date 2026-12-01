@@ -15,8 +15,7 @@ function render() {
   if (!P().done || ui.onb) { app.innerHTML = viewOnb(); document.getElementById("nav").innerHTML = ""; renderSheet(); return; }
   ensurePlan();
   const v = { today: viewToday, food: viewFood, plan: viewPlan, stats: viewStats, me: viewMe }[ui.tab] || viewToday;
-  const hr = new Date().getHours(), hi = hr < 11 ? "Guten Morgen" : hr < 18 ? "Hallo" : "Guten Abend";
-  app.innerHTML = `<header class="top"><div class="brand">${LOGO}<span>Ring<i>waage</i></span></div><div class="date">${fmtD(iso(today()))}</div></header>${ui.tab === "today" ? `<div class="hello">${hi}${P().name ? ", " + esc(P().name) : ""}.</div>` : ""}` + v();
+  app.innerHTML = topHtml() + v();
   // der Zeiger der Waage schwingt beim ersten Anzeigen von 0 aus ein
   const nd = document.querySelector(".needle[data-rot]");
   if (nd && !ui.dialDone && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -25,6 +24,19 @@ function render() {
   }
   document.getElementById("nav").innerHTML = `<div class="in">${TABS.map(([k, l]) => `<button type="button" data-tab="${k}" ${ui.tab === k ? 'aria-current="page"' : ""}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[k]}</svg>${l}</button>`).join("")}</div>`;
   renderSheet();
+}
+
+/* Kopf wie in Ringzeit: kleine Zeile (Gruß bzw. App · Ziel), rote Zeile nur bei einem nahen Turnier, große Überschrift; rechts DE/EN */
+function topHtml() {
+  const hr = new Date().getHours(), hi = hr < 11 ? "Guten Morgen" : hr < 18 ? "Hallo" : "Guten Abend";
+  const goal = { lose: "Abnehmen", keep: "Halten", gain: "Aufbauen" }[effGoal()], T0 = iso(today()), d = selDay();
+  const line1 = [ui.tab === "today" ? `${hi}${P().name ? ", " + esc(P().name) : ""}` : "Ringwaage", under15() ? "" : goal].filter(Boolean).join(" · ");
+  const nc = nextComp(), dd = nc ? Math.round((parse(nc.date) - parse(T0)) / 864e5) : null;
+  const line2 = nc && dd <= 120 ? `${nc.name ? `<span data-notr>${esc(nc.name)}</span>` : "<span>Turnier</span>"}<span> ${dd === 0 ? "heute" : dd === 1 ? "morgen" : `in ${dd} Tagen`}</span>` : "";
+  const title = { today: d === T0 ? "Heute" : d === iso(addDays(today(), -1)) ? "Gestern" : WDL[wdi(parse(d))], food: "Essen", plan: "Wochenplan", stats: "Verlauf", me: (ui.meSec && (meSections().find((x) => x.k === ui.meSec) || {}).t) || "Profil" }[ui.tab] || "";
+  const extra = ui.tab === "stats" ? `<button type="button" class="pill" data-act="report" data-v="7">Bericht</button>` : "";
+  return `<header class="top"><div><div class="eyebrow"><span>${line1}</span>${line2 ? `<em>${line2}</em>` : ""}</div><h1>${title}</h1></div>
+    <div class="topr">${extra}<div class="lang" data-notr>${[["de", "DE"], ["en", "EN"]].map(([v, l]) => `<button type="button" data-act="lang" data-v="${v}" aria-pressed="${LANG === v}">${l}</button>`).join("")}</div></div></header>`;
 }
 
 /* Rückfrage im eigenen Dialog (die Browser-Rückfrage ist in manchen Ansichten gesperrt) */

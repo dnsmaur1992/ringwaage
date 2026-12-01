@@ -20,11 +20,12 @@ function planMealRow(x, di, j, compact) {
 function viewPlan() {
   ensurePlan();
   const p = P(), di = ui.planDay, day = S.plan.days[di], start = parse(S.plan.start), nums = showNums(), f = dayFactor(day);
-  let h = `<h1>Wochenplan</h1>`;
+  let h = "";
   if (planEmpty()) h += `<div class="panel gold"><div class="sub">Plane deine Woche selbst: Tippe bei einer Mahlzeit auf „+ Selbst wählen“ und setz eigene Gerichte ein. Wenn du magst, macht dir die App auch einen Vorschlag.</div>
     <div class="acts"><button class="btn sec" data-act="suggest">Vorschlag erstellen</button>${(S.templates || []).length ? `<button class="btn sec" data-act="tplSheet">Vorlage laden</button>` : ""}</div></div>`;
   else if (p.autoPlan) h += `<div class="sub" style="margin-bottom:12px">${esc(DIETS[p.diet].n)}${p.faith !== "none" ? " · " + esc(FAITH[p.faith].n) : ""}${p.ramadan ? " · Ramadan" : ""}${(p.intol || []).length ? " · ohne " + p.intol.map((k) => INTOL[k].n).join(", ") : ""}</div>`;
-  h += `<div class="daychips">${S.plan.days.map((_, i) => { const d = addDays(start, i); return `<button data-act="planDay" data-v="${i}" aria-pressed="${i === di}">${WD[i]}<b>${d.getDate()}</b>${p.autoPlan ? ["🚫", "⚡", ""][cookOf(i)] : ""}</button>`; }).join("")}</div>`;
+  const T0 = iso(today());
+  h += `<div class="week">${S.plan.days.map((_, i) => { const d = addDays(start, i); return `<button type="button" class="day ${iso(d) === T0 ? "today" : ""} ${i === di ? "sel" : ""}" data-act="planDay" data-v="${i}" aria-pressed="${i === di}"><span class="d">${WD[i]}</span><span class="n">${d.getDate()}</span><span class="m"></span><span class="k">${p.autoPlan ? ["🚫", "⚡", ""][cookOf(i)] : ""}</span></button>`; }).join("")}</div>`;
   const infos = day.map((x) => slotInfo(x, f)).filter(Boolean), dayK = infos.reduce((a, x) => a + x.k, 0), dayP = infos.reduce((a, x) => a + x.p, 0);
   h += `<div class="panel"><div class="row sp"><h2>${WDL[di]}</h2>${nums && infos.length ? `<span class="mono sub">${n0(dayK)} kcal · ${n0(dayP)} g</span>` : ""}</div>
     ${p.autoPlan ? `<div class="seg" style="margin:4px 0 6px">${[2, 1, 0].map((k) => `<button data-act="cookDay" data-v="${di}|${k}" aria-pressed="${cookOf(di) === k}">${COOK[k]}</button>`).join("")}</div>` : ""}

@@ -3,7 +3,7 @@ document.addEventListener("click", (ev) => {
   const t = ev.target.closest("[data-tab],[data-act],[data-o],[data-om],[data-ocook]");
   if (!t) return;
   if (t.dataset.act === "closeSheet" && t.classList.contains("sheet-bg") && ev.target !== t) return; // Klick ins Sheet schließt nicht
-  if (t.dataset.tab) { ui.tab = t.dataset.tab; ui.sheet = null; if (ui.tab === "food") ui.day = ui.dayT || null; render(); scrollTo(0, 0); return; }
+  if (t.dataset.tab) { if (t.dataset.tab === "me") ui.meSec = null; ui.tab = t.dataset.tab; ui.sheet = null; if (ui.tab === "food") ui.day = ui.dayT || null; render(); scrollTo(0, 0); return; }
   if (t.dataset.o) {
     onbRead();
     let v = t.dataset.v; if (v === "true") v = true; else if (v === "false") v = false; else if (/^\d+(\.\d+)?$/.test(v)) v = +v;
