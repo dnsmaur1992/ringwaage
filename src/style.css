@@ -323,3 +323,12 @@ nav.tabs button[aria-current=page] svg { color: var(--ice); }
 .figcard .fall { animation: fall 10s linear infinite; }
 .figcard .steam { animation: steam 2.4s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .figcard .bob, .figcard .tw, .figcard .glow, .figcard .fall, .figcard .steam { animation: none; } .figcard .fall { display: none; } }
+.scan video { cursor: crosshair; }
+.scan .scanframe { position: absolute; left: 10%; right: 10%; top: 28%; bottom: 28%; border: 2px solid rgba(236,232,225,.85); border-radius: 14px; box-shadow: 0 0 0 999px rgba(0,0,0,.35); pointer-events: none; }
+.scan .scanline { pointer-events: none; }
+.scan video { touch-action: none; transform-origin: 50% 50%; transition: transform .08s linear; }
+.scan .focusring { position: absolute; width: 74px; height: 74px; margin: -37px 0 0 -37px; border: 2px solid var(--ice); border-radius: 12px; pointer-events: none; animation: focusring 1s ease-out forwards; }
+@keyframes focusring { 0% { transform: scale(1.4); opacity: 0; } 25% { transform: scale(1); opacity: 1; } 70% { opacity: 1; } 100% { opacity: 0; } }
+.zoomrow { display: flex; align-items: center; gap: 10px; flex: 1 1 100%; font-size: 13px; color: var(--mist); }
+.zoomrow input { flex: 1; }
+.zoomrow b { min-width: 38px; text-align: right; color: var(--frost); font-variant-numeric: tabular-nums; }

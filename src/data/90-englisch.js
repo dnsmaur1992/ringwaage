@@ -596,4 +596,17 @@ Noch #–# kcal => #–# kcal to go
 bis zu deiner Zielspanne => to your target range
 # Einträge => # entries
 Noch nichts eingetragen => Nothing logged yet
+Barcode in den Rahmen halten, etwa #–# cm Abstand. Unscharf? Aufs Bild tippen oder die Kamera wechseln. => Hold the barcode inside the frame, about #–# cm away. Blurry? Tap the picture or switch the camera.
+Oder Nummer eintippen => Or type the number
+Barcode-Nummer => Barcode number
+Suchen => Search
+Licht => Light
+Kamera wechseln => Switch camera
+Kamera gewechselt => Camera switched
+Nummer unter dem Barcode => Number under the barcode
+Kamera nicht freigegeben. Du kannst die Nummer unter dem Barcode auch eintippen. => Camera not allowed. You can also type the number under the barcode.
+Barcode in den Rahmen, etwa #–# cm Abstand. Mit zwei Fingern oder dem Regler zoomen, dann einmal aufs Ziel tippen – dort wird scharfgestellt. => Barcode into the frame, about #–# cm away. Zoom with two fingers or the slider, then tap the target once to focus there.
+Zoom => Zoom
+Nummer => Number
+Barcode-Nummer eintippen => Type barcode number
 `;

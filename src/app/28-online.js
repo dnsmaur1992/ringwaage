@@ -81,32 +81,171 @@ function loadZxing() {
   if (window.ZXing) return Promise.resolve(window.ZXing);
   return new Promise((res, rej) => { const s = document.createElement("script"); s.src = "vendor/zxing.min.js"; s.onload = () => res(window.ZXing); s.onerror = rej; document.head.appendChild(s); });
 }
+/* Kamera für den Barcode. Scharfstellen ist auf dem iPhone das Problem: Die normale Rückkamera stellt erst ab etwa
+   15–20 cm scharf, Barcodes hält man näher. Darum: (1) die „Dual-/Triple-Kamera“ wählen, wenn es sie gibt – sie wechselt
+   von selbst auf Nahaufnahme; (2) 2-fach zoomen, damit man das Handy weiter weg halten kann; (3) Dauer-Autofokus und
+   Tippen zum Scharfstellen, wo der Browser das kann; (4) hohe Auflösung und gründlicheres Lesen (TRY_HARDER). */
+const SCAN_PREF = /triple|dual[- ]?(wide|weitwinkel)|dreifach/i;
+let scanCam = null; // gewählte Kamera (deviceId), bleibt für die Sitzung
+async function scanStream(deviceId) {
+  const v = { width: { ideal: 1920 }, height: { ideal: 1080 } };
+  return navigator.mediaDevices.getUserMedia({ audio: false, video: deviceId ? { ...v, deviceId: { exact: deviceId } } : { ...v, facingMode: { ideal: "environment" } } });
+}
+async function scanBackCams() {
+  try { return (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === "videoinput" && !/front|vorder|facetime|user/i.test(d.label)); } catch (e) { return []; }
+}
+/* Fokus, Zoom und Licht nach dem, was die Kamera kann */
+async function scanTune(track, zoom) {
+  const c = (track.getCapabilities && track.getCapabilities()) || {}, adv = {};
+  if (Array.isArray(c.focusMode) && c.focusMode.includes("continuous")) adv.focusMode = "continuous";
+  if (c.zoom && c.zoom.max >= 1.5) adv.zoom = Math.max(c.zoom.min || 1, Math.min(c.zoom.max, zoom));
+  if (Object.keys(adv).length) { try { await track.applyConstraints({ advanced: [adv] }); } catch (e) { /* nicht unterstützt */ } }
+  return c;
+}
+let scanTrack = null, scanZoom = 2;
 async function scanStart() {
   const box = document.getElementById("scanBox");
   if (!box) return;
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return toast("Die Kamera ist hier nicht verfügbar.");
-  box.innerHTML = `<div class="scan"><video id="scanVid" playsinline muted></video><i class="scanline"></i></div><div class="row sp" style="margin-top:8px"><span class="sub small">Barcode in den Rahmen halten</span><button class="btn sm sec" data-act="scanStop">Abbrechen</button></div>`;
+  scanEnd(); scanDig = 1;
+  box.innerHTML = `<div class="scan"><video id="scanVid" playsinline muted autoplay></video><i class="scanframe"></i><i class="scanline"></i></div>
+    <div id="scanTools" class="row wrap" style="gap:6px;margin-top:8px"></div>
+    <div class="sub small" style="margin-top:6px">Barcode in den Rahmen, etwa 15–20 cm Abstand. Mit zwei Fingern oder dem Regler zoomen, dann einmal aufs Ziel tippen – dort wird scharfgestellt.</div>
+    <div class="row" style="margin-top:8px"><input id="scanNr" type="text" inputmode="numeric" placeholder="Nummer" aria-label="Barcode-Nummer eintippen"><button class="btn sec" style="width:auto" data-act="scanCode">Suchen</button><button class="btn ghost" style="width:auto" data-act="scanStop">Abbrechen</button></div>`;
   const vid = document.getElementById("scanVid");
-  const done = async (code) => { scanEnd(); box.innerHTML = `<div class="sub small">Barcode ${esc(code)} – suche …</div>`; await scanLookup(code); };
+  let fired = false;
+  const done = async (code) => { if (fired) return; fired = true; if (navigator.vibrate) navigator.vibrate(40); scanEnd(); box.innerHTML = `<div class="sub small">Barcode ${esc(code)} – suche …</div>`; await scanLookup(code); };
   try {
+    let st = await scanStream(scanCam);
+    // erst nach der Freigabe kennt der Browser die Namen der Kameras: Dual-/Triple-Kamera bevorzugen (iPhone mit mehreren Linsen)
+    if (!scanCam) {
+      const cams = await scanBackCams(), pref = cams.find((d) => SCAN_PREF.test(d.label)), cur = st.getVideoTracks()[0].getSettings().deviceId;
+      if (pref && pref.deviceId !== cur) { st.getTracks().forEach((t) => t.stop()); st = await scanStream(pref.deviceId); }
+      scanCam = st.getVideoTracks()[0].getSettings().deviceId || null;
+    }
+    const track = (scanTrack = st.getVideoTracks()[0]);
+    vid.srcObject = st; await vid.play();
+    const caps = await scanTune(track, scanZoom);
+    scanToolsUi(caps, await scanBackCams());
+    scanCaps = caps;
+    scanGestures(vid, track);
+    let live = true;
     if ("BarcodeDetector" in window) {
-      const st = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false });
-      vid.srcObject = st; await vid.play();
       const det = new window.BarcodeDetector({ formats: ["ean_13", "ean_8", "upc_a", "upc_e"] });
-      let live = true;
       scanStop = () => { live = false; st.getTracks().forEach((t) => t.stop()); };
-      const loop = async () => { if (!live) return; try { const r = await det.detect(vid); if (r && r[0]) return done(r[0].rawValue); } catch (e) {} requestAnimationFrame(loop); };
+      const loop = async () => { if (!live) return; try { const r = await det.detect(vid); if (r && r[0]) return done(r[0].rawValue); } catch (e) {} setTimeout(loop, 120); };
       loop();
     } else {
       const Z = await loadZxing(), hints = new Map();
       hints.set(Z.DecodeHintType.POSSIBLE_FORMATS, [Z.BarcodeFormat.EAN_13, Z.BarcodeFormat.EAN_8, Z.BarcodeFormat.UPC_A, Z.BarcodeFormat.UPC_E]);
-      const reader = new Z.BrowserMultiFormatReader(hints);
-      scanStop = () => { try { reader.reset(); } catch (e) {} };
-      reader.decodeFromConstraints({ video: { facingMode: "environment" } }, vid, (res) => { if (res) done(res.getText()); });
+      hints.set(Z.DecodeHintType.TRY_HARDER, true);
+      // eigenes Lesen statt ZXing-Videosteuerung: abwechselnd der Rahmen-Ausschnitt (vergrößert) und das ganze Bild
+      const reader = new Z.MultiFormatReader(); reader.setHints(hints);
+      const cv = document.createElement("canvas"), cx = cv.getContext("2d", { willReadFrequently: true });
+      let n = 0;
+      scanStop = () => { live = false; st.getTracks().forEach((t) => t.stop()); };
+      const loop = () => {
+        if (!live) return;
+        const w = vid.videoWidth, h = vid.videoHeight;
+        if (w && h) {
+          // Durchgänge reihum: Ausschnitt, Ausschnitt geschärft, ganzes Bild, Ausschnitt stärker geschärft
+          const k = n++ % 4, crop = k !== 2, sharp = [0, 0.6, 0, 1.5][k];
+          // digitaler Zoom (Kamera ohne eigenen Zoom): nur die vergrößerte Mitte lesen
+          const dz = scanDig, fw = w / dz, fh = h / dz, fx = (w - fw) / 2, fy = (h - fh) / 2;
+          const sx = fx + (crop ? fw * 0.1 : 0), sy = fy + (crop ? fh * 0.28 : 0), sw = crop ? fw * 0.8 : fw, sh = crop ? fh * 0.44 : fh;
+          const sc = Math.min(1.5 * dz, 1600 / sw);
+          cv.width = Math.round(sw * sc); cv.height = Math.round(sh * sc);
+          cx.drawImage(vid, sx, sy, sw, sh, 0, 0, cv.width, cv.height);
+          if (sharp) scanSharpen(cx, cv.width, cv.height, sharp, Math.max(1, Math.round(sc)));
+          try { const r = reader.decode(new Z.BinaryBitmap(new Z.HybridBinarizer(new Z.HTMLCanvasElementLuminanceSource(cv)))); if (r) return done(r.getText()); } catch (e) { /* noch nichts erkannt */ }
+          try { reader.reset(); } catch (e) {}
+        }
+        setTimeout(loop, 120);
+      };
+      loop();
     }
-  } catch (e) { scanEnd(); box.innerHTML = `<div class="sub small">Kamera nicht freigegeben. Du kannst die Nummer unter dem Barcode auch eintippen.</div>`; }
+  } catch (e) { scanEnd(); box.innerHTML = `<div class="sub small">Kamera nicht freigegeben. Du kannst die Nummer unter dem Barcode auch eintippen.</div><div class="row" style="margin-top:8px"><input id="scanNr" type="text" inputmode="numeric" placeholder="Nummer unter dem Barcode" aria-label="Barcode-Nummer"><button class="btn sec" style="width:auto" data-act="scanCode">Suchen</button></div>`; }
 }
-function scanEnd() { if (scanStop) { scanStop(); scanStop = null; } }
+/* leicht unscharfe Striche nachschärfen – nur waagerecht, denn die Striche eines Barcodes stehen senkrecht */
+function scanSharpen(cx, W, H, a, st = 1) {
+  const d = cx.getImageData(0, 0, W, H), p = d.data, g = new Float32Array(W * H);
+  for (let i = 0; i < W * H; i++) g[i] = p[i * 4] * 0.299 + p[i * 4 + 1] * 0.587 + p[i * 4 + 2] * 0.114;
+  for (let y = 0; y < H; y++) for (let x = st; x < W - st; x++) { const i = y * W + x; let v = (1 + 2 * a) * g[i] - a * (g[i - st] + g[i + st]); v = v < 0 ? 0 : v > 255 ? 255 : v; p[i * 4] = p[i * 4 + 1] = p[i * 4 + 2] = v; }
+  cx.putImageData(d, 0, 0);
+}
+/* Unter dem Bild: Zoom-Regler (Kamera-Zoom oder, wenn die Kamera nicht zoomen kann, digital), Licht, Kamera wechseln */
+let scanCaps = {}, scanDig = 1;
+const scanHwZoom = () => !!(scanCaps.zoom && scanCaps.zoom.max >= 1.5);
+const scanZoomMax = () => (scanHwZoom() ? Math.min(scanCaps.zoom.max, 8) : 4);
+const scanZoomNow = () => (scanHwZoom() ? scanZoom : scanDig);
+function scanToolsUi(caps, cams) {
+  const el = document.getElementById("scanTools"); if (!el) return;
+  const z = scanZoomNow();
+  let h = `<label class="zoomrow"><span>Zoom</span><input id="scanZ" type="range" min="1" max="${scanZoomMax()}" step="0.1" value="${z}" aria-label="Zoom"><b id="scanZv">${nf(z, 1)}×</b></label>`;
+  if (caps.torch) h += `<button class="chip" data-act="scanTorch">Licht</button>`;
+  if (cams.length > 1) h += `<button class="chip" data-act="scanCam">Kamera wechseln</button>`;
+  el.innerHTML = h;
+  document.getElementById("scanZ").addEventListener("input", (ev) => scanSetZoom(+ev.target.value));
+}
+/* Zoom setzen: echte Kamera-Optik, sonst digital (Bild vergrößern und nur die Mitte lesen) */
+let scanZoomBusy = false, scanZoomWant = null;
+async function scanSetZoom(z) {
+  z = Math.max(1, Math.min(scanZoomMax(), z));
+  const lbl = document.getElementById("scanZv"), rng = document.getElementById("scanZ");
+  if (lbl) lbl.textContent = nf(z, 1) + "×"; if (rng && Math.abs(+rng.value - z) > 0.05) rng.value = z;
+  if (!scanHwZoom()) { scanDig = z; const v = document.getElementById("scanVid"); if (v) v.style.transform = `scale(${z})`; return; }
+  scanZoom = z; scanZoomWant = z;
+  if (scanZoomBusy || !scanTrack) return;
+  scanZoomBusy = true;
+  while (scanZoomWant != null) { const w = scanZoomWant; scanZoomWant = null; try { await scanTrack.applyConstraints({ advanced: [{ zoom: w }] }); } catch (e) {} }
+  scanZoomBusy = false;
+}
+/* einmal aufs Ziel tippen: dort scharfstellen. Kann der Browser keinen Fokuspunkt setzen (iPhone), wird der Autofokus
+   durch ein kurzes Zoom-Zucken neu ausgelöst. Zwei Finger: zoomen. */
+async function scanFocusAt(vid, track, x, y) {
+  const box = vid.parentElement, ring = document.createElement("i");
+  ring.className = "focusring"; ring.style.left = x * 100 + "%"; ring.style.top = y * 100 + "%"; box.appendChild(ring); setTimeout(() => ring.remove(), 1100);
+  const c = scanCaps, fm = Array.isArray(c.focusMode) ? c.focusMode : [];
+  if (fm.includes("single-shot") || fm.includes("manual") || c.pointsOfInterest) {
+    try {
+      // bei digitalem Zoom liegt der Tipp-Punkt im vergrößerten Bild: auf das echte Bild umrechnen
+      const d = scanHwZoom() ? 1 : scanDig, px = 0.5 + (x - 0.5) / d, py = 0.5 + (y - 0.5) / d;
+      await track.applyConstraints({ advanced: [{ pointsOfInterest: [{ x: px, y: py }], focusMode: fm.includes("single-shot") ? "single-shot" : fm[0] }] });
+      setTimeout(() => { if (fm.includes("continuous")) track.applyConstraints({ advanced: [{ focusMode: "continuous" }] }).catch(() => {}); }, 2500);
+      return;
+    } catch (e) { /* weiter mit dem Zoom-Zucken */ }
+  }
+  if (scanHwZoom()) {
+    const z = scanZoom, up = Math.min(scanCaps.zoom.max, z + 0.25);
+    try { await track.applyConstraints({ advanced: [{ zoom: up === z ? z - 0.25 : up }] }); } catch (e) {}
+    setTimeout(() => track.applyConstraints({ advanced: [{ zoom: z }] }).catch(() => {}), 220);
+  } else {
+    // letzte Möglichkeit: Fokus-Modus kurz neu setzen
+    try { await track.applyConstraints({ advanced: [{ focusMode: "continuous" }] }); } catch (e) {}
+  }
+}
+function scanGestures(vid, track) {
+  const pts = new Map(); let pinch = null, moved = false;
+  const dist = () => { const [a, b] = [...pts.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
+  vid.addEventListener("pointerdown", (ev) => {
+    try { vid.setPointerCapture(ev.pointerId); } catch (e) { /* nicht nötig */ }
+    pts.set(ev.pointerId, { x: ev.clientX, y: ev.clientY, x0: ev.clientX, y0: ev.clientY });
+    if (pts.size === 2) { pinch = { d: dist(), z: scanZoomNow() }; moved = true; } else if (pts.size === 1) moved = false;
+  });
+  vid.addEventListener("pointermove", (ev) => {
+    const q = pts.get(ev.pointerId); if (!q) return;
+    q.x = ev.clientX; q.y = ev.clientY;
+    if (Math.hypot(q.x - q.x0, q.y - q.y0) > 10) moved = true;
+    if (pinch && pts.size === 2) scanSetZoom(Math.round(pinch.z * (dist() / pinch.d) * 10) / 10);
+  });
+  const up = (ev) => {
+    const q = pts.get(ev.pointerId); pts.delete(ev.pointerId);
+    if (pts.size < 2) pinch = null;
+    if (q && !moved && pts.size === 0) { const r = vid.getBoundingClientRect(); scanFocusAt(vid, track, (ev.clientX - r.left) / r.width, (ev.clientY - r.top) / r.height); }
+  };
+  vid.addEventListener("pointerup", up); vid.addEventListener("pointercancel", (ev) => { pts.delete(ev.pointerId); pinch = null; moved = true; });
+}
+function scanEnd() { if (scanStop) { scanStop(); scanStop = null; } scanTrack = null; }
 async function scanLookup(code) {
   const box = document.getElementById("scanBox");
   try {
@@ -121,6 +260,10 @@ async function scanLookup(code) {
 A.offSearch = () => offSearchUi();
 A.pickOff = (v) => { const f = offHits[+v]; if (f) { offRemember(f); showPick(f); document.getElementById("fOnline").innerHTML = ""; } };
 A.scan = () => scanStart();
+A.scanZoom = (v) => scanSetZoom(+v);
+let scanTorchOn = false;
+A.scanTorch = async () => { if (!scanTrack) return; scanTorchOn = !scanTorchOn; try { await scanTrack.applyConstraints({ advanced: [{ torch: scanTorchOn }] }); } catch (e) {} };
+A.scanCam = async () => { const cams = await scanBackCams(); if (cams.length < 2) return; const i = cams.findIndex((d) => d.deviceId === scanCam); scanCam = cams[(i + 1) % cams.length].deviceId; scanStart(); toast(cams[(i + 1) % cams.length].label || "Kamera gewechselt"); };
 A.scanStop = () => { scanEnd(); const b = document.getElementById("scanBox"); if (b) b.innerHTML = ""; };
-A.scanCode = () => { const v = ((document.getElementById("scanNr") || {}).value || "").trim(); if (v) { const b = document.getElementById("scanBox"); if (b) b.innerHTML = `<div class="sub small">Suche …</div>`; scanLookup(v); } };
+A.scanCode = () => { const v = ((document.getElementById("scanNr") || {}).value || "").trim(); if (v) { scanEnd(); const b = document.getElementById("scanBox"); if (b) b.innerHTML = `<div class="sub small">Suche …</div>`; scanLookup(v); } };
 A.onlineToggle = () => { P().online = !P().online; save(); render(); };
