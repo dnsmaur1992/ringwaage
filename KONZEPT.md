@@ -14,6 +14,7 @@ src/shell.html        Grundgerüst (<head>, #app, #nav)
 src/style.css         Alle Styles (Farben wie Ringzeit, Variablen in :root)
 src/sw.js             Service Worker (offline, eigene Caches „ringwaage-…“)
 src/icons/            App-Icons
+src/fonts/            Saira Condensed, Manrope (SIL Open Font License), beim Build eingebettet
 src/data/             Reine Daten, keine Logik
   10-gerichte.js        ING (Zutaten je 100 g) und MEALS (Gerichte für den Wochenplan)
   11-ernaehrungsformen.js  DIETS, FAITH, INTOL, Namen der Mahlzeiten
@@ -27,6 +28,8 @@ src/app/              Logik und Ansichten, Ladereihenfolge = Dateiname
   15-essen-daten.js     Essens-Einträge, kcal/Eiweiß pro Tag, Bedarf aus eigenen Daten
   16-plan-logik.js      Filter nach Ernährungsform/Glaube/Allergien, Wochenplan, Portionen
   17-diagramme.js       lineChart, barChart (SVG)
+  18-eigene-gerichte.js Eigene Gerichte (Zutaten-Korb), slotInfo() für Plan-Felder, Wochenvorlagen, leere Woche
+  19-abgleich.js        Abgleich mit Ringzeit über die Zwischenablage (Paketformat steht oben in der Datei)
   20-render.js          render(), Tabs, Sheet (Dialog), ask() (Rückfrage)
   21-heute.js … 26-fragebogen.js   je ein Bereich: Ansicht + seine Aktionen
   90-ereignisse.js      Klick/Input → act() → A[name]
@@ -39,17 +42,29 @@ tests/e2e.py          Klicktest im Handy-Format, Bilder in build/shots/
 ## Wie eine Aktion funktioniert
 Ein Knopf trägt `data-act="name" data-v="wert"`. Der Klick ruft `A.name(v, heuteISO)`. Jede Bereichsdatei legt ihre Aktionen selbst an (`A.saveW = (v, t) => {…}`). Neue Funktion also: Knopf im Ansichts-HTML + `A.xyz` in derselben Datei.
 
+## Schwerpunkt
+Kalorienzählen und selbst bestimmen. Der automatische Wochenplan ist nur ein Angebot (`profile.autoPlan`, Standard aus). Ohne ihn startet jede Woche leer oder mit der Vorlage „jede Woche“ (`S.autoTpl`). Selbst geplante Wochen (`plan.custom`) werden nie überschrieben.
+
+## Abgleich mit Ringzeit
+Zwei getrennte Apps (iOS gibt jeder Home-Bildschirm-App eigenen Speicher). „Abgleichen“ liest ein Paket aus der Zwischenablage und legt das eigene hinein. Ringzeit → Ringwaage: Einheiten (für die Trainings-kcal des Tages), Turniere, Gewichte, Profil. Ringwaage → Ringzeit: Gewichte, Profil (Geburtsdatum, Geschlecht, Größe; die neuere Änderung gewinnt). Gegenstück in Ringzeit: `src/app/38c-ringwaage-sync.js` im Repo ringzeit-dev. **Paketformat in beiden Apps gleich halten.**
+Regel: Dateien `src/app/1x-*.js` enthalten nur Logik ohne DOM-Zugriff beim Laden (so laufen sie in `tests/daten.mjs`).
+
 ## Häufige Änderungen – welche Datei?
 | Änderung | Datei |
 |---|---|
 | Lebensmittel ergänzen | `src/data/20-lebensmittel.js`: eine Zeile `Name|kcal/100g|Eiweiß/100g|Portion:g|Suchwörter`, Markenartikel `=Name|kcal/Stück|Eiweiß/Stück|Suchwörter` |
-| Gericht für den Plan | `src/data/10-gerichte.js` (Zutaten müssen in `ING` stehen) |
+| Gericht für den Plan | `src/data/10-gerichte.js` (Zutaten müssen in `ING` stehen, Kochzeit in `PREP_MIN`, 0 = ohne Kochen) |
+| Kochtage/Reste-Logik | `src/app/16-plan-logik.js` (`makeDay`, `fitsCook`), Auswahl im Plan `23-plan.js`, Frage `26-fragebogen.js` |
+| Update-Hinweis | `src/app/99-start.js` (`showUpdate`) |
 | Neue Ernährungsform/Glaubensregel | `src/data/11-ernaehrungsformen.js` (+ ggf. `allowed()` in `16-plan-logik.js`) |
 | Frage im Fragebogen | `src/app/26-fragebogen.js` (`ONB_STEPS`, `viewOnb`, `onbCheck`) |
+| Essen-Dialog, Zutaten-Korb, Einheiten (g/Stück) | `src/app/22-essen.js` (`openPicker`, `showPick`, `renderBasket`) |
 | Karte auf „Heute“ | `src/app/21-heute.js` |
 | Diagramm/Auswertung | `src/app/24-verlauf.js` (`insights()`) |
 | Rechenformel | `src/app/13-energie.js` |
-| Farben/Abstände | `src/style.css` |
+| Farben/Abstände/Schriften | `src/style.css` (Variablen in `:root`) |
+| Waagen-Skala, Mini-Verlauf | `src/app/17-diagramme.js` (`dialSvg`, `sparkSvg`) |
+| README-Bilder | `python3 tools/screenshots.py` (Beispieldaten, Banner) |
 
 ## Prüfen und ausliefern
 ```
@@ -58,4 +73,4 @@ python3 tools/build.py && node tests/daten.mjs && python3 tests/e2e.py
 Danach im Repo nur die geänderten Dateien hochladen. Fürs iPhone zählen `index.html` und `sw.js`, die Quellen in `src/` sind fürs Weiterentwickeln da.
 
 ## Datenformat (S)
-`profile` (Fragebogen), `weights [{date,kg}]`, `food {Datum: [{id,s,n,k,p,plan?}]}`, `water {Datum: Gläser à 250 ml}`, `sleep {Datum: h}`, `body [{date,waist,hip,…}]`, `plan {start,days,sig}`, `shop`, `myfoods`, `rz {at,log,comps}`. Neue Felder immer in `hydrate()` mit Standardwert anlegen, damit alte Sicherungen weiter laden.
+`profile` (Fragebogen; `cook[0..6]`: 2 kochen, 1 ≤ 15 Min., 0 nicht; `leftover`), `weights [{date,kg}]`, `food {Datum: [{id,s,n,k,p,plan?}]}`, `water {Datum: Gläser à 250 ml}`, `sleep {Datum: h}`, `body [{date,waist,hip,…}]`, `plan {start,days:[[{s,id|r|empty,rest?}]],sig,custom?}`, `shop`, `myfoods`, `recipes [{id,n,items:[{n,k,p,unit,ml,a,cnt?,pn?}]}]`, `templates [{id,n,days}]`, `autoTpl`, `rz {at,log,comps}`. Neue Felder immer in `hydrate()` mit Standardwert anlegen, damit alte Sicherungen weiter laden.

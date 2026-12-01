@@ -1,14 +1,108 @@
-# Ringwaage
+<p align="center">
+  <img src="docs/banner.jpg" alt="Ringwaage – Kalorien, Gewicht und Erholung passend zu deinem Training" width="100%">
+</p>
 
-Gewicht, Essen, Trinken, Schlaf und Körpermaße – die Ergänzung zu [Ringzeit](https://dnsmaur1992.github.io/ringzeit/).
-**App öffnen:** https://dnsmaur1992.github.io/ringwaage/
+<p align="center">
+  <a href="https://dnsmaur1992.github.io/ringwaage/"><img src="https://img.shields.io/badge/App%20%C3%B6ffnen-dnsmaur1992.github.io%2Fringwaage-C9A86A?style=for-the-badge" alt="Ringwaage öffnen"></a>
+</p>
 
-- Fragebogen beim Start: Ziel, Sport und Wettkampf, Alltag, Ernährungsform, Glaube und Kultur, Unverträglichkeiten, Gesundheit
-- Wochen-Ernährungsplan mit Einkaufsliste: alles, wenig Fleisch, pescetarisch, vegetarisch, vegan · halal (mit Ramadan), koscher, hinduistisch, ohne Schwein, freitags fleischlos
-- Lebensmittelsuche mit fast 500 Einträgen, darunter Alkohol, McDonald's, Burger King und PrepMyMeal. Eigene Lebensmittel lassen sich speichern.
-- Verlauf: 7-Tage-Schnitt, Kalorien, Trinken, Schlaf, Wochentabelle, Körpermaße, Training aus Ringzeit
-- Kostenlos, ohne Konto, offline nutzbar, Daten nur auf dem Gerät
+<p align="center">
+  <img src="https://img.shields.io/badge/Kalorien-z%C3%A4hlen-C9A86A?style=flat-square" alt="Kalorien zählen">
+  <img src="https://img.shields.io/badge/480-Lebensmittel-E0914A?style=flat-square" alt="480 Lebensmittel">
+  <img src="https://img.shields.io/badge/Abgleich-Ringzeit-C8404A?style=flat-square" alt="Abgleich mit Ringzeit">
+  <br>
+  <img src="https://img.shields.io/badge/kostenlos-ohne%20Konto-C9A86A?style=flat-square" alt="Kostenlos, ohne Konto">
+  <img src="https://img.shields.io/badge/offline-nutzbar-5FB3A6?style=flat-square" alt="Offline nutzbar">
+  <img src="https://img.shields.io/badge/Daten-nur%20auf%20dem%20Handy-8EC9A4?style=flat-square" alt="Daten nur auf dem Handy">
+  <img src="https://img.shields.io/badge/iPhone%20%26%20Android-installierbar-6F9FE0?style=flat-square" alt="iPhone und Android">
+</p>
 
-Wie Ringzeit: Energie nur als Spanne und nie unter dem Grundumsatz, unter 18 kein Kalorienzählen, keine Tipps zum Abkochen oder Entwässern vor dem Wiegen. Ersetzt keine ärztliche oder Ernährungsberatung.
+**Ringwaage** ist das Ernährungs- und Gewichtstagebuch zu [Ringzeit](https://github.com/dnsmaur1992/ringzeit). Du trägst ein, was du isst – frei und selbst bestimmt –, und siehst, wie viel du heute brauchst: Grundumsatz, Alltag und das Training, das du in Ringzeit wirklich absolviert hast. Dazu Gewicht mit 7-Tage-Schnitt, Trinken, Schlaf, Körpermaße und deine Gewichtsklasse fürs Turnier.
 
-Aufbau und Entwicklung: siehe [KONZEPT.md](KONZEPT.md).
+> Zwei Apps, ein Bild: Ringzeit plant und zählt dein Training, Ringwaage dein Essen. Ein Tipp auf **„Abgleichen“** bringt die Trainings-Kalorien nach Ringwaage und dein Gewicht nach Ringzeit.
+
+## Auf einen Blick
+
+<table>
+  <tr>
+    <td align="center" width="25%"><img src="docs/heute.jpg" alt="Heute" width="100%"><br><b>Heute</b><br><sub>kcal-Ziel inkl. Training, Gewicht, Gewichtsklasse</sub></td>
+    <td align="center" width="25%"><img src="docs/essen-korb.jpg" alt="Essen eintragen" width="100%"><br><b>Essen eintragen</b><br><sub>Suche, Menge in g oder Stück, Zutaten sammeln</sub></td>
+    <td align="center" width="25%"><img src="docs/verlauf.jpg" alt="Verlauf" width="100%"><br><b>Verlauf</b><br><sub>Gewichtstrend und was deine Daten zeigen</sub></td>
+    <td align="center" width="25%"><img src="docs/verlauf-2.jpg" alt="Schlaf und Training" width="100%"><br><b>Schlaf & Training</b><br><sub>14 Tage Schlaf, 8 Wochen Training neben dem Gewicht</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/essen.jpg" alt="Tagebuch" width="100%"><br><b>Tagebuch</b><br><sub>Mahlzeiten mit kcal und Eiweiß</sub></td>
+    <td align="center"><img src="docs/plan.jpg" alt="Wochenplan" width="100%"><br><b>Wochenplan</b><br><sub>selbst planen, Vorschläge nur auf Wunsch</sub></td>
+    <td align="center"><img src="docs/fragebogen.jpg" alt="Fragebogen" width="100%"><br><b>Fragebogen</b><br><sub>Ziel, Sport, Alltag, Ernährung, Gesundheit</sub></td>
+    <td align="center"><img src="docs/abgleich.jpg" alt="Abgleich" width="100%"><br><b>Abgleich</b><br><sub>mit Ringzeit über die Zwischenablage</sub></td>
+  </tr>
+</table>
+
+<sub>Bilder mit Beispieldaten.</sub>
+
+## Was Ringwaage kann
+
+| | |
+|---|---|
+| 🍽️ **Kalorien zählen** | Rund 480 Lebensmittel mit kcal und Eiweiß: Grundnahrungsmittel, Imbiss, Getränke und Alkohol, McDonald's und Burger King (deutsche Angaben der Ketten), PrepMyMeal. Menge in Gramm, Milliliter oder Stück/Scheibe/Glas. |
+| 🧺 **Zutaten sammeln** | Mehrere Zutaten zu einer Mahlzeit zusammenstellen – z. B. 200 g körniger Frischkäse und 5 Maiswaffeln – und als **eigenes Gericht** speichern. Danach reicht ein Tipp. |
+| 🥊 **Training zählt mit** | Mit dem Ringzeit-Abgleich kommt der Verbrauch der **tatsächlich absolvierten Einheiten** tagesgenau ins Tagesziel: MET nach dem Compendium of Physical Activities 2024, skaliert mit deiner Anstrengung, als Spanne ±15 %. |
+| ⚖️ **Gewicht** | 7-Tage-Schnitt statt Tagesschwankung, Trend pro Woche, Ziel mit Fortschritt. Gewichtsklasse fürs nächste Turnier mit Abstand und Tempo – Warnung ab 1 % pro Woche. |
+| 💧 **Trinken, Schlaf, Maße** | Gläser antippen, Schlaf eintragen, Bauch/Hüfte/Arm messen – mit Taille-zu-Größe statt BMI. |
+| 📈 **Verlauf** | Diagramme für Gewicht, Kalorien, Trinken, Schlaf, Training; Wochentabelle; Erhaltungsbedarf aus deinen eigenen Daten. |
+| 📅 **Wochenplan (freiwillig)** | Eigene Gerichte einplanen, Wochen als Vorlage speichern, Einkaufsliste. Auf Wunsch Vorschläge nach Ernährungsform (vegetarisch, vegan …), Glaube (halal mit Ramadan, koscher, hinduistisch …), Unverträglichkeiten und Kochzeiten. |
+
+## Abgleich mit Ringzeit
+
+Auf dem iPhone hat jede App vom Home-Bildschirm ihren eigenen Speicher – die beiden Apps tauschen deshalb über die **Zwischenablage** aus, nichts geht ins Internet.
+
+1. In **Ringzeit**: Profil → App & Daten → **Ringwaage** → **Abgleichen**
+2. In **Ringwaage**: Profil → Ringzeit → **Abgleichen** – die Einheiten sind da
+3. Noch einmal in **Ringzeit** abgleichen – dein Gewicht ist da
+
+| Richtung | Was |
+|---|---|
+| Ringzeit → Ringwaage | absolvierte Einheiten (Minuten, Anstrengung, Art), Turniere, Gewichte, Profil |
+| Ringwaage → Ringzeit | Gewichte, Profil (Geburtsdatum, Geschlecht, Größe – die neuere Änderung gewinnt) |
+
+Nach dem ersten Abgleich fragen beide Apps beim Öffnen oben nach, ob sie abgleichen sollen.
+
+## Installieren (kostenlos)
+
+1. **https://dnsmaur1992.github.io/ringwaage/** in **Safari** öffnen (Android: Chrome)
+2. **Teilen → „Zum Home-Bildschirm“ → Hinzufügen**
+3. Ab jetzt über das Icon starten – im Vollbild und offline
+
+Updates kommen von selbst: Ist eine neue Version da, erscheint oben **„Jetzt laden“**. Deine Daten bleiben.
+
+## Grundsätze
+
+- **Daten nur auf dem Gerät.** Kein Konto, kein Server, keine Werbung. Sicherung über Profil → Exportieren (z. B. in iCloud Drive).
+- **Selbst bestimmt.** Du entscheidest, was du isst. Der Plan ist ein Angebot, keine Pflicht.
+- **Gesund statt schnell.** Energie nur als Spanne, nie unter dem Grundumsatz. Unter 18 kein Kalorienzählen und kein Abnehmen, unter 15 keine Gewichtsziele. Wer eine Essstörung angibt, sieht keine Zahlen.
+- **Kein Abkochen.** Keine Tipps zum Entwässern, Saunieren oder Hungern vor dem Wiegen – die Gewichtsklasse wird über Wochen mit dem Trainer geplant.
+- Ringwaage ersetzt keine ärztliche oder Ernährungsberatung. Nährwerte sind gerundete Richtwerte; bei Allergien zählt die Zutatenliste der Packung.
+
+<details>
+<summary><b>Berechnungen und Quellen</b></summary>
+
+- Grundumsatz: Mifflin-St Jeor (1990); Alltag: PAL-Werte der DGE (sitzend 1,4 · stehend 1,6 · körperlich 1,8)
+- Training ohne Ringzeit: Wochenschnitt der Angaben im Fragebogen, 5 MET netto
+- Training mit Ringzeit: Compendium of Physical Activities 2024 – Kickboxen 7,3 · Kampfkunst mittleres Tempo 10,3 · Sandsack 5,8 · Boxen-Sparring 7,8 · Zirkel/Kondition 8,0 · Krafttraining ca. 5 · Mobility ca. 2,5; RPE 5 = Grundwert, je Stufe ±10 %; kcal = (MET − 1) × kg × Minuten / 60, Spanne ±15 %
+- Ziel: Halten ±5 %, Abnehmen −250 bis −500 kcal, Aufbauen +200 bis +300 kcal – nie unter dem Grundumsatz
+- Eiweiß 1,6–2,2 g/kg (Morton et al. 2018, ISSN); Energieverfügbarkeit: IOC-Konsens REDs 2023
+- Fastfood: Nährwertangaben von McDonald's Deutschland und Burger King Deutschland; PrepMyMeal: kcal laut Packung, Eiweiß teils geschätzt
+</details>
+
+## Entwicklung
+
+Aufbau, Regeln und welche Datei wofür zuständig ist: **[KONZEPT.md](KONZEPT.md)**.
+
+```
+python3 tools/build.py        # baut index.html, sw.js, manifest
+node tests/daten.mjs          # Schnelltest: Pläne, Lebensmittel, Suche, Energie, Training
+python3 tests/e2e.py          # Klicktest im Handy-Format
+python3 tools/screenshots.py  # Bilder für diese README
+```
+
+Ringwaage ist ein privates, nicht kommerzielles Projekt.
