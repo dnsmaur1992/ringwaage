@@ -557,4 +557,9 @@ in # Tagen => in # days
 morgen => tomorrow
 Turnier => Tournament
 Mit Ringzeit abgleichen => Sync with Ringzeit
+Keine Internetverbindung. Ohne Internet funktioniert nur die eingebaute Liste. => No internet connection. Without internet only the built-in list works.
+Open Food Facts antwortet gerade zu langsam. Bitte gleich noch einmal versuchen. => Open Food Facts is responding too slowly right now. Please try again in a moment.
+Zu viele Online-Suchen in kurzer Zeit (Open Food Facts erlaubt etwa # pro Minute). Bitte kurz warten. => Too many online searches in a short time (Open Food Facts allows about # per minute). Please wait a moment.
+Open Food Facts hat gerade ein Problem. Bitte später noch einmal versuchen. => Open Food Facts has a problem right now. Please try again later.
+Open Food Facts ist gerade nicht erreichbar. Bitte später noch einmal versuchen. => Open Food Facts can't be reached right now. Please try again later.
 `;

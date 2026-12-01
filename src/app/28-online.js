@@ -5,14 +5,24 @@
 const OFF = "https://world.openfoodfacts.org";
 const OFF_FIELDS = "code,product_name,product_name_de,brands,nutriments,serving_quantity,quantity";
 const onlineOn = () => !!P().online;
-async function offFetch(url) {
-  const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 9000);
+/* Fehlerarten für eine ehrliche Meldung: offline, zu langsam, zu viele Suchen, Server-Fehler */
+async function offFetch(url, ms = 15000) {
+  const ac = new AbortController(), tm = setTimeout(() => ac.abort(), ms);
   try {
     const r = await fetch(url, { signal: ac.signal, credentials: "omit", referrerPolicy: "no-referrer" });
-    if (!r.ok) throw new Error("HTTP " + r.status);
+    if (!r.ok) { const e = new Error("HTTP " + r.status); e.kind = r.status === 429 ? "limit" : "server"; throw e; }
     return await r.json();
+  } catch (e) {
+    if (!e.kind) e.kind = ac.signal.aborted ? "slow" : navigator.onLine === false ? "offline" : "net";
+    throw e;
   } finally { clearTimeout(tm); }
 }
+const offErr = (e) => ({
+  offline: "Keine Internetverbindung. Ohne Internet funktioniert nur die eingebaute Liste.",
+  slow: "Open Food Facts antwortet gerade zu langsam. Bitte gleich noch einmal versuchen.",
+  limit: "Zu viele Online-Suchen in kurzer Zeit (Open Food Facts erlaubt etwa 10 pro Minute). Bitte kurz warten.",
+  server: "Open Food Facts hat gerade ein Problem. Bitte später noch einmal versuchen.",
+}[e && e.kind] || "Open Food Facts ist gerade nicht erreichbar. Bitte später noch einmal versuchen.");
 /* Open-Food-Facts-Produkt → Eintrag wie in der Lebensmittel-Liste (je 100 g/ml); null, wenn Werte fehlen oder unplausibel sind */
 function offFood(pr) {
   if (!pr || typeof pr !== "object") return null;
@@ -33,9 +43,19 @@ function offRemember(f) {
   S.offCache = [f, ...(S.offCache || []).filter((x) => x.off !== f.off)].slice(0, 200);
   save();
 }
+/* Textsuche: zuerst die neue, schnelle Suche (search.openfoodfacts.org), sonst die alte (world…/cgi/search.pl, oft langsam) */
+const OFF_SEARCH = "https://search.openfoodfacts.org";
+const offTxt = (x) => (typeof x === "string" ? x : Array.isArray(x) ? x.join(", ") : x && typeof x === "object" ? x.de || x.main || x.en || Object.values(x).find((v) => typeof v === "string") || "" : "");
 async function offSearch(q) {
-  const u = `${OFF}/cgi/search.pl?search_terms=${encodeURIComponent(q)}&search_simple=1&action=process&json=1&page_size=20&cc=de&lc=de&fields=${OFF_FIELDS}`;
-  const j = await offFetch(u);
+  const qq = encodeURIComponent(q);
+  try {
+    const j = await offFetch(`${OFF_SEARCH}/search?q=${qq}&langs=de,en&page_size=20&fields=${OFF_FIELDS}`, 9000);
+    const hits = Array.isArray(j && j.hits) ? j.hits : [];
+    return hits.map((h) => offFood({ ...h, product_name: offTxt(h.product_name), product_name_de: offTxt(h.product_name_de), brands: offTxt(h.brands) })).filter(Boolean).slice(0, 15);
+  } catch (e) {
+    if (e.kind === "offline") throw e;
+  }
+  const j = await offFetch(`${OFF}/cgi/search.pl?search_terms=${qq}&search_simple=1&action=process&json=1&page_size=20&cc=de&lc=de&fields=${OFF_FIELDS}`);
   return (Array.isArray(j && j.products) ? j.products : []).map(offFood).filter(Boolean).slice(0, 15);
 }
 async function offBarcode(code) {
@@ -52,7 +72,7 @@ async function offSearchUi() {
   try {
     offHits = await offSearch(q);
     el.innerHTML = offHits.length ? `<span class="lab">Open Food Facts</span><ul class="list">${offHits.map((f, i) => `<li data-act="pickOff" data-v="${i}" style="cursor:pointer"><div class="grow"><div>${esc(f.n)}</div><div class="sub small">${n0(f.k)} kcal / 100 ${f.ml ? "ml" : "g"} · ${esc(macroTxt(f))}</div></div><span class="sub">›</span></li>`).join("")}</ul>` : `<div class="sub small">Online nichts gefunden.</div>`;
-  } catch (e) { el.innerHTML = `<div class="sub small">Keine Verbindung zu Open Food Facts. Ohne Internet funktioniert nur die eingebaute Liste.</div>`; }
+  } catch (e) { el.innerHTML = `<div class="note">${offErr(e)}</div>`; }
 }
 
 /* ----- Barcode-Scanner: eingebauter BarcodeDetector (Android/Chrome) oder ZXing (iPhone), Kamera nur während des Scans ----- */
@@ -94,7 +114,7 @@ async function scanLookup(code) {
     if (!f) { if (box) box.innerHTML = `<div class="sub small">Produkt ${esc(code)} nicht gefunden. Trag es unten als freies Lebensmittel ein.</div>`; return; }
     if (box) box.innerHTML = "";
     offRemember(f); showPick(f);
-  } catch (e) { if (box) box.innerHTML = `<div class="sub small">Keine Verbindung zu Open Food Facts.</div>`; }
+  } catch (e) { if (box) box.innerHTML = `<div class="note">${offErr(e)}</div>`; }
 }
 
 /* Aktionen */

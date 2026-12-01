@@ -92,6 +92,15 @@ async def main():
         await route.fulfill(json={'products': [{'code': '4000000000001', 'product_name': 'Testjoghurt <img src=x onerror=alert(1)>', 'brands': 'Testmarke', 'nutriments': {'energy-kcal_100g': 60, 'proteins_100g': 10, 'carbohydrates_100g': 4, 'fat_100g': 0.2}},
                                                {'code': '2', 'product_name': 'Kaputt', 'nutriments': {'energy-kcal_100g': 'viel'}}]})
     await pg.route('https://world.openfoodfacts.org/**', off)
+    # neue Suche (search.openfoodfacts.org): Namen können als Objekt je Sprache kommen
+    async def sal(route):
+        await route.fulfill(json={'hits': [{'code': '4000000000002', 'product_name': {'main': 'Skyr Natur', 'de': 'Skyr Natur'}, 'brands': ['Testmarke'], 'nutriments': {'energy-kcal_100g': 63, 'proteins_100g': 11, 'carbohydrates_100g': 4, 'fat_100g': 0.2}}]})
+    r = await pg.evaluate("(async () => { const a = await offSearch('skyr'); return a.map(f => f.n); })()")
+    assert r == ['Testjoghurt <img src=x onerror=alert(1)> (Testmarke)'], ('Rückfall auf alte Suche', r)
+    await pg.route('https://search.openfoodfacts.org/**', sal)
+    r = await pg.evaluate("(async () => { const a = await offSearch('skyr'); return a.map(f => [f.n, f.k]); })()")
+    assert r == [['Skyr Natur (Testmarke)', 63]], r
+    await pg.unroute('https://search.openfoodfacts.org/**')
     await pg.click('[data-tab=food]'); await pg.click('[data-act=addFood] >> nth=0'); await pg.fill('#fS', 'testjoghurt xyz'); await pg.wait_for_timeout(250)
     assert await pg.locator('[data-act=offSearch]').count() == 0 and await pg.locator('[data-act=scan]').count() == 0
     await pg.click('.sheet .x'); await pg.evaluate('P().online=true;save()')
@@ -100,6 +109,11 @@ async def main():
     assert await pg.locator('[data-act=pickOff]').count() == 1, 'kaputter Eintrag hätte rausfallen müssen'
     assert await pg.locator('#fOnline img').count() == 0, 'HTML aus Online-Daten wurde nicht maskiert'
     await pg.click('[data-act=pickOff]'); assert await pg.evaluate('S.offCache.length') == 1
+    async def slow(route): await route.fulfill(status=429, body='zu viele')
+    await pg.route('https://search.openfoodfacts.org/**', slow); await pg.unroute('https://world.openfoodfacts.org/**'); await pg.route('https://world.openfoodfacts.org/**', slow)
+    await pg.fill('#fS', 'testjoghurt abc'); await pg.wait_for_timeout(250); await pg.click('[data-act=offSearch]'); await pg.wait_for_selector('#fOnline .note')
+    t = await pg.inner_text('#fOnline'); assert ('Zu viele' in t or 'Too many' in t), t
+    await pg.unroute('https://search.openfoodfacts.org/**'); await pg.unroute('https://world.openfoodfacts.org/**'); await pg.route('https://world.openfoodfacts.org/**', off)
     await pg.click('.sheet .x')
     # Sicherung → hydrate (Prüfung beim Laden/Import) verliert nichts
     a, h = await pg.evaluate("[JSON.parse(JSON.stringify(S)), JSON.parse(JSON.stringify(hydrate(JSON.parse(JSON.stringify(S)))))]")
