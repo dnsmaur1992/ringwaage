@@ -1,16 +1,26 @@
 /* ----- Essen ----- */
 function viewFood() {
-  const d = ui.day || iso(today()), nums = showNums(), e = nums ? energy() : null, list = foodOf(d);
-  let h = `<div class="daynav"><button data-act="day" data-v="-1" aria-label="Vortag">‹</button><div style="text-align:center"><b>${d === iso(today()) ? "Heute" : fmtDL(d)}</b>${nums ? `<div class="sub small">${n0(kcalOf(d))} kcal${e ? ` · Ziel ${n0(e.tgt[0])}–${n0(e.tgt[1])}` : ""}${e && e.prot ? ` · ${n0(protOf(d))} g Eiweiß` : ""}</div>` : ""}</div><button data-act="day" data-v="1" aria-label="Folgetag" ${d >= iso(today()) ? "disabled" : ""}>›</button></div>`;
+  const d = ui.day || iso(today()), nums = showNums(), e = nums ? energy(P(), d) : null, list = foodOf(d), mc = macrosOf(d);
+  let h = `<div class="daynav"><button data-act="day" data-v="-1" aria-label="Vortag">‹</button><div style="text-align:center"><b>${d === iso(today()) ? "Heute" : fmtDL(d)}</b>${nums ? `<div class="sub small">${n0(mc.k)} kcal${e ? ` von ${n0(e.tgt[0])}–${n0(e.tgt[1])}` : ""}</div>` : ""}</div><button data-act="day" data-v="1" aria-label="Folgetag" ${d >= iso(today()) ? "disabled" : ""}>›</button></div>`;
+  if (nums && list.length) h += macroPanel(mc, e);
   const slots = P().ramadan ? ["b", "d", "s"] : ["b", "l", "d", "s"];
   for (const s of slots) {
     const items = list.filter((f) => f.s === s || (P().ramadan && s === "d" && f.s === "l"));
     h += `<div class="panel"><div class="row sp"><h2>${slotName(s)}</h2>${nums ? `<span class="mono sub">${n0(items.reduce((a, f) => a + (+f.k || 0), 0))} kcal</span>` : ""}</div>
-      ${items.length ? `<ul class="list">${items.map((f) => `<li><div class="grow">${esc(f.n)}${nums && (f.k || f.p) ? `<div class="sub small">${f.k ? n0(f.k) + " kcal" : ""}${f.p ? ` · ${n0(f.p)} g Eiweiß` : ""}</div>` : ""}</div><button class="x" data-act="delFood" data-v="${f.id}" aria-label="Löschen">×</button></li>`).join("")}</ul>` : `<div class="sub small">Noch nichts eingetragen.</div>`}
+      ${items.length ? `<ul class="list">${items.map((f) => `<li><div class="grow">${esc(f.n)}${nums && (f.k || f.p) ? `<div class="sub small">${f.k ? n0(f.k) + " kcal" : ""}${macroTxt(f) ? " · " + macroTxt(f) : ""}</div>` : ""}</div><button class="x" data-act="delFood" data-v="${f.id}" aria-label="Löschen">×</button></li>`).join("")}</ul>` : `<div class="sub small">Noch nichts eingetragen.</div>`}
       <button class="btn sm sec" style="margin-top:10px" data-act="addFood" data-v="${s}">+ Hinzufügen</button></div>`;
   }
   if (!nums) h += `<div class="note">${adult() ? "Du hast „ohne Zahlen“ gewählt" : "Bis 18 zählt Ringwaage keine Kalorien"}: Hier hältst du nur fest, was und wann du isst. Regelmäßig und genug essen ist das Ziel.</div>`;
   return h;
+}
+/* Nährstoffübersicht eines Tages: Eiweiß, Kohlenhydrate, Fett mit Zielbereich; Anteil an den kcal */
+function macroPanel(mc, e) {
+  const rows = [["Eiweiß", mc.p, e && e.prot, "var(--sea)"], ["Kohlenhydrate", mc.kh, e && e.carb, "var(--ice)"], ["Fett", mc.fe, e && e.fat, "var(--ember)"]];
+  const kc = mc.p * 4 + mc.kh * 4 + mc.fe * 9 || 1;
+  return `<div class="panel"><h2>Nährstoffe</h2>${rows.map(([l, v, g, c]) => { const max = g ? g[1] * 1.15 : v || 1; return `<div class="mac"><div class="row sp small"><span>${l}</span><span class="mono">${n0(v)}${g ? ` / ${n0(g[0])}–${n0(g[1])}` : ""} g</span></div><div class="mbar">${g ? `<span class="zone" style="left:${((g[0] / max) * 100).toFixed(1)}%;width:${(((g[1] - g[0]) / max) * 100).toFixed(1)}%"></span>` : ""}<i style="width:${Math.min(100, (v / max) * 100).toFixed(1)}%;background:${c}"></i></div></div>`; }).join("")}
+    <div class="split"><i style="width:${((mc.p * 4) / kc * 100).toFixed(1)}%;background:var(--sea)"></i><i style="width:${((mc.kh * 4) / kc * 100).toFixed(1)}%;background:var(--ice)"></i><i style="width:${((mc.fe * 9) / kc * 100).toFixed(1)}%;background:var(--ember)"></i></div>
+    <div class="legend"><span><i style="background:var(--sea)"></i>Eiweiß ${n0((mc.p * 400) / kc)} %</span><span><i style="background:var(--ice)"></i>Kohlenhydrate ${n0((mc.kh * 400) / kc)} %</span><span><i style="background:var(--ember)"></i>Fett ${n0((mc.fe * 900) / kc)} %</span></div>
+    ${mc.miss ? `<div class="note">${mc.miss} ältere ${mc.miss === 1 ? "Eintrag hat" : "Einträge haben"} keine Angaben zu Kohlenhydraten und Fett.</div>` : ""}</div>`;
 }
 /* Auswahl-Dialog für Essen – zwei Einsätze:
    ctx.kind "food": Mahlzeit eintragen (ctx.slot) · ctx.kind "plan": Feld im Wochenplan selbst belegen (ctx.di, ctx.j)
@@ -39,9 +49,9 @@ function openPicker(ctx) {
     <input id="fS" type="search" placeholder="Zutat suchen: z. B. Frischkäse, Maiswaffel" autocomplete="off" aria-label="Lebensmittel suchen">
     <div id="fPick"></div><div id="fRes" style="margin-top:6px"></div><div id="fBasket"></div>
     ${food ? recChips + extra + `
-    <details style="margin-top:14px"><summary>Nicht gefunden? Selbst eintragen ▾</summary>
+    <details style="margin-top:14px"><summary>Nicht gefunden? Freies Lebensmittel eintragen ▾</summary>
     <label class="lab" for="fN">Was?</label><input id="fN" type="text" placeholder="z. B. Mamas Linsensuppe" maxlength="80">
-    ${nums ? `<div class="two"><div><label class="lab" for="fK">kcal (ca.)</label><input id="fK" type="text" inputmode="numeric" placeholder="450"></div><div><label class="lab" for="fP">Eiweiß g</label><input id="fP" type="text" inputmode="numeric" placeholder="25"></div></div>` : ""}
+    ${nums ? `<div class="two"><div><label class="lab" for="fK">kcal</label><input id="fK" type="text" inputmode="decimal" placeholder="leer = aus Nährstoffen"></div><div><label class="lab" for="fP">Eiweiß g</label><input id="fP" type="text" inputmode="decimal" placeholder="0"></div><div><label class="lab" for="fKH">Kohlenhydrate g</label><input id="fKH" type="text" inputmode="decimal" placeholder="0"></div><div><label class="lab" for="fF">Fett g</label><input id="fF" type="text" inputmode="decimal" placeholder="0"></div></div><div class="sub small" id="fCalc" style="margin-top:6px">Werte für die Menge, die du gegessen hast. Ohne kcal rechnet Ringwaage sie aus Eiweiß × 4 + Kohlenhydrate × 4 + Fett × 9.</div>` : ""}
     <label class="row small sub" style="margin-top:10px"><input id="fSave" type="checkbox" style="width:20px;height:20px;accent-color:var(--ice)"> Als eigenes Lebensmittel merken (pro Portion)</label>
     <button class="btn full" style="margin-top:12px" data-act="saveFood" data-v="${ctx.slot}">Speichern</button></details>` : ""}`,
   };
@@ -81,24 +91,24 @@ function pickCalc() {
   let it;
   if (f.unit || u == null || u === "g") it = itemOf(f, a);
   else { const [pn, w] = f.por[+u]; it = itemOf(f, a * w, a, pn); }
-  return { a, it, k: Math.round(itemK(it)), p: Math.round(itemP(it) * 10) / 10 };
+  return { a, it, k: Math.round(itemK(it)), p: r1(itemP(it)), mac: itemMac(it) };
 }
-function pickPreview() { const el = document.getElementById("fPrev"), c = pickCalc(); if (el && showNums()) el.textContent = c ? `${n0(c.k)} kcal · ${nf(c.p, c.p < 10 ? 1 : 0)} g Eiweiß` : ""; }
+function pickPreview() { const el = document.getElementById("fPrev"), c = pickCalc(); if (el && showNums()) el.textContent = c ? `${n0(c.k)} kcal · ${macroTxt(c.mac)}` : ""; }
 /* der Korb: gesammelte Zutaten mit Summe; je nach Einsatz eintragen (+ optional als Gericht merken) oder als Gericht in den Plan setzen */
 function renderBasket() {
   const el = document.getElementById("fBasket");
   if (!el || !ui.sheet) return;
   const b = ui.basket || [], nums = showNums(), food = ui.sheet.ctx.kind === "food";
   if (!b.length) { el.innerHTML = food ? "" : `<div class="sub small" style="margin-top:8px">Zutaten suchen, Menge wählen, „+ Zum Gericht“ – so entsteht dein eigenes Gericht.</div>`; return; }
-  const K = b.reduce((a, it) => a + itemK(it), 0), Pr = b.reduce((a, it) => a + itemP(it), 0);
-  el.innerHTML = `<div class="panel" style="margin-top:10px"><div class="row sp"><h3 style="margin:0">${food ? "Deine Mahlzeit" : "Dein Gericht"}</h3>${nums ? `<span class="mono sub small">${n0(K)} kcal · ${n0(Pr)} g Eiweiß</span>` : ""}</div>
-    <ul class="list">${b.map((it, i) => `<li><div class="grow">${esc(itemLabel(it))}${nums ? `<div class="sub small">${n0(itemK(it))} kcal · ${nf(itemP(it), itemP(it) < 10 ? 1 : 0)} g Eiweiß</div>` : ""}</div><button class="x" data-act="bDel" data-v="${i}" aria-label="Entfernen">×</button></li>`).join("")}</ul>
+  const sm = sumMac(b.map(itemMac)), K = sm.k;
+  el.innerHTML = `<div class="panel" style="margin-top:10px"><div class="row sp"><h3 style="margin:0">${food ? "Deine Mahlzeit" : "Dein Gericht"}</h3>${nums ? `<span class="mono sub small">${n0(K)} kcal · ${macroTxt(sm)}</span>` : ""}</div>
+    <ul class="list">${b.map((it, i) => `<li><div class="grow">${esc(itemLabel(it))}${nums ? `<div class="sub small">${n0(itemK(it))} kcal · ${macroTxt(itemMac(it))}</div>` : ""}</div><button class="x" data-act="bDel" data-v="${i}" aria-label="Entfernen">×</button></li>`).join("")}</ul>
     <label class="lab" for="bName">${food ? "Als Gericht speichern (freiwillig)" : "Name des Gerichts"}</label><input id="bName" type="text" maxlength="60" placeholder="z. B. Frischkäse mit Maiswaffeln">
     <button class="btn full" style="margin-top:10px" data-act="${food ? "bLog" : "bPlan"}">${food ? "Alle eintragen" : "Speichern & einsetzen"}</button></div>`;
 }
 function logItems(items, slot, d) {
   const nums = showNums();
-  for (const it of items) addFood(d, { s: slot, n: itemLabel(it).slice(0, 80), k: nums ? Math.round(itemK(it)) : 0, p: nums ? Math.round(itemP(it)) : 0 });
+  for (const it of items) { const m = itemMac(it); addFood(d, { s: slot, n: itemLabel(it).slice(0, 80), k: nums ? Math.round(m.k) : 0, p: nums ? r1(m.p) : 0, ...(nums && m.kh != null ? { kh: r1(m.kh), fe: r1(m.fe) } : {}) }); }
 }
 const closePicker = (msg) => { ui.sheet = null; ui.pick = null; ui.basket = []; if (msg) toast(msg); render(); };
 
@@ -108,11 +118,14 @@ A.addFood = (v) => addFoodSheet(v);
 A.saveFood = (v, t) => {
   const n = (document.getElementById("fN").value || "").trim();
   if (!n) return toast("Bitte eintragen, was du gegessen hast.");
-  const k = document.getElementById("fK"), p = document.getElementById("fP");
-  const item = { s: v, n: n.slice(0, 80), k: k ? Math.max(0, Math.min(5000, Math.round(num(k.value) || 0))) : 0, p: p ? Math.max(0, Math.min(400, Math.round(num(p.value) || 0))) : 0 };
+  const val = (id, max) => { const el = document.getElementById(id); if (!el || el.value.trim() === "") return null; const x = num(el.value); return x == null ? NaN : Math.max(0, Math.min(max, x)); };
+  const k = val("fK", 5000), p = val("fP", 400), kh = val("fKH", 800), fe = val("fF", 400);
+  if ([k, p, kh, fe].some((x) => Number.isNaN(x))) return toast("Bitte nur Zahlen eingeben.");
+  const fromMac = (p || 0) * 4 + (kh || 0) * 4 + (fe || 0) * 9;
+  const item = { s: v, n: n.slice(0, 80), k: Math.round(k != null ? k : fromMac), p: r1(p || 0), ...(kh != null || fe != null || p != null ? { kh: r1(kh || 0), fe: r1(fe || 0) } : {}) };
   addFood(ui.day || t, item);
-  if (document.getElementById("fSave").checked) { S.myfoods = (S.myfoods || []).filter((f) => f.n !== item.n); S.myfoods.push({ n: item.n, k: item.k, p: item.p, unit: true, por: [["Portion", 1]], c: "Eigenes" }); save(); }
-  closePicker();
+  if (document.getElementById("fSave").checked) { S.myfoods = (S.myfoods || []).filter((f) => f.n !== item.n); S.myfoods.push({ n: item.n, k: item.k, p: item.p, kh: item.kh, fe: item.fe, unit: true, por: [["Portion", 1]], c: "Eigenes" }); save(); }
+  closePicker("Eingetragen");
 };
 A.pickFood = (v) => showPick(lastHits[+v]);
 A.unpick = () => { ui.pick = null; document.getElementById("fPick").innerHTML = ""; foodResults(); };
@@ -145,15 +158,16 @@ A.bLog = (v, t) => {
 A.logRecipe = (v, t) => {
   const r = recipeOf(v); if (!r) return;
   const nums = showNums();
-  addFood(ui.day || t, { s: ui.sheet.ctx.slot, n: r.n, k: nums ? Math.round(recipeK(r)) : 0, p: nums ? Math.round(recipeP(r)) : 0, r: r.id });
+  const m = recipeMac(r);
+  addFood(ui.day || t, { s: ui.sheet.ctx.slot, n: r.n, k: nums ? Math.round(m.k) : 0, p: nums ? r1(m.p) : 0, ...(nums && m.kh != null ? { kh: r1(m.kh), fe: r1(m.fe) } : {}), r: r.id });
   closePicker("Eingetragen");
 };
 A.quickRecent = (v, t) => {
-  const f = ui.sheet.ctx.recent[+v]; addFood(ui.day || t, { s: ui.sheet.ctx.slot, n: f.n, k: f.k || 0, p: f.p || 0 }); closePicker();
+  const f = ui.sheet.ctx.recent[+v]; addFood(ui.day || t, { s: ui.sheet.ctx.slot, n: f.n, k: f.k || 0, p: f.p || 0, ...(f.kh != null ? { kh: f.kh, fe: f.fe } : {}) }); closePicker();
 };
 A.quickPlan = (v, t) => {
   const [di, j] = v.split("|").map(Number), x = S.plan.days[di][j], info = slotInfo(x, dayFactor(S.plan.days[di])), nums = showNums();
-  addFood(ui.day || t, { s: ui.sheet.ctx.slot, n: info.n, k: nums ? Math.round(info.k) : 0, p: nums ? Math.round(info.p) : 0 }); closePicker();
+  addFood(ui.day || t, { s: ui.sheet.ctx.slot, n: info.n, k: nums ? Math.round(info.k) : 0, p: nums ? r1(info.p) : 0, ...(nums && info.kh != null ? { kh: r1(info.kh), fe: r1(info.fe) } : {}) }); closePicker();
 };
 A.delFood = (v, t) => {
   const d = ui.day || t; S.food[d] = foodOf(d).filter((f) => f.id !== v); if (!S.food[d].length) delete S.food[d]; save(); render();

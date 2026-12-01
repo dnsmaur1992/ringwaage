@@ -33,6 +33,9 @@ async def main():
     for _ in range(2): await pg.click('[data-act=onbNext]')
     await shot('01-zusammenfassung'); await pg.click('[data-act=onbNext]')
     await pg.fill('#wIn', '77,6'); await pg.click('[data-act=saveW]')
+    # Wochenleiste: gestern wählen, Wasser eintragen, zurück zu heute
+    y = await pg.evaluate("iso(addDays(today(),-1))"); await pg.click(f'[data-act=pickDay][data-v="{y}"]'); await pg.click('[data-act=water][data-v="1"]')
+    assert await pg.evaluate(f"S.water['{y}']") == 1; await shot('02a-gestern'); await pg.click('[data-act=pickDay][data-v="' + await pg.evaluate('iso(today())') + '"]')
     await pg.click('[data-act=water][data-v="1"]'); await pg.click('[data-act=sleep][data-v="0.5"]'); await pg.click('[data-act=eatPlan]')
     await shot('02-heute')
     await pg.click('[data-tab=food]'); await pg.click('[data-act=addFood][data-v=l]'); await pg.fill('#fS', 'big mac')
@@ -45,7 +48,9 @@ async def main():
     assert await pg.evaluate('S.recipes.length') == 1
     kc = await pg.evaluate("S.recipes[0].items.map(it=>Math.round(itemK(it)))"); assert kc == [180, 143], kc
     names = await pg.evaluate("foodOf(iso(today())).map(f=>f.n)"); assert '5 × Maiswaffel' in names and 'Körniger Frischkäse (Hüttenkäse) (200 g)' in names, names
-    await pg.click('[data-act=addFood][data-v=d]'); await pg.click('details summary'); await pg.fill('#fN', 'Eigene Suppe'); await pg.fill('#fK', '380'); await pg.check('#fSave'); await pg.click('[data-act=saveFood]')
+    # freies Lebensmittel: kcal leer → aus Nährstoffen (20·4 + 40·4 + 10·9 = 330)
+    await pg.click('[data-act=addFood][data-v=d]'); await pg.click('details summary'); await pg.fill('#fN', 'Eigene Suppe'); await pg.fill('#fP', '20'); await pg.fill('#fKH', '40'); await pg.fill('#fF', '10'); await pg.check('#fSave'); await pg.click('[data-act=saveFood]')
+    fr = await pg.evaluate("foodOf(iso(today())).find(f=>f.n==='Eigene Suppe')"); assert fr['k'] == 330 and fr['kh'] == 40 and fr['fe'] == 10, fr
     await shot('03-essen')
     await pg.click('[data-tab=plan]'); await pg.click('[data-act=planDay][data-v="1"]'); await shot('04-plan-ohne-kochen')
     await pg.click('[data-act=cookDay][data-v="1|2"]'); assert await pg.evaluate('P().cook[1]') == 2

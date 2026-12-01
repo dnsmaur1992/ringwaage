@@ -86,6 +86,8 @@ function ensurePlan() {
 const ingName = (k, p = P()) => { const g = ING[k]; for (const x of p.intol || []) if (g.sub && g.sub[x]) return g.sub[x]; return g.n; };
 const baseKcal = (m) => m.i.reduce((a, [k, g]) => a + (ING[k].k * g) / 100, 0);
 const baseProt = (m) => m.i.reduce((a, [k, g]) => a + (ING[k].p * g) / 100, 0);
+const baseKH = (m) => m.i.reduce((a, [k, g]) => a + ((ING[k].kh || 0) * g) / 100, 0);
+const baseFe = (m) => m.i.reduce((a, [k, g]) => a + ((ING[k].fe || 0) * g) / 100, 0);
 /* Portionsfaktor des Tages: Zielmitte ÷ Grundportionen, begrenzt auf 0,7–1,6; ohne Zahlen bleibt es bei 1 */
 function dayFactor(day) {
   const e = showNums() ? energy() : null;

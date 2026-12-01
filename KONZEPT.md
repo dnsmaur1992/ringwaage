@@ -52,7 +52,9 @@ Regel: Dateien `src/app/1x-*.js` enthalten nur Logik ohne DOM-Zugriff beim Laden
 ## Häufige Änderungen – welche Datei?
 | Änderung | Datei |
 |---|---|
-| Lebensmittel ergänzen | `src/data/20-lebensmittel.js`: eine Zeile `Name|kcal/100g|Eiweiß/100g|Portion:g|Suchwörter`, Markenartikel `=Name|kcal/Stück|Eiweiß/Stück|Suchwörter` |
+| Lebensmittel ergänzen | `src/data/20-lebensmittel.js`: eine Zeile `Name|kcal|Eiweiß|KH|Fett (je 100 g)|Portion:g|Suchwörter`, Markenartikel `=Name|kcal|Eiweiß|KH|Fett (je Stück)|Suchwörter` |
+| Nährstoff-Ziele | `src/app/13-energie.js` (`macroGoals`) |
+| Wochenleiste „Heute“ | `src/app/21-heute.js` (`weekStrip`, `ui.dayT`) |
 | Gericht für den Plan | `src/data/10-gerichte.js` (Zutaten müssen in `ING` stehen, Kochzeit in `PREP_MIN`, 0 = ohne Kochen) |
 | Kochtage/Reste-Logik | `src/app/16-plan-logik.js` (`makeDay`, `fitsCook`), Auswahl im Plan `23-plan.js`, Frage `26-fragebogen.js` |
 | Update-Hinweis | `src/app/99-start.js` (`showUpdate`) |
@@ -73,4 +75,4 @@ python3 tools/build.py && node tests/daten.mjs && python3 tests/e2e.py
 Danach im Repo nur die geänderten Dateien hochladen. Fürs iPhone zählen `index.html` und `sw.js`, die Quellen in `src/` sind fürs Weiterentwickeln da.
 
 ## Datenformat (S)
-`profile` (Fragebogen; `cook[0..6]`: 2 kochen, 1 ≤ 15 Min., 0 nicht; `leftover`), `weights [{date,kg}]`, `food {Datum: [{id,s,n,k,p,plan?}]}`, `water {Datum: Gläser à 250 ml}`, `sleep {Datum: h}`, `body [{date,waist,hip,…}]`, `plan {start,days:[[{s,id|r|empty,rest?}]],sig,custom?}`, `shop`, `myfoods`, `recipes [{id,n,items:[{n,k,p,unit,ml,a,cnt?,pn?}]}]`, `templates [{id,n,days}]`, `autoTpl`, `rz {at,log,comps}`. Neue Felder immer in `hydrate()` mit Standardwert anlegen, damit alte Sicherungen weiter laden.
+`profile` (Fragebogen; `cook[0..6]`: 2 kochen, 1 ≤ 15 Min., 0 nicht; `leftover`), `weights [{date,kg}]`, `food {Datum: [{id,s,n,k,p,kh?,fe?,plan?}]}` (kh = Kohlenhydrate, fe = Fett; ältere Einträge ohne), `water {Datum: Gläser à 250 ml}`, `sleep {Datum: h}`, `body [{date,waist,hip,…}]`, `plan {start,days:[[{s,id|r|empty,rest?}]],sig,custom?}`, `shop`, `myfoods`, `recipes [{id,n,items:[{n,k,p,unit,ml,a,cnt?,pn?}]}]`, `templates [{id,n,days}]`, `autoTpl`, `rz {at,log,comps}`. Neue Felder immer in `hydrate()` mit Standardwert anlegen, damit alte Sicherungen weiter laden.

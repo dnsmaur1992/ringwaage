@@ -180,3 +180,22 @@ table.wk th { color: var(--mist); font-weight: 600; font-size: 11px; text-transf
 .h2i { display: flex; align-items: center; gap: 8px; }
 .h2i svg { width: 20px; height: 20px; color: var(--ice); flex: none; }
 @media (prefers-reduced-motion: reduce) { .dial .needle, .btn, .quick button, nav.tabs button { transition: none !important; } }
+/* Nährstoffe: Balken mit Zielbereich, Anteile an den kcal */
+.mac { margin-top: 10px; }
+.mbar { position: relative; height: 9px; background: var(--panel2); border-radius: 99px; overflow: hidden; margin-top: 4px; }
+.mbar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 99px; }
+.mbar .zone { position: absolute; top: 0; bottom: 0; background: rgba(142,201,164,.22); border-left: 1px solid rgba(142,201,164,.6); border-right: 1px solid rgba(142,201,164,.6); }
+.split { display: flex; height: 10px; border-radius: 99px; overflow: hidden; margin: 14px 0 2px; background: var(--panel2); }
+.split i { display: block; height: 100%; }
+/* Wochenleiste auf „Heute“ */
+.week { display: grid; grid-template-columns: 28px repeat(7, minmax(0, 1fr)) 28px; gap: 4px; align-items: stretch; margin: 0 0 14px; }
+.wk-arr { background: none; border: 0; color: var(--mist); font-size: 22px; cursor: pointer; padding: 0; }
+.wk-day { background: var(--panel); border: 1px solid var(--edge); border-radius: 14px; padding: 6px 0 5px; display: flex; flex-direction: column; align-items: center; gap: 1px; cursor: pointer; color: var(--mist); font-size: 11px; font-weight: 600; transition: transform .12s var(--spring); }
+.wk-day b { font-family: var(--display); font-size: 19px; color: var(--frost); line-height: 1.1; }
+.wk-day i { width: 5px; height: 5px; border-radius: 99px; background: transparent; }
+.wk-day i.on { background: var(--ice); }
+.wk-day.is-today { border-color: rgba(201,168,106,.45); }
+.wk-day[aria-pressed=true] { background: var(--ice); border-color: var(--ice); color: #2b2210; }
+.wk-day[aria-pressed=true] b { color: #17130b; }
+.wk-day[aria-pressed=true] i.on { background: #17130b; }
+.wk-day:active { transform: scale(.94); }

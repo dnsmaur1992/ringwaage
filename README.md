@@ -44,9 +44,10 @@
 
 | | |
 |---|---|
-| 🍽️ **Kalorien zählen** | Rund 490 Lebensmittel mit kcal und Eiweiß: Grundnahrungsmittel, Imbiss, Getränke und Alkohol, McDonald's und Burger King (deutsche Angaben der Ketten), PrepMyMeal, Proteinshakes von ESN, More Nutrition, Rocka und Bulk (in Gramm). Menge in Gramm, Milliliter oder Stück/Scheibe/Glas. |
+| 🍽️ **Kalorien & Nährstoffe** | Rund 490 Lebensmittel mit kcal, Eiweiß, Kohlenhydraten und Fett: Grundnahrungsmittel, Imbiss, Getränke und Alkohol, McDonald's und Burger King (deutsche Angaben der Ketten), PrepMyMeal, Proteinshakes von ESN, More Nutrition, Rocka und Bulk (in Gramm). Menge in Gramm, Milliliter oder Stück/Scheibe/Glas. Nicht dabei? Ein **freies Lebensmittel** mit eigenen Werten eintragen. Nährstoffübersicht mit Zielbereichen und Anteilen pro Tag. |
 | 🧺 **Zutaten sammeln** | Mehrere Zutaten zu einer Mahlzeit zusammenstellen – z. B. 200 g körniger Frischkäse und 5 Maiswaffeln – und als **eigenes Gericht** speichern. Danach reicht ein Tipp. |
 | 🥊 **Training zählt mit** | Mit dem Ringzeit-Abgleich kommt der Verbrauch der **tatsächlich absolvierten Einheiten** tagesgenau ins Tagesziel: MET nach dem Compendium of Physical Activities 2024, skaliert mit deiner Anstrengung, als Spanne ±15 %. |
+| 📆 **Durch die Tage** | Wochenleiste auf „Heute“ wie in Ringzeit: jeden Tag ansehen und nachtragen. |
 | ⚖️ **Gewicht** | 7-Tage-Schnitt statt Tagesschwankung, Trend pro Woche, Ziel mit Fortschritt. Gewichtsklasse fürs nächste Turnier mit Abstand und Tempo – Warnung ab 1 % pro Woche. |
 | 💧 **Trinken, Schlaf, Maße** | Gläser antippen, Schlaf eintragen, Bauch/Hüfte/Arm messen – mit Taille-zu-Größe statt BMI. |
 | 📈 **Verlauf** | Diagramme für Gewicht, Kalorien, Trinken, Schlaf, Training; Wochentabelle; Erhaltungsbedarf aus deinen eigenen Daten. |
@@ -90,7 +91,7 @@ Updates kommen von selbst: Ist eine neue Version da, erscheint oben **„Jetzt l
 - Training ohne Ringzeit: Wochenschnitt der Angaben im Fragebogen, 5 MET netto
 - Training mit Ringzeit: Compendium of Physical Activities 2024 – Kickboxen 7,3 · Kampfkunst mittleres Tempo 10,3 · Sandsack 5,8 · Boxen-Sparring 7,8 · Zirkel/Kondition 8,0 · Krafttraining ca. 5 · Mobility ca. 2,5; RPE 5 = Grundwert, je Stufe ±10 %; kcal = (MET − 1) × kg × Minuten / 60, Spanne ±15 %
 - Ziel: Halten ±5 %, Abnehmen −250 bis −500 kcal, Aufbauen +200 bis +300 kcal – nie unter dem Grundumsatz
-- Eiweiß 1,6–2,2 g/kg (Morton et al. 2018, ISSN); Energieverfügbarkeit: IOC-Konsens REDs 2023
+- Eiweiß 1,6–2,2 g/kg (Morton et al. 2018, ISSN); Fett 25–35 % der Energie (mind. 0,8 g/kg); Kohlenhydrate: der Rest der Zielspanne; Energieverfügbarkeit: IOC-Konsens REDs 2023
 - Fastfood: Nährwertangaben von McDonald's Deutschland und Burger King Deutschland; PrepMyMeal: kcal laut Packung, Eiweiß teils geschätzt
 - Proteinshakes: Pulver je 100 g nach Herstellerangaben einer typischen Sorte – je nach Geschmack ±5 %
 </details>

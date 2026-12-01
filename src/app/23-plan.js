@@ -11,7 +11,7 @@ function planMealRow(x, di, j, compact) {
   const eaten = foodOf(iso(addDays(parse(S.plan.start), di))).some((q) => q.plan === `${di}-${j}`);
   const when = info.own ? "Eigenes Gericht" : x.rest ? "♻︎ Reste von gestern – am Vortag doppelt kochen" : info.z ? `⏱ ca. ${info.z} Min.` : "Ohne Kochen";
   const twice = !info.own && !x.rest && (S.plan.days[di + 1] || []).some((y) => y.rest && y.id === x.id) ? " · <b>doppelte Menge kochen</b> – der Rest ist morgen dein Mittagessen" : "";
-  return `<div class="meal"><div class="row sp"><span class="tag ${eaten ? "green" : info.own ? "gold" : ""}">${slotName(x.s)}${eaten ? " ✓" : ""}</span>${nums ? `<span class="mono sub small">${n0(info.k)} kcal · ${n0(info.p)} g Eiweiß</span>` : ""}</div>
+  return `<div class="meal"><div class="row sp"><span class="tag ${eaten ? "green" : info.own ? "gold" : ""}">${slotName(x.s)}${eaten ? " ✓" : ""}</span>${nums ? `<span class="mono sub small">${n0(info.k)} kcal · ${macroTxt(info)}</span>` : ""}</div>
     <div style="font-weight:700;margin-top:6px">${esc(info.n)}</div><div class="sub small">${when}${twice}</div>
     ${x.s === "d" && p.ramadan ? `<div class="sub small">Mit 2–3 Datteln und Wasser beginnen, dann essen.</div>` : ""}
     ${compact ? "" : `<details><summary>Zutaten ▾</summary><ul class="ing">${info.ing.map((l) => `<li>${esc(l)}</li>`).join("")}</ul>${info.h ? `<div class="sub small">${esc(info.h)}</div>` : ""}</details>`}
@@ -68,7 +68,7 @@ A.eatPlan = (v) => {
   const [di, j] = v.split("|").map(Number), x = S.plan.days[di][j], info = slotInfo(x, dayFactor(S.plan.days[di])), d = iso(addDays(parse(S.plan.start), di)), nums = showNums();
   if (parse(d) > today()) return toast("Das ist erst später dran.");
   if (x.r && recipeOf(x.r)) logItems(recipeOf(x.r).items, x.s, d);
-  else addFood(d, { s: x.s, n: info.n, k: nums ? Math.round(info.k) : 0, p: nums ? Math.round(info.p) : 0 });
+  else addFood(d, { s: x.s, n: info.n, k: nums ? Math.round(info.k) : 0, p: nums ? r1(info.p) : 0, ...(nums ? { kh: r1(info.kh), fe: r1(info.fe) } : {}) });
   const list = foodOf(d); if (list.length) list[list.length - 1].plan = `${di}-${j}`;
   save(); toast("Eingetragen"); render();
 };

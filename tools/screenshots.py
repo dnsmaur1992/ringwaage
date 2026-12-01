@@ -10,17 +10,17 @@ DEMO = r"""(() => {
   const t = today(), d = (n) => iso(addDays(t, -n)), W = [], F = {}, WA = {}, SL = {}, LOG = [];
   for (let i = 42; i >= 0; i--) {
     if (i % 2 === 0 || i < 7) W.push({ date: d(i), kg: Math.round((80.6 - (42 - i) * 0.05 + Math.sin(i * 1.7) * 0.45) * 10) / 10 });
-    if (i <= 20 && i > 0) { F[d(i)] = [{ id: 'a' + i, s: 'b', n: 'Overnight Oats', k: 520, p: 22 }, { id: 'b' + i, s: 'l', n: 'Hähnchen-Reis-Bowl', k: 760, p: 52 }, { id: 'c' + i, s: 'd', n: 'Linsen-Dal mit Reis', k: 690 + (i % 4) * 90, p: 30 }, { id: 'e' + i, s: 's', n: 'Skyr mit Banane', k: 310, p: 25 }]; WA[d(i)] = 7 + (i % 4); SL[d(i)] = 6.5 + (i % 5) * 0.4; }
+    if (i <= 20 && i > 0) { F[d(i)] = [{ id: 'a' + i, s: 'b', n: 'Overnight Oats', k: 520, p: 22, kh: 62, fe: 19 }, { id: 'b' + i, s: 'l', n: 'Hähnchen-Reis-Bowl', k: 760, p: 52, kh: 85, fe: 20 }, { id: 'c' + i, s: 'd', n: 'Linsen-Dal mit Reis', k: 690 + (i % 4) * 90, p: 30, kh: 95 + (i % 4) * 12, fe: 18 + (i % 4) * 4 }, { id: 'e' + i, s: 's', n: 'Skyr mit Banane', k: 310, p: 25, kh: 48, fe: 1 }]; WA[d(i)] = 7 + (i % 4); SL[d(i)] = 6.5 + (i % 5) * 0.4; }
     if ([1, 3, 5].includes(addDays(t, -i).getDay()) || i === 0) LOG.push({ date: d(i), minutes: 75, rpe: 6 + (i % 3), type: ['T', 'P', 'K'][i % 3], src: 'own', sport: 'kickboxing' });
     if (addDays(t, -i).getDay() === 2 && i > 0) LOG.push({ date: d(i), minutes: 90, rpe: 7, type: 'V', src: 'club', sport: 'kickboxing' });
   }
-  F[d(0)] = [{ id: 'x1', s: 'b', n: '5 × Maiswaffel', k: 143, p: 3 }, { id: 'x2', s: 'b', n: 'Körniger Frischkäse (Hüttenkäse) (200 g)', k: 180, p: 24 }, { id: 'x3', s: 'l', n: 'Hähnchen-Reis-Bowl mit Brokkoli', k: 760, p: 52 }, { id: 'x4', s: 's', n: 'Banane', k: 108, p: 1 }];
+  F[d(0)] = [{ id: 'x1', s: 'b', n: '5 × Maiswaffel', k: 143, p: 3, kh: 29.6, fe: 0.9 }, { id: 'x2', s: 'b', n: 'Körniger Frischkäse (Hüttenkäse) (200 g)', k: 180, p: 24, kh: 5.2, fe: 8 }, { id: 'x3', s: 'l', n: 'Hähnchen-Reis-Bowl mit Brokkoli', k: 760, p: 52, kh: 85, fe: 20 }, { id: 'x4', s: 's', n: 'Banane', k: 108, p: 1.3, kh: 24, fe: 0.2 }];
   WA[d(0)] = 5; SL[d(0)] = 7.5;
   const comp = { date: d(-46), name: 'Hessen-Cup', wc: 75 };
   S = hydrate({ profile: { ...DEFAULT_PROFILE, name: 'Dennis', birth: '1992-05-10', sex: 'm', height: '180', goal: 'lose', target: '76', pace: 'slow', days: 3, minutes: 75, club: 1, clubMin: 90, comp, done: true },
     weights: W, food: F, water: WA, sleep: SL, rz: { at: d(0), log: LOG, comps: [], sync: true },
     body: [{ date: d(40), waist: 88, hip: 98, arm: 35 }, { date: d(20), waist: 86.5, hip: 97, arm: 35.5 }, { date: d(1), waist: 85, hip: 96.5, arm: 35.5 }],
-    recipes: [{ id: 'r1', n: 'Frischkäse mit Maiswaffeln', items: [{ n: 'Körniger Frischkäse (Hüttenkäse)', k: 90, p: 12, unit: false, ml: false, a: 200 }, { n: 'Maiswaffel', k: 380, p: 8, unit: false, ml: false, a: 37.5, cnt: 5, pn: 'Stück' }] }],
+    recipes: [{ id: 'r1', n: 'Frischkäse mit Maiswaffeln', items: [{ n: 'Körniger Frischkäse (Hüttenkäse)', k: 90, p: 12, kh: 2.6, fe: 4, unit: false, ml: false, a: 200 }, { n: 'Maiswaffel', k: 380, p: 8, kh: 79, fe: 2.5, unit: false, ml: false, a: 37.5, cnt: 5, pn: 'Stück' }] }],
     syncAt: Date.now() });
   save(); ui.onb = null; ui.sheet = null; ui.tab = 'today'; render(); scrollTo(0, 0);
 })()"""

@@ -1,21 +1,23 @@
 /* ----- Heute ----- */
 function viewToday() {
-  const p = P(), t = iso(today()), lw = lastW(), tr = trendAt(t), sl = slope(21), e = showNums() ? energy() : null, cp = classPath();
+  // ausgewählter Tag (Wochenleiste wie in Ringzeit); Standard ist heute
+  const T0 = iso(today()), t = ui.dayT || T0, isT = t === T0, fut = t > T0, dayLbl = isT ? "heute" : `am ${fmtD(t)}`;
+  const p = P(), lw = lastW(), tr = trendAt(t), sl = slope(21), e = showNums() ? energy(P(), t) : null, cp = classPath();
   const todayW = S.weights.find((w) => w.date === t);
-  let h = "";
+  let h = weekStrip(t);
   // Essen & Energie – oben, weil Kalorienzählen der Kern ist: Waagen-Skala mit Zielbereich
   const slots = P().ramadan ? ["b", "d", "s"] : ["b", "l", "d", "s"];
   const quick = `<div class="quick ${slots.length === 3 ? "q3" : ""}">${slots.map((s) => `<button type="button" data-act="quickAdd" data-v="${s}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${SLOT_ICO[s]}</svg>${P().ramadan ? slotName(s) : { b: "Frühstück", l: "Mittag", d: "Abend", s: "Snack" }[s]}</button>`).join("")}</div>`;
   if (e) {
-    const k = kcalOf(t), pr = protOf(t), rest = [e.tgt[0] - k, e.tgt[1] - k];
+    const mc = macrosOf(t), k = mc.k, rest = [e.tgt[0] - k, e.tgt[1] - k];
     h += `<section class="hero">${dialSvg(k, e.tgt[0], e.tgt[1])}
-      <div class="dial-read"><div class="big">${n0(k)}</div><div class="sub">kcal heute gegessen</div></div>
+      <div class="dial-read"><div class="big">${n0(k)}</div><div class="sub">kcal ${dayLbl} gegessen</div></div>
       <div class="stats3"><div><b>${n0(e.tgt[0])}–${n0(e.tgt[1])}</b><span>Ziel</span></div>
         <div><b>${rest[1] <= 0 ? "erreicht" : rest[0] <= 0 ? `bis ${n0(rest[1])}` : `${n0(rest[0])}–${n0(rest[1])}`}</b><span>${rest[1] <= 0 ? "Zielspanne" : "noch offen"}</span></div>
-        <div><b>${e.actual ? (e.train ? `+${n0(e.trainLo)}–${n0(e.trainHi)}` : "–") : `+${n0(e.train)}`}</b><span>${e.actual ? "Training heute" : "Training (Schnitt)"}</span></div></div>
-      ${e.prot ? `<div class="row sp small"><span class="sub">Eiweiß</span><span class="mono">${n0(pr)} / ${e.prot[0]}–${e.prot[1]} g</span></div><div class="bar"><i style="width:${Math.min(100, (pr / e.prot[0]) * 100).toFixed(0)}%;background:var(--sea)"></i></div>` : ""}
+        <div><b>${e.actual ? (e.train ? `+${n0(e.trainLo)}–${n0(e.trainHi)}` : "–") : `+${n0(e.train)}`}</b><span>${e.actual ? (isT ? "Training heute" : "Training") : "Training (Schnitt)"}</span></div></div>
+      ${[["Eiweiß", mc.p, e.prot, "var(--sea)"], ["Kohlenhydrate", mc.kh, e.carb, "var(--ice)"], ["Fett", mc.fe, e.fat, "var(--ember)"]].map(([l, v, g, c]) => { if (!g) return ""; const max = g[1] * 1.15; return `<div class="mac"><div class="row sp small"><span class="sub">${l}</span><span class="mono">${n0(v)} / ${n0(g[0])}–${n0(g[1])} g</span></div><div class="mbar"><span class="zone" style="left:${((g[0] / max) * 100).toFixed(1)}%;width:${(((g[1] - g[0]) / max) * 100).toFixed(1)}%"></span><i style="width:${Math.min(100, (v / max) * 100).toFixed(1)}%;background:${c}"></i></div></div>`; }).join("")}
       ${quick}</section>`;
-  } else h += `<section class="hero"><div class="row sp"><h2>Essen heute</h2><button class="btn sm sec" data-tab="food">Tagebuch</button></div><div class="sub">${foodOf(t).length ? `${foodOf(t).length} Einträge heute` : "Noch nichts eingetragen."}</div>${quick}</section>`;
+  } else h += `<section class="hero"><div class="row sp"><h2>Essen ${dayLbl}</h2><button class="btn sm sec" data-tab="food">Tagebuch</button></div><div class="sub">${foodOf(t).length ? `${foodOf(t).length} Einträge` : "Noch nichts eingetragen."}</div>${quick}</section>`;
   // Gewicht
   const tgt = num(p.target);
   let goalBar = "";
@@ -25,9 +27,9 @@ function viewToday() {
     goalBar = `<div class="row sp small sub" style="margin-top:12px"><span>Start ${nf(start)} kg</span><span>Ziel ${nf(tgt)} kg</span></div><div class="bar"><i style="width:${(frac * 100).toFixed(0)}%"></i></div>`;
   }
   const spark = sparkSvg(Array.from({ length: 28 }, (_, i) => { const d = iso(addDays(today(), i - 27)); return S.weights.some((w) => w.date === d) ? trendAt(d) : null; }));
-  h += `<div class="panel"><div class="row sp"><h2 class="h2i">${H2_ICO.scale}Gewicht</h2>${todayW ? '<span class="tag green">Heute gewogen</span>' : ""}</div>
+  h += `<div class="panel"><div class="row sp"><h2 class="h2i">${H2_ICO.scale}Gewicht</h2>${todayW ? `<span class="tag green">${isT ? "Heute gewogen" : `${nf(todayW.kg)} kg gewogen`}</span>` : ""}</div>
     <div class="row sp"><div><div class="big">${tr ? nf(tr) : lw ? nf(lw.kg) : "–"}<span class="unit">kg</span></div><div class="sub small">${tr ? "Schnitt der letzten 7 Tage" : "noch kein Wert"}${sl != null ? `, ${sl <= 0 ? "−" : "+"}${nf(Math.abs(sl), 2)} kg pro Woche` : ""}</div></div>${spark}</div>
-    <div class="row" style="margin-top:12px"><input id="wIn" type="text" inputmode="decimal" placeholder="${todayW ? nf(todayW.kg) : lw ? nf(lw.kg) : "z. B. 72,4"}" aria-label="Gewicht heute in kg"><button type="button" class="btn" data-act="saveW">Eintragen</button></div>
+    <div class="row" style="margin-top:12px"><input id="wIn" type="text" inputmode="decimal" placeholder="${todayW ? nf(todayW.kg) : lw ? nf(lw.kg) : "z. B. 72,4"}" aria-label="Gewicht ${dayLbl} in kg" ${fut ? "disabled" : ""}><button type="button" class="btn" data-act="saveW" ${fut ? "disabled" : ""}>Eintragen</button></div>
     ${goalBar}<div class="note">Am besten morgens nach dem Aufstehen wiegen. Einzelne Tage schwanken um 1–2 kg – zählen tut der Schnitt.</div></div>`;
   if (sl != null && lw && sl < -lw.kg * 0.01 && !under15()) h += `<div class="panel warn"><h3>Du nimmst gerade schnell ab</h3><div class="sub">Über drei Wochen mehr als 1 % deines Gewichts pro Woche. Das kostet auf Dauer Kraft und Erholung. Iss an Trainingstagen eher mehr und sprich mit deinem Trainer${adult() ? " oder deiner Ärztin bzw. deinem Arzt" : " und deinen Eltern"}.</div></div>`;
   // Gewichtsklasse
@@ -42,13 +44,13 @@ function viewToday() {
     <div class="stepper"><button data-act="sleep" data-v="-0.5" aria-label="weniger">−</button><div class="grow" style="text-align:center"><span class="big">${sh != null ? nf(sh, 1) : "–"}</span><span class="unit">h</span></div><button data-act="sleep" data-v="0.5" aria-label="mehr">+</button></div></div>`;
   // Ringzeit
   if (S.rz) {
-    const m = rzMin(t), wk = Array.from({ length: 7 }, (_, i) => rzMin(iso(addDays(monday(today()), i)))).reduce((a, b) => a + b, 0);
-    h += `<div class="panel"><div class="row sp"><h2 class="h2i">${H2_ICO.glove}Training aus Ringzeit</h2><span class="tag">Stand ${fmtD(S.rz.at)}</span></div><div class="kv"><span>Heute</span><span>${m ? m + " Min." : "–"}</span><span>Diese Woche</span><span>${wk} Min.</span></div><div class="note">Neue Einheiten kommen über einen frischen Ringzeit-Export (Profil → Ringzeit).</div></div>`;
+    const m = rzMin(t), wk = Array.from({ length: 7 }, (_, i) => rzMin(iso(addDays(monday(parse(t)), i)))).reduce((a, b) => a + b, 0);
+    h += `<div class="panel"><div class="row sp"><h2 class="h2i">${H2_ICO.glove}Training aus Ringzeit</h2><span class="tag">Stand ${fmtD(S.rz.at)}</span></div><div class="kv"><span>${isT ? "Heute" : fmtD(t)}</span><span>${m ? m + " Min." : "–"}</span><span>Diese Woche</span><span>${wk} Min.</span></div><div class="note">Neue Einheiten kommen über einen frischen Ringzeit-Export (Profil → Ringzeit).</div></div>`;
   }
   // Plan heute
   ensurePlan();
-  const di = daysBetween(parse(S.plan.start), today());
-  if (di >= 0 && di < 7 && S.plan.days[di].some((x) => slotInfo(x))) h += `<div class="panel"><div class="row sp"><h2>Plan für heute</h2><button class="btn sm sec" data-act="toPlan" data-v="${di}">Woche</button></div>${S.plan.days[di].map((x, j) => planMealRow(x, di, j, true)).join("")}</div>`;
+  const di = daysBetween(parse(S.plan.start), parse(t));
+  if (di >= 0 && di < 7 && S.plan.days[di].some((x) => slotInfo(x))) h += `<div class="panel"><div class="row sp"><h2>Plan ${isT ? "für heute" : fmtD(t)}</h2><button class="btn sm sec" data-act="toPlan" data-v="${di}">Woche</button></div>${S.plan.days[di].map((x, j) => planMealRow(x, di, j, true)).join("")}</div>`;
   return h;
 }
 function classCard(cp) {
@@ -63,17 +65,29 @@ function classCard(cp) {
     <div class="sub">${txt}</div><div class="note red">Kein Abkochen, keine Sauna, kein Hungern oder Entwässern vor dem Wiegen – das macht langsamer, schwächer und anfälliger für Treffer.</div></div>`;
 }
 
+/* Wochenleiste: sieben Tage mit Punkt bei Einträgen, Pfeile für die Woche davor/danach, „Heute“ zum Zurückspringen */
+function weekStrip(t) {
+  const m = monday(parse(t)), T0 = iso(today());
+  const days = Array.from({ length: 7 }, (_, i) => iso(addDays(m, i)));
+  return `<div class="week"><button class="wk-arr" data-act="weekNav" data-v="-7" aria-label="Woche davor">‹</button>${days.map((d, i) => `<button class="wk-day ${d === T0 ? "is-today" : ""}" data-act="pickDay" data-v="${d}" aria-pressed="${d === t}"><span>${WD[i]}</span><b>${parse(d).getDate()}</b><i class="${foodOf(d).length || S.weights.some((w) => w.date === d) ? "on" : ""}"></i></button>`).join("")}<button class="wk-arr" data-act="weekNav" data-v="7" aria-label="Woche danach">›</button></div>
+    ${t !== T0 ? `<div class="row sp" style="margin:-4px 2px 12px"><span class="sub small">${fmtDL(t)}</span><button class="btn sm ghost" data-act="pickDay" data-v="${T0}">Zu heute</button></div>` : ""}`;
+}
+const selDay = () => ui.dayT || iso(today());
+const notFuture = () => (selDay() > iso(today()) ? (toast("Dieser Tag liegt in der Zukunft."), false) : true);
+
 /* Aktionen */
-A.saveW = (v, t, a) => {
-  const el = document.getElementById("wIn"); if (el && el.value) saveWeight(el.value);
+A.pickDay = (v) => { ui.dayT = v === iso(today()) ? null : v; ui.day = ui.dayT; render(); };
+A.weekNav = (v) => { A.pickDay(iso(addDays(parse(selDay()), +v))); };
+A.saveW = () => {
+  const el = document.getElementById("wIn"); if (el && el.value && notFuture()) saveWeight(el.value, selDay());
 };
-A.water = (v, t, a) => {
-  S.water[t] = Math.max(0, Math.min(40, (S.water[t] || 0) + +v)); save(); render();
+A.water = (v) => {
+  if (!notFuture()) return; const d = selDay(); S.water[d] = Math.max(0, Math.min(40, (S.water[d] || 0) + +v)); save(); render();
 };
-A.sleep = (v, t, a) => {
-  const cur = S.sleep[t] ?? +P().sleepGoal; S.sleep[t] = Math.max(0, Math.min(14, (S.sleep[t] == null ? cur : cur + +v))); save(); render();
+A.sleep = (v) => {
+  if (!notFuture()) return; const d = selDay(), cur = S.sleep[d] ?? +P().sleepGoal; S.sleep[d] = Math.max(0, Math.min(14, S.sleep[d] == null ? cur : cur + +v)); save(); render();
 };
-A.quickAdd = (v) => { ui.day = null; openPicker({ kind: "food", slot: v }); };
+A.quickAdd = (v) => { if (!notFuture()) return; ui.day = ui.dayT; openPicker({ kind: "food", slot: v }); };
 /* Symbole für Mahlzeiten und Überschriften */
 const SLOT_ICO = {
   b: '<path d="M4 18h16M7 14a5 5 0 0 1 10 0M12 4v3M5.6 7.6l1.6 1.6M18.4 7.6l-1.6 1.6"/>',

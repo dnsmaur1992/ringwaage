@@ -4,18 +4,24 @@
    Gericht: { id, n, items: [Zutat] }  in S.recipes
    Plan-Feld: { s, id } Gericht aus der App · { s, r } eigenes Gericht · { s, empty: true } leer · rest: Reste vom Vortag */
 /* a = Gramm/ml (bzw. Stückzahl bei unit); cnt + pn = wie eingegeben, z. B. 5 „Stück“ (nur für die Anzeige) */
-const itemOf = (f, a, cnt, pn) => ({ n: f.n, k: f.k, p: f.p, unit: !!f.unit, ml: !!f.ml, a, ...(pn ? { cnt, pn } : {}) });
+const itemOf = (f, a, cnt, pn) => ({ n: f.n, k: f.k, p: f.p, kh: f.kh, fe: f.fe, unit: !!f.unit, ml: !!f.ml, a, ...(pn ? { cnt, pn } : {}) });
 const itemMul = (it) => (it.unit ? it.a : it.a / 100);
 const itemK = (it) => it.k * itemMul(it);
 const itemP = (it) => it.p * itemMul(it);
+const itemKH = (it) => (it.kh == null ? null : it.kh * itemMul(it));
+const itemFe = (it) => (it.fe == null ? null : it.fe * itemMul(it));
+/* Nährstoffe einer Zutat bzw. Summe mehrerer Zutaten (null, wenn eine Angabe fehlt) */
+const itemMac = (it) => ({ k: itemK(it), p: itemP(it), kh: itemKH(it), fe: itemFe(it) });
+const sumMac = (list) => list.reduce((a, m) => ({ k: a.k + m.k, p: a.p + m.p, kh: a.kh == null || m.kh == null ? null : a.kh + m.kh, fe: a.fe == null || m.fe == null ? null : a.fe + m.fe }), { k: 0, p: 0, kh: 0, fe: 0 });
 const fmtAmt = (a) => nf(a, a % 1 ? 1 : 0);
 /* „Körniger Frischkäse (200 g)“ bzw. „5 × Maiswaffel“ */
 const itemLabel = (it) => (it.unit ? `${it.a === 1 ? "" : fmtAmt(it.a) + " × "}${it.n}` : it.pn ? `${fmtAmt(it.cnt)} × ${it.n}${/^Stück/.test(it.pn) ? "" : ` (${it.pn})`}` : `${it.n} (${fmtAmt(it.a)} ${it.ml ? "ml" : "g"})`);
 const recipeOf = (id) => (S.recipes || []).find((r) => r.id === id);
 const recipeK = (r) => r.items.reduce((a, it) => a + itemK(it), 0);
 const recipeP = (r) => r.items.reduce((a, it) => a + itemP(it), 0);
+const recipeMac = (r) => sumMac(r.items.map(itemMac));
 /* eigene Gerichte erscheinen in der Suche wie ein Markenartikel: 1 Portion = das ganze Gericht */
-const recipeFoods = () => (S.recipes || []).map((r) => ({ n: r.n, k: Math.round(recipeK(r)), p: Math.round(recipeP(r)), unit: true, por: [["Portion", 1]], c: "Eigenes Gericht", rid: r.id }));
+const recipeFoods = () => (S.recipes || []).map((r) => ({ n: r.n, k: Math.round(recipeK(r)), p: Math.round(recipeP(r)), kh: recipeMac(r).kh, fe: recipeMac(r).fe, unit: true, por: [["Portion", 1]], c: "Eigenes Gericht", rid: r.id }));
 function saveRecipe(name, items) {
   const n = String(name || "").trim().slice(0, 60);
   if (!n || !items.length) return null;
@@ -30,11 +36,12 @@ function slotInfo(x, f = 1) {
   if (x.r) {
     const r = recipeOf(x.r);
     if (!r) return null;
-    return { own: true, n: r.n, k: recipeK(r), p: recipeP(r), z: null, ing: r.items.map((it) => (it.unit || it.pn ? itemLabel(it) : `${fmtAmt(it.a)} ${it.ml ? "ml" : "g"} ${it.n}`)), h: "" };
+    const mc = recipeMac(r);
+    return { own: true, n: r.n, k: mc.k, p: mc.p, kh: mc.kh, fe: mc.fe, z: null, ing: r.items.map((it) => (it.unit || it.pn ? itemLabel(it) : `${fmtAmt(it.a)} ${it.ml ? "ml" : "g"} ${it.n}`)), h: "" };
   }
   if (!x.id) return null;
   const m = mealOf(x.id);
-  return { own: false, n: m.n, k: baseKcal(m) * f, p: baseProt(m) * f, z: m.z, ing: m.i.map(([k, g]) => `${amount(k, g * f)} ${ingName(k)}`), h: m.h || "" };
+  return { own: false, n: m.n, k: baseKcal(m) * f, p: baseProt(m) * f, kh: baseKH(m) * f, fe: baseFe(m) * f, z: m.z, ing: m.i.map(([k, g]) => `${amount(k, g * f)} ${ingName(k)}`), h: m.h || "" };
 }
 /* Wochenvorlagen: S.templates [{ id, n, days }], S.autoTpl = id → jede neue Woche damit starten */
 function saveTemplate(name) {

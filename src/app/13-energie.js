@@ -22,6 +22,14 @@ function energy(p = P(), dateStr = iso(today())) {
     need: [r50(Math.min(need * 0.925, nLo)), r50(Math.max(need * 1.075, nHi))],
     tgt: [r50(lo), r50(hi)], mid: r50((lo + hi) / 2), floored: lo <= bmr + 1 && g === "lose",
     prot: hasH("kidney", p) ? null : [Math.round(kg * 1.6), Math.round(kg * 2.2)],
+    ...macroGoals(lo, hi, kg, hasH("kidney", p)),
   };
+}
+/* Fett 25–35 % der Energie (mind. 0,8 g/kg), Kohlenhydrate = was nach Eiweiß und Fett bleibt (Sporternährung: ausreichend Kohlenhydrate) */
+function macroGoals(lo, hi, kg, noProt) {
+  const pr = noProt ? [kg * 0.8, kg * 1.2] : [kg * 1.6, kg * 2.2];
+  const fat = [Math.max(kg * 0.8, (lo * 0.25) / 9), Math.max(kg * 0.8, (hi * 0.35) / 9)];
+  const carb = [Math.max(0, (lo - pr[1] * 4 - fat[1] * 9) / 4), Math.max(0, (hi - pr[0] * 4 - fat[0] * 9) / 4)];
+  return { fat: fat.map((v) => Math.round(v / 5) * 5), carb: carb.map((v) => Math.round(v / 5) * 5) };
 }
 const waterGoal = (p = P()) => { const v = num(p.waterGoal); if (v >= 1 && v <= 6) return v; const kg = curKg(); return kg ? Math.min(4, Math.max(1.5, Math.round(kg * 0.035 * 4) / 4)) : 2.5; };

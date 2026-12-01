@@ -6,7 +6,7 @@ const root = path.dirname(path.dirname(new URL(import.meta.url).pathname));
 const files = [...fs.readdirSync(root + "/src/data").sort().map((f) => "src/data/" + f), ...fs.readdirSync(root + "/src/app").filter((f) => /^1\d-/.test(f)).sort().map((f) => "src/app/" + f)];
 const code = files.map((f) => fs.readFileSync(root + "/" + f, "utf8")).join("\n");
 const mem = {};
-const X = new Function("localStorage", "document", code + "\nreturn { S: () => S, set: (o) => (S = hydrate(o)), DEFAULT_PROFILE, MEALS, ING, FOODS, DIETS, FAITH, INTOL, allowed, poolFor, energy, foodSearch, makePlan, iso, today, showNums, sessKcal, dayTrain };")(
+const X = new Function("localStorage", "document", code + "\nreturn { S: () => S, set: (o) => (S = hydrate(o)), DEFAULT_PROFILE, MEALS, ING, FOODS, DIETS, FAITH, INTOL, allowed, poolFor, energy, foodSearch, makePlan, iso, today, showNums, sessKcal, dayTrain, itemOf, itemMac };")(
   { getItem: (k) => mem[k] ?? null, setItem: (k, v) => (mem[k] = v), removeItem: (k) => delete mem[k] }, {});
 let fails = 0;
 const ok = (c, msg) => { if (!c) { fails++; console.log("✗ " + msg); } };
@@ -56,5 +56,17 @@ const dt = X.dayTrain(X.iso(X.today())), e2 = X.energy();
 ok(Math.abs(dt.lo - dt.mid * 0.85) < 0.01 && Math.abs(dt.hi - dt.mid * 1.15) < 0.01, "Spanne ±15 %");
 ok(e2.actual && e2.tgt[0] >= e2.bmr && e2.tgt[1] > e2.tgt[0], "Ziel mit Training plausibel");
 const e0 = X.energy(X.S().profile, "2020-01-01"); ok(e0.tgt[1] < e2.tgt[1], "Tag ohne Training hat niedrigeres Ziel");
+// 7. Nährstoffe: jedes Lebensmittel hat Kohlenhydrate und Fett, und 4·E + 4·KH + 9·F passt zu den kcal (Alkohol, Ballaststoffe ausgenommen)
+for (const f of X.FOODS) {
+  ok(Number.isFinite(f.kh) && Number.isFinite(f.fe), "KH/Fett fehlt: " + f.n);
+  const calc = 4 * f.p + 4 * f.kh + 9 * f.fe;
+  if (!/Alkohol/.test(f.c) && f.k > 60) ok(Math.abs(calc - f.k) / f.k < 0.25, `Nährstoffe passen nicht zu kcal: ${f.n} (${f.k} vs ${Math.round(calc)})`);
+}
+for (const k of Object.keys(X.ING)) ok(Number.isFinite(X.ING[k].kh) && Number.isFinite(X.ING[k].fe), "Zutat ohne KH/Fett: " + k);
+const mw = X.itemMac(X.itemOf(X.FOODS.find((f) => f.n === "Maiswaffel"), 37.5, 5, "Stück"));
+ok(Math.round(mw.kh) === 30 && Math.round(mw.k) === 143, "5 Maiswaffeln: " + JSON.stringify(mw));
+// 8. Zielwerte für Kohlenhydrate und Fett vorhanden und plausibel
+X.set({ profile: { ...X.DEFAULT_PROFILE, birth: "1990-01-01", sex: "m", height: "180", done: true }, weights: [{ date: X.iso(X.today()), kg: 80 }] });
+const eg = X.energy(); ok(eg.carb && eg.fat && eg.carb[0] > 100 && eg.fat[0] >= 64, "Makro-Ziele: " + JSON.stringify([eg.carb, eg.fat]));
 console.log(fails ? `${fails} Fehler` : `alles ok (${X.MEALS.length} Gerichte, ${X.FOODS.length} Lebensmittel)`);
 process.exit(fails ? 1 : 0);
