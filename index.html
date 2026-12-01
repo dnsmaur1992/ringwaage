@@ -159,6 +159,7 @@ table.wk th { color: var(--mist); font-weight: 600; font-size: 11px; text-transf
 .shop label { display: flex; gap: 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
 .shop input { width: 20px; height: 20px; accent-color: var(--ice); }
 .shop label.done span { text-decoration: line-through; color: var(--mist); }
+.upd { position: fixed; left: 12px; right: 12px; top: calc(env(safe-area-inset-top) + 10px); z-index: 60; max-width: 536px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 10px; background: var(--panel2); border: 1px solid var(--ice); border-radius: 14px; padding: 10px 12px; font-size: 14px; font-weight: 600; box-shadow: 0 8px 30px rgba(0,0,0,.5); }
 
 </style>
 </head>
@@ -208,6 +209,7 @@ const ING = {
   lamb: { n: "Lammfleisch (mager)", k: 200, p: 20, t: ["meat"] },
   pork: { n: "Schweinefilet", k: 120, p: 22, t: ["pork"] },
   salmon: { n: "Lachsfilet", k: 200, p: 20, t: ["fish"] },
+  smoked: { n: "Räucherlachs", k: 180, p: 22, t: ["fish"] },
   tuna: { n: "Thunfisch (Dose, im eigenen Saft)", k: 110, p: 25, t: ["fish"] },
   shrimp: { n: "Garnelen", k: 70, p: 16, t: ["shellfish"] },
   tomato: { n: "Tomaten", k: 18, p: 1 },
@@ -263,6 +265,11 @@ const MEALS = [
   { id: "d10", s: "d", n: "Fladenbrot mit Hähnchen und Joghurt-Dip", i: [["pita", 100], ["chicken", 130], ["yogurt", 80], ["cucumber", 80], ["tomato", 80]] },
   { id: "d11", s: "d", n: "Kichererbsen-Salat mit Feta und Brot", i: [["chickpeas", 200], ["cucumber", 100], ["tomato", 120], ["feta", 40], ["bread", 50], ["oil", 8]] },
   { id: "d12", s: "d", n: "Putenhack-Pfanne mit Reis", i: [["turkey", 150], ["rice", 70], ["zucchini", 150], ["tomsauce", 100]] },
+  { id: "n1", s: "l", n: "Hummus-Wrap mit Kichererbsen und Gemüse", i: [["wrap", 120], ["hummus", 60], ["chickpeas", 120], ["cucumber", 80], ["tomato", 80], ["salad", 30]], h: "Ohne Kochen – gut zum Mitnehmen." },
+  { id: "n2", s: "l", n: "Bohnen-Kichererbsen-Salat mit Brot", i: [["kidney", 150], ["chickpeas", 100], ["pepper", 100], ["onion", 30], ["oil", 10], ["bread", 80]], h: "Ohne Kochen, hält im Kühlschrank zwei Tage." },
+  { id: "n3", s: "d", n: "Thunfisch-Bohnen-Salat mit Brot", i: [["tuna", 120], ["kidney", 150], ["tomato", 120], ["onion", 30], ["oil", 8], ["bread", 60]] },
+  { id: "n4", s: "d", n: "Brotzeit mit Hüttenkäse, Putenbrust und Gemüse", i: [["bread", 120], ["cottage", 150], ["turkey", 60], ["cucumber", 100], ["tomato", 100]], h: "Putenbrust als fertigen Aufschnitt kaufen." },
+  { id: "n5", s: "l", n: "Skyr-Wrap mit Lachs und Gurke", i: [["wrap", 120], ["skyr", 100], ["smoked", 80], ["cucumber", 100], ["salad", 30]] },
   { id: "s1", s: "s", n: "Skyr mit Banane", i: [["skyr", 200], ["banana", 100]] },
   { id: "s2", s: "s", n: "Apfel und Mandeln", i: [["apple", 150], ["almonds", 25]] },
   { id: "s3", s: "s", n: "Brot mit Erdnussmus und Banane", i: [["bread", 50], ["pb", 15], ["banana", 80]] },
@@ -275,7 +282,12 @@ const MEALS = [
   { id: "s10", s: "s", n: "Obstsalat mit Haferflocken", i: [["apple", 120], ["banana", 100], ["berries", 80], ["oats", 20]] },
   { id: "s11", s: "s", n: "Geröstete Kichererbsen", i: [["chickpeas", 150], ["oil", 5]], h: "Mit Paprikapulver 20 Min. bei 200 °C rösten." },
 ];
-
+/* Zubereitungszeit in Minuten (0 = ohne Kochen). Steuert den Plan an Tagen mit „wenig Zeit“ oder „kein Kochen“. */
+const PREP_MIN = { b1: 0, b2: 0, b3: 10, b4: 0, b5: 0, b6: 10, b7: 0, b8: 0, b9: 10, b10: 0, b11: 10, b12: 0,
+  l1: 25, l2: 30, l3: 20, l4: 20, l5: 15, l6: 25, l7: 35, l8: 30, l9: 20, l10: 30, l11: 20, l12: 45,
+  d1: 15, d2: 30, d3: 30, d4: 30, d5: 35, d6: 20, d7: 30, d8: 25, d9: 25, d10: 20, d11: 0, d12: 20,
+  n1: 0, n2: 0, n3: 0, n4: 0, n5: 0, s9: 10, s11: 25 };
+for (const m of MEALS) m.z = PREP_MIN[m.id] ?? 0;
 
 /* Ernährungsformen, Glaubensregeln und Unverträglichkeiten */
 const DIETS = {
@@ -331,6 +343,7 @@ Fladenbrot|260|9|Viertel:100|pide
 Vollkorn-Wrap|300|9|Stück:60|tortilla
 Weizen-Tortilla|310|8|Stück:60|wrap
 Reiswaffel|385|8|Stück:8|
+Maiswaffel|380|8|Stück:7.5|maiswaffeln,corn cakes
 Zwieback|400|10|Scheibe:10|
 Bagel|265|10|Stück:90|
 Burger-Brötchen|280|9|Stück:60|bun
@@ -387,7 +400,7 @@ Skyr|63|11|Becher:150,Portion:250|
 Magerquark|67|12|EL:20,Portion:250|quark
 Speisequark 20 %|110|12|Portion:150|quark
 Speisequark 40 %|160|11|Portion:150|quark
-Hüttenkäse|90|12|Becher:200|cottage
+Körniger Frischkäse (Hüttenkäse)|90|12|Becher:200,EL:30|cottage,huttenkase,körniger
 Proteinpudding|75|10|Becher:200|
 Pudding (Fertig)|105|3|Becher:125|
 Milchreis (fertig)|110|3.5|Becher:200|
@@ -852,7 +865,7 @@ function foodSearch(q, own = []) {
    unter 15 keine Gewichtsklassen-Karte, keine Tipps zum Abkochen, Entwässern oder Hungern vor dem Wiegen. */
 const APP_ID = "ringwaage";
 const APP_NAME = "Ringwaage";
-const APP_VER = "01.12.2026 06:29";
+const APP_VER = "01.12.2026 07:42";
 const LS = APP_ID + ".v1";
 
 /* Aktionen: jede Datei hängt ihre Knöpfe hier an – data-act="name" ruft A.name(v, heuteISO, name) */
@@ -909,7 +922,7 @@ async function offerFile(filename, data) {
 }
 function ringSvg(frac, color = "var(--ice)", over = false) {
   const r = 46, c = 2 * Math.PI * r, f = Math.max(0, Math.min(1, frac || 0));
-  return `<svg viewBox="0 0 112 112"><circle cx="56" cy="56" r="${r}" fill="none" stroke="var(--panel2)" stroke-width="10"/><circle cx="56" cy="56" r="${r}" fill="none" stroke="${over ? "var(--ember)" : color}" stroke-width="10" stroke-linecap="round" stroke-dasharray="${(c * f).toFixed(1)} ${c.toFixed(1)}"/></svg>`;
+  return `<svg viewBox="0 0 112 112"><circle cx="56" cy="56" r="${r}" fill="none" stroke="var(--panel2)" stroke-width="10"/>${f > 0 ? `<circle cx="56" cy="56" r="${r}" fill="none" stroke="${over ? "var(--ember)" : color}" stroke-width="10" stroke-linecap="round" stroke-dasharray="${(c * f).toFixed(1)} ${c.toFixed(1)}"/>` : ""}</svg>`;
 }
 
 /* ---------- Zustand ---------- */
@@ -917,7 +930,7 @@ const DEFAULT_PROFILE = {
   name: "", birth: "", sex: "", height: "", goal: "keep", target: "", pace: "slow",
   sport: "kickboxing", days: 3, minutes: 75, club: 2, clubMin: 90, comp: null,
   work: "sit", sleepGoal: 8, waterGoal: "", diet: "omni", faith: "none", ramadan: false,
-  intol: [], dislike: [], meals: 4, nums: true, health: [], done: false,
+  intol: [], dislike: [], meals: 4, autoPlan: false, cook: [2, 2, 2, 2, 2, 2, 2], leftover: true, nums: true, health: [], done: false,
 };
 let S = { v: 1, profile: { ...DEFAULT_PROFILE }, weights: [], food: {}, water: {}, sleep: {}, body: [], plan: null, shop: {}, rz: null };
 let ui = { tab: "today", day: null, planDay: 0, range: 30, onb: null, sheet: null };
@@ -929,12 +942,14 @@ function load() {
   } catch (e) { /* leer starten */ }
 }
 function hydrate(o) {
-  const s = { v: 1, weights: [], food: {}, water: {}, sleep: {}, body: [], plan: null, shop: {}, rz: null, myfoods: [], ...o };
+  const s = { v: 1, weights: [], food: {}, water: {}, sleep: {}, body: [], plan: null, shop: {}, rz: null, myfoods: [], recipes: [], templates: [], autoTpl: null, ...o };
+  for (const k of ["recipes", "templates"]) if (!Array.isArray(s[k])) s[k] = [];
   if (!Array.isArray(s.myfoods)) s.myfoods = [];
   s.profile = { ...DEFAULT_PROFILE, ...(o.profile || {}) };
   s.weights = (Array.isArray(s.weights) ? s.weights : []).filter((w) => w && /^\d{4}-\d\d-\d\d$/.test(w.date) && w.kg >= 25 && w.kg <= 250).sort((a, b) => a.date.localeCompare(b.date));
   for (const k of ["food", "water", "sleep", "shop"]) if (!s[k] || typeof s[k] !== "object" || Array.isArray(s[k])) s[k] = {};
   if (!Array.isArray(s.body)) s.body = [];
+  if (!Array.isArray(s.profile.cook) || s.profile.cook.length !== 7) s.profile.cook = [2, 2, 2, 2, 2, 2, 2];
   ["intol", "dislike", "health"].forEach((k) => { if (!Array.isArray(s.profile[k])) s.profile[k] = []; });
   return s;
 }
@@ -1145,8 +1160,13 @@ function slotsFor(p = P()) {
 }
 /* Mittag und Abend teilen sich die Hauptgerichte, damit es genug Auswahl gibt */
 const poolFor = (slot) => MEALS.filter((m) => (slot === "l" || slot === "d" ? m.s === "l" || m.s === "d" : m.s === slot));
+/* Kochen pro Wochentag (Profil cook[0..6]): 2 = kochen, 1 = wenig Zeit (bis 15 Min.), 0 = kein Kochen */
+const COOK = { 2: "Kochen", 1: "Wenig Zeit", 0: "Kein Kochen" };
+const cookOf = (d, p = P()) => (Array.isArray(p.cook) ? p.cook[d] ?? 2 : 2);
+const fitsCook = (m, mode) => (mode >= 2 ? true : mode === 1 ? m.z <= 15 : m.z === 0);
 function pickMeal(slot, p, dayIdx, used, rnd, meatCount) {
-  let pool = poolFor(slot).filter((m) => allowed(m, p, dayIdx));
+  const mode = cookOf(dayIdx, p);
+  let pool = poolFor(slot).filter((m) => allowed(m, p, dayIdx) && fitsCook(m, mode));
   if ((DIETS[p.diet] || {}).flexi && meatCount.n >= 2) pool = pool.filter((m) => !isMeat(m));
   if (!pool.length) return null;
   const fresh = pool.filter((m) => !used.has(m.id));
@@ -1155,21 +1175,50 @@ function pickMeal(slot, p, dayIdx, used, rnd, meatCount) {
   used.add(m.id); if (isMeat(m)) meatCount.n++;
   return m.id;
 }
+/* Ein Tag: an Tagen ohne (viel) Kochen gibt es – wenn gewünscht – das Abendessen vom Kochtag davor als Reste */
+function makeDay(d, days, p, used, rnd, meatCount) {
+  const slots = slotsFor(p), mode = cookOf(d, p), prev = d > 0 ? days[d - 1] : null;
+  let restUsed = false;
+  return slots.map((s) => {
+    if ((s === "l" || (s === "d" && p.ramadan)) && mode < 2 && p.leftover !== false && !restUsed && prev && cookOf(d - 1, p) === 2) {
+      const main = prev.filter((x) => x.id && (x.s === "d" || x.s === "l") && !x.rest).pop();
+      if (main && allowed(mealOf(main.id), p, d)) { restUsed = true; return { s, id: main.id, rest: true }; }
+    }
+    return { s, id: pickMeal(s, p, d, used, rnd, meatCount) };
+  });
+}
 function makePlan(startStr = iso(monday(today())), salt = "") {
   const p = P(), rnd = seeded(startStr + salt + p.diet + p.faith + (p.intol || []).join() + (p.dislike || []).join()), used = new Set(), meatCount = { n: 0 };
-  const slots = slotsFor(p);
   const days = [];
   for (let d = 0; d < 7; d++) {
     if (d % 3 === 0) used.clear(); // Wiederholungen frühestens nach drei Tagen
-    days.push(slots.map((s) => ({ s, id: pickMeal(s, p, d, used, rnd, meatCount) })));
+    days.push(makeDay(d, days, p, used, rnd, meatCount));
   }
   S.plan = { start: startStr, days, made: iso(today()), sig: planSig() };
   save();
 }
-const planSig = (p = P()) => [p.diet, p.faith, p.ramadan, p.meals, (p.intol || []).join(), (p.dislike || []).join()].join("|");
+/* nach Änderung der Kochzeit eines Tages: nur diesen Tag und den Folgetag (wegen Resten) neu planen */
+function remakeDays(d) {
+  const p = P(), rnd = seeded(uid());
+  for (const k of [d, d + 1]) {
+    if (k > 6) continue;
+    const used = new Set([...(S.plan.days[k - 1] || []), ...(S.plan.days[k + 1] || [])].map((x) => x.id));
+    const meatCount = { n: S.plan.days.filter((_, i) => i !== k).flat().filter((x) => x.id && !x.rest && isMeat(mealOf(x.id))).length };
+    S.plan.days[k] = makeDay(k, S.plan.days, p, used, rnd, meatCount);
+  }
+  save();
+}
+const planSig = (p = P()) => [p.diet, p.faith, p.ramadan, p.meals, (p.intol || []).join(), (p.dislike || []).join(), (p.cook || []).join(""), p.leftover].join("|");
+/* Plan der Woche sicherstellen. Neue Woche: Vorlage („jede Woche“) → sonst Vorschlag (nur mit autoPlan) → sonst leere Woche.
+   Selbst geplante Wochen (custom) werden nie überschrieben. */
 function ensurePlan() {
   const m = iso(monday(today()));
-  if (!S.plan || S.plan.start !== m || S.plan.sig !== planSig()) makePlan(m);
+  if (S.plan && S.plan.start === m) {
+    if (!P().autoPlan || S.plan.custom || S.plan.sig === planSig()) return;
+    return makePlan(m);
+  }
+  if (S.autoTpl && loadTemplate(S.autoTpl, m)) return;
+  if (P().autoPlan) makePlan(m); else emptyWeek(m);
 }
 const ingName = (k, p = P()) => { const g = ING[k]; for (const x of p.intol || []) if (g.sub && g.sub[x]) return g.sub[x]; return g.n; };
 const baseKcal = (m) => m.i.reduce((a, [k, g]) => a + (ING[k].k * g) / 100, 0);
@@ -1178,8 +1227,10 @@ const baseProt = (m) => m.i.reduce((a, [k, g]) => a + (ING[k].p * g) / 100, 0);
 function dayFactor(day) {
   const e = showNums() ? energy() : null;
   if (!e) return 1;
-  const base = day.reduce((a, x) => a + (x.id ? baseKcal(mealOf(x.id)) : 0), 0);
-  return base ? Math.min(1.35, Math.max(0.75, e.mid / base)) : 1;
+  // eigene Gerichte haben feste Mengen; App-Gerichte füllen den Rest der Zielspanne auf
+  const base = day.reduce((a, x) => a + (x.id && !x.r ? baseKcal(mealOf(x.id)) : 0), 0);
+  const own = day.reduce((a, x) => a + (x.r && recipeOf(x.r) ? recipeK(recipeOf(x.r)) : 0), 0);
+  return base ? Math.min(1.35, Math.max(0.75, (e.mid - own) / base)) : 1;
 }
 function amount(k, g) {
   const it = ING[k];
@@ -1220,6 +1271,64 @@ function barChart({ vals, w = 340, h = 150, color = "var(--ice)", band, line, la
   if (line) o += `<line x1="${L}" x2="${w - R}" y1="${Y(line)}" y2="${Y(line)}" stroke="var(--frost)" stroke-dasharray="4 4" opacity=".5"/>`;
   for (const [i, t] of labels) o += `<text x="${L + i * bw + bw / 2}" y="${h - 6}" text-anchor="middle">${t}</text>`;
   return o + `</svg>`;
+}
+
+/* ---------- Eigene Gerichte, Zutaten-Korb, Plan-Felder, Wochenvorlagen ---------- */
+/* Zutat (Schnappschuss aus der Lebensmittel-Liste, damit spätere Listen-Änderungen alte Gerichte nicht verändern):
+   { n, k, p, unit, ml, a }  – k/p je 100 g bzw. 100 ml, bei unit je Stück; a = Menge (g/ml oder Stückzahl)
+   Gericht: { id, n, items: [Zutat] }  in S.recipes
+   Plan-Feld: { s, id } Gericht aus der App · { s, r } eigenes Gericht · { s, empty: true } leer · rest: Reste vom Vortag */
+/* a = Gramm/ml (bzw. Stückzahl bei unit); cnt + pn = wie eingegeben, z. B. 5 „Stück“ (nur für die Anzeige) */
+const itemOf = (f, a, cnt, pn) => ({ n: f.n, k: f.k, p: f.p, unit: !!f.unit, ml: !!f.ml, a, ...(pn ? { cnt, pn } : {}) });
+const itemMul = (it) => (it.unit ? it.a : it.a / 100);
+const itemK = (it) => it.k * itemMul(it);
+const itemP = (it) => it.p * itemMul(it);
+const fmtAmt = (a) => nf(a, a % 1 ? 1 : 0);
+/* „Körniger Frischkäse (200 g)“ bzw. „5 × Maiswaffel“ */
+const itemLabel = (it) => (it.unit ? `${it.a === 1 ? "" : fmtAmt(it.a) + " × "}${it.n}` : it.pn ? `${fmtAmt(it.cnt)} × ${it.n}${/^Stück/.test(it.pn) ? "" : ` (${it.pn})`}` : `${it.n} (${fmtAmt(it.a)} ${it.ml ? "ml" : "g"})`);
+const recipeOf = (id) => (S.recipes || []).find((r) => r.id === id);
+const recipeK = (r) => r.items.reduce((a, it) => a + itemK(it), 0);
+const recipeP = (r) => r.items.reduce((a, it) => a + itemP(it), 0);
+/* eigene Gerichte erscheinen in der Suche wie ein Markenartikel: 1 Portion = das ganze Gericht */
+const recipeFoods = () => (S.recipes || []).map((r) => ({ n: r.n, k: Math.round(recipeK(r)), p: Math.round(recipeP(r)), unit: true, por: [["Portion", 1]], c: "Eigenes Gericht", rid: r.id }));
+function saveRecipe(name, items) {
+  const n = String(name || "").trim().slice(0, 60);
+  if (!n || !items.length) return null;
+  S.recipes = (S.recipes || []).filter((r) => r.n !== n);
+  const r = { id: "r" + uid(), n, items: items.map((it) => ({ ...it })) };
+  S.recipes.push(r); save();
+  return r;
+}
+
+/* Ein Plan-Feld lesbar machen: Name, kcal, Eiweiß, Zubereitung, Zutatenliste (f = Portionsfaktor für App-Gerichte) */
+function slotInfo(x, f = 1) {
+  if (x.r) {
+    const r = recipeOf(x.r);
+    if (!r) return null;
+    return { own: true, n: r.n, k: recipeK(r), p: recipeP(r), z: null, ing: r.items.map((it) => (it.unit || it.pn ? itemLabel(it) : `${fmtAmt(it.a)} ${it.ml ? "ml" : "g"} ${it.n}`)), h: "" };
+  }
+  if (!x.id) return null;
+  const m = mealOf(x.id);
+  return { own: false, n: m.n, k: baseKcal(m) * f, p: baseProt(m) * f, z: m.z, ing: m.i.map(([k, g]) => `${amount(k, g * f)} ${ingName(k)}`), h: m.h || "" };
+}
+/* Wochenvorlagen: S.templates [{ id, n, days }], S.autoTpl = id → jede neue Woche damit starten */
+function saveTemplate(name) {
+  const n = String(name || "").trim().slice(0, 40);
+  if (!n) return false;
+  S.templates = (S.templates || []).filter((t) => t.n !== n);
+  S.templates.push({ id: "t" + uid(), n, days: JSON.parse(JSON.stringify(S.plan.days)) });
+  save(); return true;
+}
+function loadTemplate(id, start = S.plan.start) {
+  const t = (S.templates || []).find((x) => x.id === id);
+  if (!t) return false;
+  S.plan = { start, days: JSON.parse(JSON.stringify(t.days)), made: iso(today()), sig: planSig(), custom: true, tpl: t.id };
+  save(); return true;
+}
+function emptyWeek(start = S.plan.start) {
+  const slots = slotsFor();
+  S.plan = { start, days: Array.from({ length: 7 }, () => slots.map((s) => ({ s, empty: true }))), made: iso(today()), sig: planSig(), custom: true };
+  save();
 }
 
 /* ---------- Ansichten ---------- */
@@ -1269,6 +1378,15 @@ function viewToday() {
   const p = P(), t = iso(today()), lw = lastW(), tr = trendAt(t), sl = slope(21), e = showNums() ? energy() : null, cp = classPath();
   const todayW = S.weights.find((w) => w.date === t);
   let h = "";
+  // Essen & Energie – steht oben, weil Kalorienzählen der Kern ist
+  const slots = P().ramadan ? ["b", "d", "s"] : ["b", "l", "d", "s"], quick = `<div class="chips" style="margin-top:12px">${slots.map((s) => `<button class="chip" data-act="quickAdd" data-v="${s}">+ ${slotName(s)}</button>`).join("")}</div>`;
+  if (e) {
+    const k = kcalOf(t), pr = protOf(t), frac = k / e.tgt[1], rest = e.tgt[1] - k;
+    h += `<div class="panel"><div class="row sp"><h2>Essen heute</h2><button class="btn sm sec" data-tab="food">Tagebuch</button></div>
+      <div class="row" style="gap:16px"><div class="ring">${ringSvg(frac, "var(--ice)", k > e.tgt[1] * 1.15)}<div class="c"><div class="mid">${n0(k)}</div><div class="sub small">kcal</div></div></div>
+      <div class="grow"><div class="sub small">Ziel</div><div class="mid">${n0(e.tgt[0])}–${n0(e.tgt[1])}<span class="unit">kcal</span></div><div class="sub small">${rest > 0 ? `noch bis zu ${n0(rest)} kcal` : "Zielspanne erreicht"}</div>
+      ${e.prot ? `<div class="sub small" style="margin-top:8px">Eiweiß ${n0(pr)} / ${e.prot[0]}–${e.prot[1]} g</div><div class="bar"><i style="width:${Math.min(100, (pr / e.prot[0]) * 100).toFixed(0)}%;background:var(--sea)"></i></div>` : ""}</div></div>${quick}</div>`;
+  } else h += `<div class="panel"><div class="row sp"><h2>Essen heute</h2><button class="btn sm sec" data-tab="food">Tagebuch</button></div><div class="sub">${foodOf(t).length} Einträge</div>${quick}</div>`;
   // Gewicht
   const tgt = num(p.target);
   let goalBar = "";
@@ -1284,14 +1402,6 @@ function viewToday() {
   if (sl != null && lw && sl < -lw.kg * 0.01 && !under15()) h += `<div class="panel warn"><h3>Du nimmst gerade schnell ab</h3><div class="sub">Über drei Wochen mehr als 1 % deines Gewichts pro Woche. Das kostet auf Dauer Kraft und Erholung. Iss an Trainingstagen eher mehr und sprich mit deinem Trainer${adult() ? " oder deiner Ärztin bzw. deinem Arzt" : " und deinen Eltern"}.</div></div>`;
   // Gewichtsklasse
   if (cp) h += classCard(cp);
-  // Energie
-  if (e) {
-    const k = kcalOf(t), pr = protOf(t), frac = k / e.tgt[1];
-    h += `<div class="panel"><div class="row sp"><h2>Energie heute</h2><button class="btn sm sec" data-tab="food">Essen eintragen</button></div>
-      <div class="row" style="gap:16px"><div class="ring">${ringSvg(frac, "var(--ice)", k > e.tgt[1] * 1.15)}<div class="c"><div class="mid">${n0(k)}</div><div class="sub small">kcal</div></div></div>
-      <div class="grow"><div class="sub small">Ziel</div><div class="mid">${n0(e.tgt[0])}–${n0(e.tgt[1])}<span class="unit">kcal</span></div>
-      ${e.prot ? `<div class="sub small" style="margin-top:8px">Eiweiß ${n0(pr)} / ${e.prot[0]}–${e.prot[1]} g</div><div class="bar"><i style="width:${Math.min(100, (pr / e.prot[0]) * 100).toFixed(0)}%;background:var(--sea)"></i></div>` : ""}</div></div></div>`;
-  }
   // Wasser & Schlaf
   const wg = waterGoal(), gl = Math.round(wg / 0.25), wn = S.water[t] || 0;
   h += `<div class="panel"><div class="row sp"><h2>Trinken</h2><span class="mono sub">${nf(wn * 0.25, 2)} / ${nf(wg, 2)} l</span></div>
@@ -1308,7 +1418,7 @@ function viewToday() {
   // Plan heute
   ensurePlan();
   const di = daysBetween(parse(S.plan.start), today());
-  if (di >= 0 && di < 7) h += `<div class="panel"><div class="row sp"><h2>Plan für heute</h2><button class="btn sm sec" data-act="toPlan" data-v="${di}">Woche</button></div>${S.plan.days[di].map((x, j) => planMealRow(x, di, j, true)).join("")}</div>`;
+  if (di >= 0 && di < 7 && S.plan.days[di].some((x) => slotInfo(x))) h += `<div class="panel"><div class="row sp"><h2>Plan für heute</h2><button class="btn sm sec" data-act="toPlan" data-v="${di}">Woche</button></div>${S.plan.days[di].map((x, j) => planMealRow(x, di, j, true)).join("")}</div>`;
   return h;
 }
 function classCard(cp) {
@@ -1333,6 +1443,7 @@ A.water = (v, t, a) => {
 A.sleep = (v, t, a) => {
   const cur = S.sleep[t] ?? +P().sleepGoal; S.sleep[t] = Math.max(0, Math.min(14, (S.sleep[t] == null ? cur : cur + +v))); save(); render();
 };
+A.quickAdd = (v) => { ui.day = null; openPicker({ kind: "food", slot: v }); };
 
 /* ----- Essen ----- */
 function viewFood() {
@@ -1348,166 +1459,256 @@ function viewFood() {
   if (!nums) h += `<div class="note">${adult() ? "Du hast „ohne Zahlen“ gewählt" : "Bis 18 zählt Ringwaage keine Kalorien"}: Hier hältst du nur fest, was und wann du isst. Regelmäßig und genug essen ist das Ziel.</div>`;
   return h;
 }
-function addFoodSheet(slot) {
-  const nums = showNums(), d = ui.day || iso(today());
-  const recent = [], seen = new Set();
-  Object.keys(S.food).sort().reverse().forEach((k) => S.food[k].forEach((f) => { if (!seen.has(f.n) && recent.length < 10) { seen.add(f.n); recent.push(f); } }));
-  ensurePlan();
-  const di = daysBetween(parse(S.plan.start), parse(d));
-  const planned = di >= 0 && di < 7 ? S.plan.days[di].filter((x) => x.id) : [];
-  ui.pick = null;
+/* Auswahl-Dialog für Essen – zwei Einsätze:
+   ctx.kind "food": Mahlzeit eintragen (ctx.slot) · ctx.kind "plan": Feld im Wochenplan selbst belegen (ctx.di, ctx.j)
+   Zutaten lassen sich mit Menge in einem Korb sammeln (ui.basket) und als eigenes Gericht speichern. */
+function addFoodSheet(slot) { openPicker({ kind: "food", slot }); }
+function openPicker(ctx) {
+  const nums = showNums(), d = ui.day || iso(today()), food = ctx.kind === "food";
+  ui.pick = null; ui.basket = [];
+  let extra = "";
+  if (food) {
+    const recent = [], seen = new Set();
+    Object.keys(S.food).sort().reverse().forEach((k) => S.food[k].forEach((f) => { if (!seen.has(f.n) && recent.length < 10) { seen.add(f.n); recent.push(f); } }));
+    ensurePlan();
+    const di = daysBetween(parse(S.plan.start), parse(d));
+    const planned = di >= 0 && di < 7 ? S.plan.days[di].map((x, j) => [x, j]).filter(([x]) => slotInfo(x)) : [];
+    ctx.recent = recent;
+    extra = `${planned.length ? `<span class="lab">Aus deinem Plan</span><div class="chips">${planned.map(([x, j]) => `<button class="chip" data-act="quickPlan" data-v="${di}|${j}">${esc(slotInfo(x).n)}</button>`).join("")}</div>` : ""}
+    ${recent.length ? `<span class="lab">Zuletzt gegessen</span><div class="chips">${recent.map((f, i) => `<button class="chip" data-act="quickRecent" data-v="${i}">${esc(f.n)}</button>`).join("")}</div>` : ""}`;
+  }
+  const recs = S.recipes || [];
+  const recChips = recs.length ? `<span class="lab">Deine Gerichte</span><div class="chips">${recs.map((r) => `<button class="chip" data-act="${food ? "logRecipe" : "setOwn"}" data-v="${r.id}">${esc(r.n)}${nums ? ` · ${n0(recipeK(r))} kcal` : ""}</button>`).join("")}</div>` : "";
   ui.sheet = {
-    kind: "html", title: `${slotName(slot)} hinzufügen`, slot, recent,
-    html: `<input id="fS" type="search" placeholder="Suchen: z. B. Banane, Döner, Big Mac, Pils" autocomplete="off" aria-label="Lebensmittel suchen">
-    <div id="fPick"></div><div id="fRes" style="margin-top:6px"></div>
-    ${planned.length ? `<span class="lab">Aus deinem Plan</span><div class="chips">${planned.map((x) => `<button class="chip" data-act="quickPlan" data-v="${slot}|${x.id}|${di}">${esc(mealOf(x.id).n)}</button>`).join("")}</div>` : ""}
-    ${recent.length ? `<span class="lab">Zuletzt gegessen</span><div class="chips">${recent.map((f, i) => `<button class="chip" data-act="quickRecent" data-v="${slot}|${i}">${esc(f.n)}</button>`).join("")}</div>` : ""}
-    ${(S.myfoods || []).length ? `<span class="lab">Deine Lebensmittel</span><div class="chips">${S.myfoods.map((f, i) => `<button class="chip" data-act="pickOwn" data-v="${i}">${esc(f.n)}</button>`).join("")}</div>` : ""}
+    kind: "html", ctx, slot: ctx.slot,
+    title: food ? `${slotName(ctx.slot)} hinzufügen` : `${slotName(S.plan.days[ctx.di][ctx.j].s)} am ${WDL[ctx.di]}`,
+    html: `${food ? "" : recChips + `<span class="lab">${recs.length ? "Oder neues Gericht zusammenstellen" : "Gericht aus Zutaten zusammenstellen"}</span>`}
+    <input id="fS" type="search" placeholder="Zutat suchen: z. B. Frischkäse, Maiswaffel" autocomplete="off" aria-label="Lebensmittel suchen">
+    <div id="fPick"></div><div id="fRes" style="margin-top:6px"></div><div id="fBasket"></div>
+    ${food ? recChips + extra + `
     <details style="margin-top:14px"><summary>Nicht gefunden? Selbst eintragen ▾</summary>
     <label class="lab" for="fN">Was?</label><input id="fN" type="text" placeholder="z. B. Mamas Linsensuppe" maxlength="80">
     ${nums ? `<div class="two"><div><label class="lab" for="fK">kcal (ca.)</label><input id="fK" type="text" inputmode="numeric" placeholder="450"></div><div><label class="lab" for="fP">Eiweiß g</label><input id="fP" type="text" inputmode="numeric" placeholder="25"></div></div>` : ""}
     <label class="row small sub" style="margin-top:10px"><input id="fSave" type="checkbox" style="width:20px;height:20px;accent-color:var(--ice)"> Als eigenes Lebensmittel merken (pro Portion)</label>
-    <button class="btn full" style="margin-top:12px" data-act="saveFood" data-v="${slot}">Speichern</button></details>`,
+    <button class="btn full" style="margin-top:12px" data-act="saveFood" data-v="${ctx.slot}">Speichern</button></details>` : ""}`,
   };
-  render();
-  setTimeout(() => { const el = document.getElementById("fS"); if (el) el.focus(); }, 50);
+  render(); renderBasket();
 }
 let lastHits = [];
 function foodResults() {
   const el = document.getElementById("fRes"), q = (document.getElementById("fS") || {}).value || "";
   if (!el) return;
-  lastHits = foodSearch(q, S.myfoods || []);
+  lastHits = foodSearch(q, [...recipeFoods(), ...(S.myfoods || [])]);
   const nums = showNums();
-  el.innerHTML = !q.trim() ? "" : lastHits.length ? `<ul class="list">${lastHits.map((f, i) => `<li data-act="pickFood" data-v="${i}" style="cursor:pointer"><div class="grow"><div>${esc(f.n)}</div><div class="sub small">${f.own != null ? "Eigenes" : esc(f.c)}${nums ? ` · ${f.unit ? `${n0(f.k)} kcal pro Stück` : `${n0(f.k)} kcal / 100 ${f.ml ? "ml" : "g"}`}` : ""}</div></div><span class="sub">›</span></li>`).join("")}</ul>` : `<div class="sub small">Nichts gefunden – unten „Selbst eintragen“.</div>`;
+  el.innerHTML = !q.trim() ? "" : lastHits.length ? `<ul class="list">${lastHits.map((f, i) => `<li data-act="pickFood" data-v="${i}" style="cursor:pointer"><div class="grow"><div>${esc(f.n)}</div><div class="sub small">${f.own != null ? esc(f.c || "Eigenes") : esc(f.c)}${nums ? ` · ${f.unit ? `${n0(f.k)} kcal pro ${f.rid ? "Gericht" : "Stück"}` : `${n0(f.k)} kcal / 100 ${f.ml ? "ml" : "g"}`}` : ""}</div></div><span class="sub">›</span></li>`).join("")}</ul>` : `<div class="sub small">Nichts gefunden${ui.sheet.ctx.kind === "food" ? " – unten „Selbst eintragen“" : ""}.</div>`;
 }
 /* gewählte Zutat: Menge (g/ml oder Stück) mit Portions-Knöpfen und Live-Vorschau */
 function showPick(f) {
   ui.pick = f;
-  const el = document.getElementById("fPick"), nums = showNums();
-  const unit = f.unit ? "Stück" : f.ml ? "ml" : "g", start = f.unit ? 1 : f.por.length ? f.por[0][1] : 100;
+  const el = document.getElementById("fPick"), food = ui.sheet.ctx.kind === "food", g = f.ml ? "ml" : "g";
+  // Einheit: Stück-Artikel zählen; sonst Gramm/ml oder eine Portion der Liste („Stück“, „Scheibe“ …) mit Anzahl
+  const unitSel = f.unit ? `<span class="sub">${f.rid ? "Portion" : "Stück"}</span>`
+    : `<select id="fUnit" style="max-width:190px" aria-label="Einheit"><option value="g">${g}</option>${f.por.map(([n, w], i) => `<option value="${i}" ${i === 0 ? "selected" : ""}>${esc(n)}${/\(/.test(n) ? "" : ` (${fmtAmt(w)} ${g})`}</option>`).join("")}</select>`;
+  const start = f.unit || f.por.length ? 1 : 100;
+  const chips = f.unit ? [0.5, 1, 2, 3, 5].map((n) => `<button class="chip" data-act="por" data-v="u|${n}">${fmtAmt(n)} ×</button>`).join("")
+    : f.por.map(([n], i) => `<button class="chip" data-act="por" data-v="${i}|1">1 ${esc(n.replace(/ \(.*\)/, ""))}</button>`).join("") + [50, 100, 200].map((n) => `<button class="chip" data-act="por" data-v="g|${n}">${n} ${g}</button>`).join("");
   el.innerHTML = `<div class="panel gold" style="margin:10px 0"><div class="row sp"><b>${esc(f.n)}</b><button class="x" data-act="unpick" aria-label="Andere Auswahl">×</button></div>
-    <div class="row" style="margin-top:8px"><input id="fAmt" type="text" inputmode="decimal" value="${nf(start, start % 1 ? 1 : 0)}" style="max-width:120px" aria-label="Menge"><span class="sub">${unit}</span><div class="grow"></div><div id="fPrev" class="mono"></div></div>
-    <div class="chips" style="margin-top:8px">${f.unit ? [0.5, 1, 2, 3].map((n) => `<button class="chip" data-act="por" data-v="${n}">${nf(n, n % 1 ? 1 : 0)} ×</button>`).join("") : f.por.map(([n, g]) => `<button class="chip" data-act="por" data-v="${g}">${esc(n)}${/\(/.test(n) ? "" : ` (${g} ${unit})`}</button>`).join("") + `<button class="chip" data-act="por" data-v="100">100 ${unit}</button>`}</div>
+    <div class="row wrap" style="margin-top:8px"><input id="fAmt" type="text" inputmode="decimal" value="${fmtAmt(start)}" style="max-width:90px" aria-label="Menge">${unitSel}<div class="grow"></div><div id="fPrev" class="mono"></div></div>
+    <div class="chips" style="margin-top:8px">${chips}</div>
     ${f.est ? `<div class="note">Eiweiß teils geschätzt – die Angabe auf deiner Packung hat Vorrang.</div>` : ""}
-    <button class="btn full" style="margin-top:10px" data-act="addPicked">Hinzufügen</button></div>`;
+    <div class="acts">${food ? `<button class="btn" data-act="addPicked">Eintragen</button>` : ""}<button class="btn ${food ? "sec" : ""}" data-act="addBasket">+ ${food ? "Weitere Zutat" : "Zum Gericht"}</button></div></div>`;
   document.getElementById("fRes").innerHTML = "";
   pickPreview();
-  if (!nums) document.getElementById("fPrev").textContent = "";
 }
 function pickCalc() {
-  const f = ui.pick, a = num((document.getElementById("fAmt") || {}).value);
-  if (!f || !(a > 0)) return null;
-  const m = f.unit ? a : a / 100;
-  return { a, k: Math.round(f.k * m), p: Math.round(f.p * m * 10) / 10 };
+  const f = ui.pick, a = num((document.getElementById("fAmt") || {}).value), u = (document.getElementById("fUnit") || {}).value;
+  if (!f || !(a > 0) || a > 5000) return null;
+  let it;
+  if (f.unit || u == null || u === "g") it = itemOf(f, a);
+  else { const [pn, w] = f.por[+u]; it = itemOf(f, a * w, a, pn); }
+  return { a, it, k: Math.round(itemK(it)), p: Math.round(itemP(it) * 10) / 10 };
 }
 function pickPreview() { const el = document.getElementById("fPrev"), c = pickCalc(); if (el && showNums()) el.textContent = c ? `${n0(c.k)} kcal · ${nf(c.p, c.p < 10 ? 1 : 0)} g Eiweiß` : ""; }
+/* der Korb: gesammelte Zutaten mit Summe; je nach Einsatz eintragen (+ optional als Gericht merken) oder als Gericht in den Plan setzen */
+function renderBasket() {
+  const el = document.getElementById("fBasket");
+  if (!el || !ui.sheet) return;
+  const b = ui.basket || [], nums = showNums(), food = ui.sheet.ctx.kind === "food";
+  if (!b.length) { el.innerHTML = food ? "" : `<div class="sub small" style="margin-top:8px">Zutaten suchen, Menge wählen, „+ Zum Gericht“ – so entsteht dein eigenes Gericht.</div>`; return; }
+  const K = b.reduce((a, it) => a + itemK(it), 0), Pr = b.reduce((a, it) => a + itemP(it), 0);
+  el.innerHTML = `<div class="panel" style="margin-top:10px"><div class="row sp"><h3 style="margin:0">${food ? "Deine Mahlzeit" : "Dein Gericht"}</h3>${nums ? `<span class="mono sub small">${n0(K)} kcal · ${n0(Pr)} g Eiweiß</span>` : ""}</div>
+    <ul class="list">${b.map((it, i) => `<li><div class="grow">${esc(itemLabel(it))}${nums ? `<div class="sub small">${n0(itemK(it))} kcal · ${nf(itemP(it), itemP(it) < 10 ? 1 : 0)} g Eiweiß</div>` : ""}</div><button class="x" data-act="bDel" data-v="${i}" aria-label="Entfernen">×</button></li>`).join("")}</ul>
+    <label class="lab" for="bName">${food ? "Als Gericht speichern (freiwillig)" : "Name des Gerichts"}</label><input id="bName" type="text" maxlength="60" placeholder="z. B. Frischkäse mit Maiswaffeln">
+    <button class="btn full" style="margin-top:10px" data-act="${food ? "bLog" : "bPlan"}">${food ? "Alle eintragen" : "Speichern & einsetzen"}</button></div>`;
+}
+function logItems(items, slot, d) {
+  const nums = showNums();
+  for (const it of items) addFood(d, { s: slot, n: itemLabel(it).slice(0, 80), k: nums ? Math.round(itemK(it)) : 0, p: nums ? Math.round(itemP(it)) : 0 });
+}
+const closePicker = (msg) => { ui.sheet = null; ui.pick = null; ui.basket = []; if (msg) toast(msg); render(); };
 
 /* Aktionen */
-A.day = (v, t, a) => {
-  const d = addDays(parse(ui.day || t), +v); if (d <= today()) { ui.day = iso(d); render(); }
-};
-A.addFood = (v, t, a) => {
-  addFoodSheet(v);
-};
-A.saveFood = (v, t, a) => {
+A.day = (v, t) => { const d = addDays(parse(ui.day || t), +v); if (d <= today()) { ui.day = iso(d); render(); } };
+A.addFood = (v) => addFoodSheet(v);
+A.saveFood = (v, t) => {
   const n = (document.getElementById("fN").value || "").trim();
   if (!n) return toast("Bitte eintragen, was du gegessen hast.");
   const k = document.getElementById("fK"), p = document.getElementById("fP");
   const item = { s: v, n: n.slice(0, 80), k: k ? Math.max(0, Math.min(5000, Math.round(num(k.value) || 0))) : 0, p: p ? Math.max(0, Math.min(400, Math.round(num(p.value) || 0))) : 0 };
   addFood(ui.day || t, item);
   if (document.getElementById("fSave").checked) { S.myfoods = (S.myfoods || []).filter((f) => f.n !== item.n); S.myfoods.push({ n: item.n, k: item.k, p: item.p, unit: true, por: [["Portion", 1]], c: "Eigenes" }); save(); }
-  ui.sheet = null; render();
+  closePicker();
 };
-A.pickFood = (v, t, a) => {
-  showPick(lastHits[+v]);
+A.pickFood = (v) => showPick(lastHits[+v]);
+A.unpick = () => { ui.pick = null; document.getElementById("fPick").innerHTML = ""; foodResults(); };
+A.por = (v) => {
+  const [u, n] = v.split("|"), sel = document.getElementById("fUnit");
+  if (sel && u !== "u") sel.value = u;
+  document.getElementById("fAmt").value = fmtAmt(+n); pickPreview();
 };
-A.pickOwn = (v, t, a) => {
-  const f = S.myfoods[+v]; showPick({ ...f, own: +v });
+/* sofort eintragen: diese Zutat plus alles, was schon im Korb liegt */
+A.addPicked = (v, t) => {
+  const c = pickCalc();
+  if (!c) return toast("Bitte eine Menge eingeben.");
+  const items = [...(ui.basket || []), c.it];
+  logItems(items, ui.sheet.ctx.slot, ui.day || t);
+  closePicker(items.length > 1 ? `${items.length} Zutaten eingetragen` : "Eingetragen");
 };
-A.unpick = (v, t, a) => {
-  ui.pick = null; document.getElementById("fPick").innerHTML = ""; foodResults();
+A.addBasket = () => {
+  const c = pickCalc();
+  if (!c) return toast("Bitte eine Menge eingeben.");
+  ui.basket.push(c.it); ui.pick = null;
+  document.getElementById("fPick").innerHTML = ""; const s = document.getElementById("fS"); s.value = ""; foodResults(); renderBasket(); s.focus();
 };
-A.por = (v, t, a) => {
-  const el = document.getElementById("fAmt"); el.value = nf(+v, +v % 1 ? 1 : 0); pickPreview();
+A.bDel = (v) => { ui.basket.splice(+v, 1); renderBasket(); };
+A.bLog = (v, t) => {
+  const name = (document.getElementById("bName") || {}).value;
+  if (name && name.trim()) saveRecipe(name, ui.basket);
+  logItems(ui.basket, ui.sheet.ctx.slot, ui.day || t);
+  closePicker(name && name.trim() ? "Eingetragen und als Gericht gespeichert" : "Eingetragen");
 };
-A.addPicked = (v, t, a) => {
-  const f = ui.pick, c = pickCalc();
-  if (!f || !c) return toast("Bitte eine Menge eingeben.");
-  const unit = f.unit ? (c.a === 1 ? "" : `${nf(c.a, c.a % 1 ? 1 : 0)} × `) : "";
-  const label = f.unit ? `${unit}${f.n}` : `${f.n} (${nf(c.a, c.a % 1 ? 1 : 0)} ${f.ml ? "ml" : "g"})`;
-  addFood(ui.day || t, { s: ui.sheet.slot, n: label.slice(0, 80), k: showNums() ? c.k : 0, p: showNums() ? Math.round(c.p) : 0 });
-  ui.sheet = null; ui.pick = null; toast("Eingetragen"); render();
+A.logRecipe = (v, t) => {
+  const r = recipeOf(v); if (!r) return;
+  const nums = showNums();
+  addFood(ui.day || t, { s: ui.sheet.ctx.slot, n: r.n, k: nums ? Math.round(recipeK(r)) : 0, p: nums ? Math.round(recipeP(r)) : 0, r: r.id });
+  closePicker("Eingetragen");
 };
-A.quickRecent = (v, t, a) => {
-  const [s, i] = v.split("|"), f = ui.sheet.recent[+i]; addFood(ui.day || t, { s, n: f.n, k: f.k || 0, p: f.p || 0 }); ui.sheet = null; render();
+A.quickRecent = (v, t) => {
+  const f = ui.sheet.ctx.recent[+v]; addFood(ui.day || t, { s: ui.sheet.ctx.slot, n: f.n, k: f.k || 0, p: f.p || 0 }); closePicker();
 };
-A.quickPlan = (v, t, a) => {
-  const [s, id, di] = v.split("|"), m = mealOf(id), f = dayFactor(S.plan.days[+di]); addFood(ui.day || t, { s, n: m.n, k: showNums() ? Math.round(baseKcal(m) * f) : 0, p: showNums() ? Math.round(baseProt(m) * f) : 0 }); ui.sheet = null; render();
+A.quickPlan = (v, t) => {
+  const [di, j] = v.split("|").map(Number), x = S.plan.days[di][j], info = slotInfo(x, dayFactor(S.plan.days[di])), nums = showNums();
+  addFood(ui.day || t, { s: ui.sheet.ctx.slot, n: info.n, k: nums ? Math.round(info.k) : 0, p: nums ? Math.round(info.p) : 0 }); closePicker();
 };
-A.delFood = (v, t, a) => {
+A.delFood = (v, t) => {
   const d = ui.day || t; S.food[d] = foodOf(d).filter((f) => f.id !== v); if (!S.food[d].length) delete S.food[d]; save(); render();
 };
 
-/* ----- Plan ----- */
+/* ----- Plan -----
+   Standard: Du planst selbst (Felder mit eigenen Gerichten belegen, Wochen als Vorlage speichern).
+   Ein automatischer Vorschlag kommt nur auf Wunsch (Profil autoPlan oder Knopf „Vorschlag“). */
+const planEmpty = () => S.plan.days.every((day) => day.every((x) => !slotInfo(x)));
 function planMealRow(x, di, j, compact) {
-  const p = P();
-  if (!x.id) return `<div class="meal"><span class="tag">${slotName(x.s)}</span><div class="sub" style="margin-top:6px">Für deine Auswahl gibt es hier kein passendes Gericht. Lockere eine Einschränkung oder trag selbst etwas ein.</div></div>`;
-  const m = mealOf(x.id), f = dayFactor(S.plan.days[di]), nums = showNums();
+  const p = P(), nums = showNums(), f = dayFactor(S.plan.days[di]), info = slotInfo(x, f);
+  if (!info) {
+    if (compact) return "";
+    return `<div class="meal"><div class="row sp"><span class="tag">${slotName(x.s)}</span><button class="btn sm sec" data-act="ownSlot" data-v="${di}|${j}">+ Selbst wählen</button></div>${x.empty ? "" : `<div class="sub small" style="margin-top:6px">Für deine Auswahl gibt es hier kein passendes Gericht.</div>`}</div>`;
+  }
   const eaten = foodOf(iso(addDays(parse(S.plan.start), di))).some((q) => q.plan === `${di}-${j}`);
-  return `<div class="meal"><div class="row sp"><span class="tag ${eaten ? "green" : ""}">${slotName(x.s)}${eaten ? " ✓" : ""}</span>${nums ? `<span class="mono sub small">${n0(baseKcal(m) * f)} kcal · ${n0(baseProt(m) * f)} g Eiweiß</span>` : ""}</div>
-    <div style="font-weight:700;margin-top:6px">${esc(m.n)}</div>
+  const when = info.own ? "Eigenes Gericht" : x.rest ? "♻︎ Reste von gestern – am Vortag doppelt kochen" : info.z ? `⏱ ca. ${info.z} Min.` : "Ohne Kochen";
+  const twice = !info.own && !x.rest && (S.plan.days[di + 1] || []).some((y) => y.rest && y.id === x.id) ? " · <b>doppelte Menge kochen</b> – der Rest ist morgen dein Mittagessen" : "";
+  return `<div class="meal"><div class="row sp"><span class="tag ${eaten ? "green" : info.own ? "gold" : ""}">${slotName(x.s)}${eaten ? " ✓" : ""}</span>${nums ? `<span class="mono sub small">${n0(info.k)} kcal · ${n0(info.p)} g Eiweiß</span>` : ""}</div>
+    <div style="font-weight:700;margin-top:6px">${esc(info.n)}</div><div class="sub small">${when}${twice}</div>
     ${x.s === "d" && p.ramadan ? `<div class="sub small">Mit 2–3 Datteln und Wasser beginnen, dann essen.</div>` : ""}
-    ${compact ? "" : `<details><summary>Zutaten ▾</summary><ul class="ing">${m.i.map(([k, g]) => `<li>${amount(k, g * f)} ${esc(ingName(k))}</li>`).join("")}</ul>${m.h ? `<div class="sub small">${esc(m.h)}</div>` : ""}</details>`}
-    <div class="acts" style="margin-top:8px">${eaten ? "" : `<button class="btn sm" data-act="eatPlan" data-v="${di}|${j}">Gegessen</button>`}${compact ? "" : `<button class="btn sm sec" data-act="swap" data-v="${di}|${j}">Tauschen</button>`}</div></div>`;
+    ${compact ? "" : `<details><summary>Zutaten ▾</summary><ul class="ing">${info.ing.map((l) => `<li>${esc(l)}</li>`).join("")}</ul>${info.h ? `<div class="sub small">${esc(info.h)}</div>` : ""}</details>`}
+    <div class="acts" style="margin-top:8px">${eaten ? "" : `<button class="btn sm" data-act="eatPlan" data-v="${di}|${j}">Gegessen</button>`}${compact ? "" : `<button class="btn sm sec" data-act="ownSlot" data-v="${di}|${j}">Selbst wählen</button>${P().autoPlan ? `<button class="btn sm sec" data-act="swap" data-v="${di}|${j}">Tauschen</button>` : ""}<button class="btn sm ghost" data-act="clearSlot" data-v="${di}|${j}" aria-label="Feld leeren">×</button>`}</div></div>`;
 }
 function viewPlan() {
   ensurePlan();
   const p = P(), di = ui.planDay, day = S.plan.days[di], start = parse(S.plan.start), nums = showNums(), f = dayFactor(day);
-  const notes = [FAITH[p.faith] && FAITH[p.faith].note, ...(p.intol || []).map((k) => INTOL[k] && INTOL[k].note)].filter(Boolean);
-  let h = `<h1>Dein Wochenplan</h1><div class="sub" style="margin-bottom:12px">${esc(DIETS[p.diet].n)}${p.faith !== "none" ? " · " + esc(FAITH[p.faith].n) : ""}${p.ramadan ? " · Ramadan" : ""}${(p.intol || []).length ? " · ohne " + p.intol.map((k) => INTOL[k].n).join(", ") : ""}</div>`;
-  h += `<div class="daychips">${S.plan.days.map((_, i) => { const d = addDays(start, i); return `<button data-act="planDay" data-v="${i}" aria-pressed="${i === di}">${WD[i]}<b>${d.getDate()}</b></button>`; }).join("")}</div>`;
-  const dayK = day.reduce((a, x) => a + (x.id ? baseKcal(mealOf(x.id)) * f : 0), 0), dayP = day.reduce((a, x) => a + (x.id ? baseProt(mealOf(x.id)) * f : 0), 0);
-  h += `<div class="panel"><div class="row sp"><h2>${WDL[di]}</h2>${nums ? `<span class="mono sub">${n0(dayK)} kcal · ${n0(dayP)} g</span>` : ""}</div>${day.map((x, j) => planMealRow(x, di, j, false)).join("")}</div>`;
+  let h = `<h1>Wochenplan</h1>`;
+  if (planEmpty()) h += `<div class="panel gold"><div class="sub">Plane deine Woche selbst: Tippe bei einer Mahlzeit auf „+ Selbst wählen“ und setz eigene Gerichte ein. Wenn du magst, macht dir die App auch einen Vorschlag.</div>
+    <div class="acts"><button class="btn sec" data-act="suggest">Vorschlag erstellen</button>${(S.templates || []).length ? `<button class="btn sec" data-act="tplSheet">Vorlage laden</button>` : ""}</div></div>`;
+  else if (p.autoPlan) h += `<div class="sub" style="margin-bottom:12px">${esc(DIETS[p.diet].n)}${p.faith !== "none" ? " · " + esc(FAITH[p.faith].n) : ""}${p.ramadan ? " · Ramadan" : ""}${(p.intol || []).length ? " · ohne " + p.intol.map((k) => INTOL[k].n).join(", ") : ""}</div>`;
+  h += `<div class="daychips">${S.plan.days.map((_, i) => { const d = addDays(start, i); return `<button data-act="planDay" data-v="${i}" aria-pressed="${i === di}">${WD[i]}<b>${d.getDate()}</b>${p.autoPlan ? ["🚫", "⚡", ""][cookOf(i)] : ""}</button>`; }).join("")}</div>`;
+  const infos = day.map((x) => slotInfo(x, f)).filter(Boolean), dayK = infos.reduce((a, x) => a + x.k, 0), dayP = infos.reduce((a, x) => a + x.p, 0);
+  h += `<div class="panel"><div class="row sp"><h2>${WDL[di]}</h2>${nums && infos.length ? `<span class="mono sub">${n0(dayK)} kcal · ${n0(dayP)} g</span>` : ""}</div>
+    ${p.autoPlan ? `<div class="seg" style="margin:4px 0 6px">${[2, 1, 0].map((k) => `<button data-act="cookDay" data-v="${di}|${k}" aria-pressed="${cookOf(di) === k}">${COOK[k]}</button>`).join("")}</div>` : ""}
+    ${day.map((x, j) => planMealRow(x, di, j, false)).join("")}</div>`;
   const e = nums ? energy() : null;
-  if (e && dayK < e.tgt[0] - 50) h += `<div class="note gold">Für deine Zielspanne fehlen heute ca. ${n0(e.tgt[0] - dayK)} kcal – ergänze z. B. Brot, Obst, Nüsse oder einen weiteren Snack.</div>`;
-  h += `<div class="acts"><button class="btn sec" data-act="shop">Einkaufsliste</button><button class="btn sec" data-act="newPlan">Neu mischen</button></div>`;
-  if (notes.length) h += `<div class="panel" style="margin-top:12px">${notes.map((n) => `<div class="note gold">${esc(n)}</div>`).join("")}</div>`;
-  h += `<div class="note">${nums ? "Portionen sind an deine Zielspanne angepasst. " : ""}Der Plan ist ein Vorschlag: Tausch Gerichte, iss nach Hunger, und an harten Trainingstagen gern etwas mehr. Bei Allergien immer selbst die Zutatenliste der Produkte prüfen.</div>`;
+  if (e && infos.length && dayK < e.tgt[0] - 50) h += `<div class="note gold">Für deine Zielspanne fehlen an diesem Tag ca. ${n0(e.tgt[0] - dayK)} kcal.</div>`;
+  h += `<div class="acts">${planEmpty() ? "" : `<button class="btn sec" data-act="shop">Einkaufsliste</button>`}<button class="btn sec" data-act="tplSheet">Vorlagen</button>${planEmpty() ? "" : `<button class="btn sec" data-act="suggest">${p.autoPlan ? "Neu mischen" : "Vorschlag"}</button>`}</div>`;
+  if (p.autoPlan) {
+    const notes = [FAITH[p.faith] && FAITH[p.faith].note, ...(p.intol || []).map((k) => INTOL[k] && INTOL[k].note)].filter(Boolean);
+    if (notes.length) h += `<div class="panel" style="margin-top:12px">${notes.map((n) => `<div class="note gold">${esc(n)}</div>`).join("")}</div>`;
+  }
+  if (!planEmpty()) h += `<div class="note">Der Plan ist dein Werkzeug, keine Pflicht: Was du wirklich isst, trägst du unter „Essen“ ein. ${p.autoPlan && nums ? "Vorschläge der App sind an deine Zielspanne angepasst, eigene Gerichte behalten ihre Mengen." : ""}</div>`;
   return h;
 }
 function shopSheet() {
-  const agg = {};
-  S.plan.days.forEach((day) => { const f = dayFactor(day); day.forEach((x) => x.id && mealOf(x.id).i.forEach(([k, g]) => (agg[k] = (agg[k] || 0) + g * f))); });
+  const agg = {}, own = {};
+  S.plan.days.forEach((day) => {
+    const f = dayFactor(day);
+    day.forEach((x) => {
+      if (x.r && recipeOf(x.r)) recipeOf(x.r).items.forEach((it) => { const k = it.n + (it.unit ? "|u" : it.ml ? "|ml" : "|g"); own[k] = (own[k] || 0) + it.a; });
+      else if (x.id) mealOf(x.id).i.forEach(([k, g]) => (agg[k] = (agg[k] || 0) + g * f));
+    });
+  });
+  const rows = Object.keys(agg).map((k) => { const g = agg[k], it = ING[k]; return [ingName(k), it.pc ? amount(k, g) : g >= 1000 ? `${nf(g / 1000, 1)} ${it.ml ? "l" : "kg"}` : amount(k, g), "a:" + k]; })
+    .concat(Object.keys(own).map((k) => { const [n, u] = k.split("|"), a = own[k]; return [n, u === "u" ? `${fmtAmt(a)} Stück` : a >= 1000 ? `${nf(a / 1000, 1)} ${u === "ml" ? "l" : "kg"}` : `${Math.round(a)} ${u}`, "o:" + n]; }))
+    .sort((a, b) => a[0].localeCompare(b[0], "de"));
   const st = S.shop[S.plan.start] || {};
-  const keys = Object.keys(agg).sort((a, b) => ingName(a).localeCompare(ingName(b), "de"));
-  ui.sheet = { kind: "html", title: "Einkaufsliste für die Woche", html: `<div class="shop">${keys.map((k) => { const g = agg[k], it = ING[k]; const amt = it.pc ? amount(k, g) : g >= 1000 ? `${nf(g / 1000, 1)} ${it.ml ? "l" : "kg"}` : amount(k, g); return `<label class="${st[k] ? "done" : ""}"><input type="checkbox" data-shop="${k}" ${st[k] ? "checked" : ""}><span class="grow">${esc(ingName(k))}</span><span class="mono sub">${amt}</span></label>`; }).join("")}</div><div class="note">Mengen für 7 Tage, gerundet. Gewürze, Salz und Kräuter nach Geschmack.</div>` };
+  ui.sheet = { kind: "html", title: "Einkaufsliste für die Woche", html: `<div class="shop">${rows.map(([n, amt, key]) => `<label class="${st[key] ? "done" : ""}"><input type="checkbox" data-shop="${esc(key)}" ${st[key] ? "checked" : ""}><span class="grow">${esc(n)}</span><span class="mono sub">${amt}</span></label>`).join("")}</div><div class="note">Mengen für die geplanten Mahlzeiten der Woche, gerundet.</div>` };
+  render();
+}
+function tplSheet() {
+  const T = S.templates || [];
+  ui.sheet = { kind: "html", title: "Wochenvorlagen", html: `${T.length ? `<ul class="list">${T.map((t) => `<li><div class="grow"><b>${esc(t.n)}</b><div class="sub small">${S.autoTpl === t.id ? "startet jede neue Woche" : ""}</div></div><button class="btn sm sec" data-act="tplLoad" data-v="${t.id}">Laden</button><button class="btn sm ghost" data-act="tplAuto" data-v="${t.id}">${S.autoTpl === t.id ? "Auto aus" : "Jede Woche"}</button><button class="x" data-act="tplDel" data-v="${t.id}" aria-label="Löschen">×</button></li>`).join("")}</ul>` : `<div class="sub">Noch keine Vorlagen.</div>`}
+    ${planEmpty() ? "" : `<label class="lab" for="tplName">Diese Woche als Vorlage speichern</label><div class="row"><input id="tplName" type="text" maxlength="40" placeholder="z. B. Normale Woche"><button class="btn" data-act="tplSave">Speichern</button></div>`}
+    <button class="btn ghost full" style="margin-top:14px" data-act="planClear">Woche leeren</button>` };
   render();
 }
 
 /* Aktionen */
-A.eatPlan = (v, t, a) => {
-  const [di, j] = v.split("|").map(Number), x = S.plan.days[di][j], m = mealOf(x.id), f = dayFactor(S.plan.days[di]), d = iso(addDays(parse(S.plan.start), di));
+A.eatPlan = (v) => {
+  const [di, j] = v.split("|").map(Number), x = S.plan.days[di][j], info = slotInfo(x, dayFactor(S.plan.days[di])), d = iso(addDays(parse(S.plan.start), di)), nums = showNums();
   if (parse(d) > today()) return toast("Das ist erst später dran.");
-  addFood(d, { s: x.s === "s" ? "s" : x.s, n: m.n, k: showNums() ? Math.round(baseKcal(m) * f) : 0, p: showNums() ? Math.round(baseProt(m) * f) : 0, plan: `${di}-${j}` });
-  toast("Eingetragen"); render();
+  if (x.r && recipeOf(x.r)) logItems(recipeOf(x.r).items, x.s, d);
+  else addFood(d, { s: x.s, n: info.n, k: nums ? Math.round(info.k) : 0, p: nums ? Math.round(info.p) : 0 });
+  const list = foodOf(d); if (list.length) list[list.length - 1].plan = `${di}-${j}`;
+  save(); toast("Eingetragen"); render();
 };
-A.swap = (v, t, a) => {
+A.swap = (v) => {
   const [di, j] = v.split("|").map(Number), x = S.plan.days[di][j], inDay = new Set(S.plan.days[di].map((y) => y.id));
-  const pool = poolFor(x.s).filter((m) => allowed(m, P(), di) && m.id !== x.id && !inDay.has(m.id));
+  const pool = poolFor(x.s).filter((m) => allowed(m, P(), di) && fitsCook(m, cookOf(di)) && m.id !== x.id && !inDay.has(m.id));
   if (!pool.length) return toast("Keine andere passende Mahlzeit gefunden.");
-  x.id = pool[Math.floor(Math.random() * pool.length)].id; save(); render();
+  x.id = pool[Math.floor(Math.random() * pool.length)].id; delete x.rest; delete x.r; delete x.empty; save(); render();
 };
-A.planDay = (v, t, a) => {
-  ui.planDay = +v; render();
+A.ownSlot = (v) => { const [di, j] = v.split("|").map(Number); openPicker({ kind: "plan", di, j }); };
+A.setOwn = (v) => {
+  const { di, j } = ui.sheet.ctx, x = S.plan.days[di][j];
+  S.plan.days[di][j] = { s: x.s, r: v }; S.plan.custom = true; save(); closePicker("Eingesetzt");
 };
-A.toPlan = (v, t, a) => {
-  ui.planDay = +v; ui.tab = "plan"; render(); scrollTo(0, 0);
+A.bPlan = () => {
+  const r = saveRecipe((document.getElementById("bName") || {}).value, ui.basket);
+  if (!r) return toast("Bitte einen Namen für das Gericht eingeben.");
+  A.setOwn(r.id);
 };
-A.newPlan = (v, t, a) => {
-  makePlan(S.plan.start, uid()); toast("Neuer Plan gemischt"); render();
-};
-A.shop = (v, t, a) => {
-  shopSheet();
+A.clearSlot = (v) => { const [di, j] = v.split("|").map(Number); S.plan.days[di][j] = { s: S.plan.days[di][j].s, empty: true }; S.plan.custom = true; save(); render(); };
+A.suggest = () => { makePlan(S.plan.start, uid()); if (!P().autoPlan) S.plan.custom = true; save(); toast("Vorschlag erstellt – tausche oder ersetze, was du willst"); render(); };
+A.planDay = (v) => { ui.planDay = +v; render(); };
+A.toPlan = (v) => { ui.planDay = +v; ui.tab = "plan"; render(); scrollTo(0, 0); };
+A.shop = () => shopSheet();
+A.tplSheet = () => tplSheet();
+A.tplSave = () => { if (!saveTemplate((document.getElementById("tplName") || {}).value)) return toast("Bitte einen Namen eingeben."); toast("Vorlage gespeichert"); tplSheet(); };
+A.tplLoad = (v) => { loadTemplate(v); ui.sheet = null; toast("Vorlage geladen"); render(); };
+A.tplAuto = (v) => { S.autoTpl = S.autoTpl === v ? null : v; save(); tplSheet(); };
+A.tplDel = (v) => ask("Diese Vorlage löschen?", "Löschen", () => { S.templates = S.templates.filter((t) => t.id !== v); if (S.autoTpl === v) S.autoTpl = null; save(); });
+A.planClear = () => ask("Alle Mahlzeiten dieser Woche aus dem Plan entfernen? Eingetragenes Essen bleibt.", "Woche leeren", () => emptyWeek());
+A.cookDay = (v) => {
+  const [d, k] = v.split("|").map(Number);
+  P().cook = [...P().cook]; P().cook[d] = k;
+  remakeDays(d); S.plan.sig = planSig(); save(); render();
 };
 
 /* ----- Verlauf ----- */
@@ -1619,8 +1820,8 @@ function viewMe() {
     <span>Alter</span><span>${a ?? "–"} Jahre</span><span>Größe</span><span>${p.height || "–"} cm</span>
     <span>Ziel</span><span>${{ lose: "Abnehmen", keep: "Halten", gain: "Aufbauen" }[effGoal()]}${num(p.target) ? ` · ${nf(num(p.target))} kg` : ""}</span>
     <span>Sport</span><span>${SPORTS[p.sport] || "–"}</span><span>Training</span><span>${p.days}× eigen, ${p.club}× Verein</span>
-    <span>Ernährung</span><span>${esc(DIETS[p.diet].n)}</span><span>Glaube/Kultur</span><span>${esc(FAITH[p.faith].n)}${p.ramadan ? " · Ramadan" : ""}</span>
-    <span>Mahlzeiten</span><span>${p.meals} pro Tag</span></div>
+    <span>Wochenplan</span><span>${p.autoPlan ? "mit Vorschlägen" : "selbst bestimmt"}</span>${p.autoPlan ? `<span>Ernährung</span><span>${esc(DIETS[p.diet].n)}</span><span>Glaube/Kultur</span><span>${esc(FAITH[p.faith].n)}${p.ramadan ? " · Ramadan" : ""}</span>` : ""}
+    <span>Mahlzeiten</span><span>${p.meals} pro Tag</span>${p.autoPlan ? `<span>Kochen</span><span>${(p.cook || []).map((k, i) => (k === 2 ? WD[i] : k === 1 ? WD[i] + "⚡" : "")).filter(Boolean).join(" ") || "nie"}</span>` : ""}</div>
     <button class="btn sec full" style="margin-top:14px" data-act="editOnb">Fragebogen bearbeiten</button></div>`;
   if (e && showNums()) h += `<div class="panel"><h2>Energie</h2><div class="kv"><span>Grundumsatz</span><span>ca. ${n0(e.bmr)} kcal</span><span>Bedarf mit Alltag & Training</span><span>${n0(e.need[0])}–${n0(e.need[1])} kcal</span><span>Dein Ziel</span><span>${n0(e.tgt[0])}–${n0(e.tgt[1])} kcal</span>${e.prot ? `<span>Eiweiß</span><span>${e.prot[0]}–${e.prot[1]} g</span>` : ""}<span>Wasser</span><span>ca. ${nf(waterGoal(), 2)} l</span></div>
     <div class="note">Schätzwerte (±10–15 %). Weniger als den Grundumsatz zeigt Ringwaage nie an. Den echten Bedarf zeigt dein Gewichtsverlauf nach 2–4 Wochen.</div></div>`;
@@ -1632,6 +1833,7 @@ function viewMe() {
   h += `<div class="panel"><h2>Ringzeit</h2>${S.rz ? `<div class="sub">Zuletzt übernommen am ${fmtD(S.rz.at)}: ${S.rz.log.length} Trainingseinträge, ${(S.rz.comps || []).length} Termine.</div>` : `<div class="sub">Übernimm Gewichte, Trainingseinheiten und Turniere aus Ringzeit.</div>`}
     <div class="note">So geht's: In Ringzeit unter Profil → Daten → „Exportieren“ die Datei sichern, dann hier auswählen.</div>
     <div class="acts"><button class="btn" data-act="rzFile">Ringzeit-Datei wählen</button><button class="btn sec" data-act="rzPaste">Text einfügen</button>${rzLocal() ? '<button class="btn sec" data-act="rzLocal">Direkt übernehmen</button>' : ""}</div></div>`;
+  if ((S.recipes || []).length) h += `<div class="panel"><h2>Eigene Gerichte</h2><ul class="list">${S.recipes.map((r) => `<li><div class="grow">${esc(r.n)}<div class="sub small">${r.items.map((it) => esc(itemLabel(it))).join(", ")}${showNums() ? ` · ${n0(recipeK(r))} kcal · ${n0(recipeP(r))} g Eiweiß` : ""}</div></div><button class="x" data-act="delRecipe" data-v="${r.id}" aria-label="Löschen">×</button></li>`).join("")}</ul></div>`;
   if ((S.myfoods || []).length) h += `<div class="panel"><h2>Eigene Lebensmittel</h2><ul class="list">${S.myfoods.map((f, i) => `<li><div class="grow">${esc(f.n)}${showNums() ? `<div class="sub small">${n0(f.k)} kcal · ${n0(f.p)} g Eiweiß pro Portion</div>` : ""}</div><button class="x" data-act="delOwn" data-v="${i}" aria-label="Löschen">×</button></li>`).join("")}</ul></div>`;
   // Daten
   h += `<div class="panel"><h2>Daten</h2><div class="sub">Alles bleibt auf diesem Gerät. Sichere regelmäßig, z. B. in iCloud Drive.</div><div class="acts"><button class="btn sec" data-act="export">Exportieren</button><button class="btn sec" data-act="import">Importieren</button></div><button class="btn ghost danger full" style="margin-top:10px" data-act="reset">Alle Daten löschen</button></div>`;
@@ -1665,9 +1867,12 @@ A.import = (v, t, a) => {
 A.reset = (v, t, a) => {
   ask("Wirklich alle Daten in Ringwaage löschen? Das lässt sich nicht rückgängig machen.", "Alles löschen", () => { try { localStorage.removeItem(LS); } catch (e) {} S = hydrate({ profile: { ...DEFAULT_PROFILE } }); ui = { tab: "today", day: null, planDay: 0, range: 30, onb: null, sheet: null }; });
 };
+A.delRecipe = (v) => ask("Dieses Gericht löschen? Im Plan wird es dann entfernt, Eingetragenes bleibt.", "Löschen", () => { S.recipes = S.recipes.filter((r) => r.id !== v); save(); });
 
 /* ---------- Fragebogen ---------- */
-const ONB_STEPS = ["hello", "you", "weight", "sport", "daily", "diet", "faith", "intol", "meals", "health", "summary"];
+/* diese Schritte gibt es nur, wenn ein automatischer Plan gewünscht ist */
+const PLAN_STEPS = ["diet", "faith", "intol", "cook"];
+const ONB_STEPS = ["hello", "you", "weight", "sport", "daily", "meals", "plan", "diet", "faith", "intol", "cook", "health", "summary"];
 const HEALTH = { ed: "Essstörung (jetzt oder früher)", preg: "Schwanger oder in der Stillzeit", diab: "Diabetes", kidney: "Nierenerkrankung", thyroid: "Schilddrüse", meds: "Medikamente, die das Gewicht beeinflussen" };
 const DISLIKES = ["salmon", "tuna", "shrimp", "lamb", "lentils", "chickpeas", "kidney", "tofu", "skyr", "cottage", "feta", "couscous", "quinoa", "spinach", "broccoli", "zucchini", "coconut", "dates", "avocado", "pork"];
 function startOnb(step = 0) { ui.onb = { step, d: JSON.parse(JSON.stringify(P())), kg: lastW() ? nf(lastW().kg) : "" }; if (ui.onb.d.comp == null) ui.onb.d.comp = { date: "", wc: "", name: "" }; render(); }
@@ -1711,6 +1916,9 @@ function viewOnb() {
     h += `<h1>Dein Alltag</h1><span class="lab">Arbeit, Schule, Studium</span>${opt("work", "sit", "Überwiegend sitzend", "Büro, Schule, Studium")}${opt("work", "stand", "Viel stehend oder unterwegs", "Handel, Pflege, Gastro")}${opt("work", "phys", "Körperlich schwer", "Bau, Handwerk, Lager")}
       <span class="lab">Schlafziel</span>${seg("sleepGoal", [[7, "7 h"], [7.5, "7,5 h"], [8, "8 h"], [9, "9 h"]])}
       <label class="lab" for="oWat">Trinkziel in Litern (leer = automatisch)</label><input id="oWat" data-f="waterGoal" type="text" inputmode="decimal" value="${esc(d.waterGoal)}" placeholder="automatisch ca. 35 ml pro kg">`;
+  } else if (st === "plan") {
+    h += `<h1>Ernährungsplan?</h1><div class="sub">Ringwaage ist vor allem zum Kalorienzählen da: Du trägst ein, was du isst – frei und selbst bestimmt. Einen Wochenplan kannst du jederzeit selbst zusammenstellen.</div>
+      <div style="margin-top:12px">${opt("autoPlan", false, "Nein, ich bestimme selbst", "Kein automatischer Plan. Du kannst später jederzeit um einen Vorschlag bitten.")}${opt("autoPlan", true, "Ja, mach mir Vorschläge", "Wochenplan nach Ernährungsform, Glaube, Unverträglichkeiten und Kochzeiten – mit Einkaufsliste.")}</div>`;
   } else if (st === "diet") {
     h += `<h1>Wie isst du?</h1><div class="sub">Danach richtet sich dein Ernährungsplan.</div><div style="margin-top:12px">${Object.entries(DIETS).map(([k, v]) => opt("diet", k, v.n, v.d)).join("")}</div>`;
     if (d.diet === "vegan") h += `<div class="note gold">Vegan im Sport: Vitamin B12 ergänzen, auf Eisen, Jod, Kalzium und Omega-3 achten. Am besten einmal Blutwerte checken lassen.</div>`;
@@ -1724,6 +1932,11 @@ function viewOnb() {
     h += `<h1>Mahlzeiten</h1><span class="lab">Wie oft isst du am Tag?</span>${seg("meals", [[3, "3"], [4, "4"], [5, "5"]])}<div class="sub small" style="margin-top:6px">3 = Frühstück, Mittag, Abend · 4 = plus Snack · 5 = plus zwei Snacks</div>`;
     if (isAdult) h += `<span class="lab">Kalorien mitzählen?</span>${opt("nums", true, "Mit Zahlen", "kcal und Eiweiß pro Mahlzeit, Zielspanne pro Tag")}${opt("nums", false, "Ohne Zahlen", "Nur festhalten, was du isst – Plan ohne Kalorienangaben")}`;
     else h += `<div class="note">Unter 18 zeigt Ringwaage keine Kalorien. Du bekommst einen Plan mit normalen Portionen und hältst fest, was du isst.</div>`;
+  } else if (st === "cook") {
+    const ck = Array.isArray(d.cook) ? d.cook : [2, 2, 2, 2, 2, 2, 2];
+    h += `<h1>Wann kannst du kochen?</h1><div class="sub">Der Plan richtet sich danach. An Tagen ohne Kochen gibt es Gerichte ohne Herd oder Reste vom Vortag.</div>
+      <div style="margin-top:12px">${WDL.map((w, i) => `<div class="row sp" style="margin-bottom:8px"><span style="width:92px">${w}</span><div class="seg grow">${[[2, "Kochen"], [1, "≤ 15 Min."], [0, "Nicht"]].map(([k, l]) => `<button type="button" data-ocook="${i}" data-v="${k}" aria-pressed="${ck[i] === k}">${l}</button>`).join("")}</div></div>`).join("")}</div>
+      <span class="lab">Reste vom Vortag einplanen?</span>${seg("leftover", [[true, "Ja, doppelt kochen"], [false, "Nein"]])}<div class="sub small" style="margin-top:6px">Dann kochst du am Kochtag die doppelte Menge und isst am nächsten Tag mittags davon.</div>`;
   } else if (st === "health") {
     h += `<h1>Gesundheit</h1><div class="sub">Trifft etwas davon zu? Die Angaben bleiben auf deinem Gerät und ändern nur, was die App dir anzeigt.</div><div class="chips" style="margin-top:12px">${Object.entries(HEALTH).map(([k, l]) => multi("health", k, l)).join("")}</div>`;
     if ((d.health || []).includes("ed")) h += `<div class="note gold">Danke, dass du das angibst. Ringwaage zeigt dir dann keine Kalorien und keine Abnehmziele, nur Trinken, Schlaf und einen Plan mit normalen Portionen. Wenn es dir gerade nicht gut geht: Die Beratung der BZgA erreichst du unter 0221 892031.</div>`;
@@ -1734,7 +1947,7 @@ function viewOnb() {
     h += `<h1>${d.name ? esc(d.name) + ", d" : "D"}ein Start</h1><div class="panel"><div class="kv">
       <span>Ziel</span><span>${{ lose: "Abnehmen", keep: "Halten", gain: "Aufbauen" }[effGoal(d)]}</span>
       ${e ? `<span>Grundumsatz</span><span>ca. ${n0(e.bmr)} kcal</span><span>Bedarf</span><span>${n0(e.need[0])}–${n0(e.need[1])} kcal</span><span>Dein Ziel</span><span><b>${n0(e.tgt[0])}–${n0(e.tgt[1])} kcal</b></span>${e.prot ? `<span>Eiweiß</span><span>${e.prot[0]}–${e.prot[1]} g</span>` : ""}` : ""}
-      <span>Plan</span><span>${esc(DIETS[d.diet].n)}${d.faith !== "none" ? ", " + esc(FAITH[d.faith].n) : ""}</span><span>Mahlzeiten</span><span>${d.meals} pro Tag</span>
+      <span>Plan</span><span>${d.autoPlan ? esc(DIETS[d.diet].n) + (d.faith !== "none" ? ", " + esc(FAITH[d.faith].n) : "") : "selbst bestimmt"}</span><span>Mahlzeiten</span><span>${d.meals} pro Tag</span>
       <span>Schlaf</span><span>${nf(d.sleepGoal, 1)} h</span></div></div>
       ${e && e.floored ? `<div class="note gold">Deine Zielspanne liegt am Grundumsatz – weniger zeigt Ringwaage nie an.</div>` : ""}
       <div class="note">Schätzwerte. Nach 2–4 Wochen zeigt dein Gewichtsverlauf, ob die Menge passt – Ringwaage rechnet das unter „Verlauf“ für dich nach.</div>`;
@@ -1797,21 +2010,25 @@ function onbFinish() {
 function pickPrefill() { const p = P(); const o = {}; for (const k of ["birth", "sex", "height", "sport", "days", "minutes", "club", "clubMin", "work"]) if (p[k] !== "" && p[k] != null) o[k] = p[k]; return o; }
 
 /* Aktionen */
-A.onbBack = (v, t, a) => {
-  onbRead(); ui.onb.step--; render(); scrollTo(0, 0);
-};
+/* nächster/vorheriger Schritt; Plan-Fragen werden ohne autoPlan übersprungen */
+function onbMove(dir) {
+  let i = ui.onb.step + dir;
+  while (i > 0 && i < ONB_STEPS.length - 1 && !ui.onb.d.autoPlan && PLAN_STEPS.includes(ONB_STEPS[i])) i += dir;
+  ui.onb.step = i; render(); scrollTo(0, 0);
+}
+A.onbBack = () => { onbRead(); onbMove(-1); };
 A.onbCancel = (v, t, a) => {
   ui.onb = null; render();
 };
 A.onbNext = (v, t, a) => {
   onbRead(); const err = onbCheck(); if (err) return toast(err);
   if (ui.onb.step === ONB_STEPS.length - 1) return onbFinish();
-  ui.onb.step++; render(); scrollTo(0, 0);
+  onbMove(1);
 };
 
 /* ---------- Ereignisse ---------- */
 document.addEventListener("click", (ev) => {
-  const t = ev.target.closest("[data-tab],[data-act],[data-o],[data-om]");
+  const t = ev.target.closest("[data-tab],[data-act],[data-o],[data-om],[data-ocook]");
   if (!t) return;
   if (t.dataset.act === "closeSheet" && t.classList.contains("sheet-bg") && ev.target !== t) return; // Klick ins Sheet schließt nicht
   if (t.dataset.tab) { ui.tab = t.dataset.tab; ui.sheet = null; if (ui.tab === "food") ui.day = null; render(); scrollTo(0, 0); return; }
@@ -1819,6 +2036,10 @@ document.addEventListener("click", (ev) => {
     onbRead();
     let v = t.dataset.v; if (v === "true") v = true; else if (v === "false") v = false; else if (/^\d+(\.\d+)?$/.test(v)) v = +v;
     ui.onb.d[t.dataset.o] = v; render(); return;
+  }
+  if (t.dataset.ocook) {
+    onbRead();
+    const ck = [...(ui.onb.d.cook || [2, 2, 2, 2, 2, 2, 2])]; ck[+t.dataset.ocook] = +t.dataset.v; ui.onb.d.cook = ck; render(); return;
   }
   if (t.dataset.om) {
     onbRead();
@@ -1830,6 +2051,7 @@ document.addEventListener("click", (ev) => {
   act(t.dataset.act, t.dataset.v, t);
 });
 document.addEventListener("change", (ev) => {
+  if (ev.target.id === "fUnit") return pickPreview();
   const k = ev.target.dataset && ev.target.dataset.shop;
   if (k) { const st = (S.shop[S.plan.start] = S.shop[S.plan.start] || {}); st[k] = ev.target.checked; ev.target.closest("label").classList.toggle("done", ev.target.checked); save(); }
 });
@@ -1848,7 +2070,25 @@ function act(a, v) {
 load();
 ui.planDay = Math.min(6, Math.max(0, wdi(today())));
 render();
-if ("serviceWorker" in navigator && document.querySelector('link[rel="manifest"]')) navigator.serviceWorker.register("sw.js").catch(() => {});
+/* Updates: der Service Worker prüft beim Zurückkehren in die App (und halbstündlich), ob es eine neue Version gibt.
+   Ist sie aktiv, erscheint oben ein Knopf zum Neuladen – die App muss dafür nicht ganz geschlossen werden. */
+if ("serviceWorker" in navigator && document.querySelector('link[rel="manifest"]')) {
+  const hadCtl = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register("sw.js").then((reg) => {
+    const check = () => reg.update().catch(() => {});
+    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") check(); });
+    setInterval(check, 30 * 60 * 1000);
+  }).catch(() => {});
+  navigator.serviceWorker.addEventListener("controllerchange", () => { if (hadCtl) showUpdate(); });
+}
+function showUpdate() {
+  if (document.getElementById("upd")) return;
+  const el = document.createElement("div");
+  el.id = "upd"; el.className = "upd";
+  el.innerHTML = `<span>Neue Version von Ringwaage ist da.</span><button class="btn sm" type="button">Jetzt laden</button>`;
+  el.querySelector("button").onclick = () => location.reload();
+  document.body.appendChild(el);
+}
 
 </script>
 </body>
