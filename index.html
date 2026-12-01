@@ -852,7 +852,7 @@ function foodSearch(q, own = []) {
    unter 15 keine Gewichtsklassen-Karte, keine Tipps zum Abkochen, Entwässern oder Hungern vor dem Wiegen. */
 const APP_ID = "ringwaage";
 const APP_NAME = "Ringwaage";
-const APP_VER = "01.12.2026 06:24";
+const APP_VER = "01.12.2026 06:29";
 const LS = APP_ID + ".v1";
 
 /* Aktionen: jede Datei hängt ihre Knöpfe hier an – data-act="name" ruft A.name(v, heuteISO, name) */
@@ -1059,14 +1059,34 @@ function rzApply(d, prefill) {
   toast(`Ringzeit übernommen: ${nw} neue Gewichte, ${log.length} Einheiten`);
   return true;
 }
+/* Dateiauswahl: das Feld steckt fest in der Seite (iOS meldet sonst keine Auswahl) und hat keinen Typfilter
+   (iOS graut .json-Dateien sonst manchmal aus). Fehler werden immer gemeldet. */
 function pickFile(cb) {
-  const inp = document.createElement("input"); inp.type = "file"; inp.accept = ".json,application/json";
-  inp.onchange = () => { const f = inp.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { let o = null; try { o = JSON.parse(r.result); } catch (e) {} cb(o); }; r.readAsText(f); };
+  let inp = document.getElementById("filePick");
+  if (!inp) { inp = document.createElement("input"); inp.type = "file"; inp.id = "filePick"; inp.hidden = true; document.body.appendChild(inp); }
+  inp.value = "";
+  inp.onchange = () => {
+    const f = inp.files && inp.files[0];
+    if (!f) return;
+    const r = new FileReader();
+    r.onload = () => cb(parseBackup(String(r.result || "")));
+    r.onerror = () => toast("Die Datei ließ sich nicht lesen. Versuch „Text einfügen“.");
+    r.readAsText(f);
+  };
   inp.click();
 }
+const parseBackup = (txt) => { try { return JSON.parse(txt.trim().replace(/^\uFEFF/, "")); } catch (e) { return { bad: true }; } };
+/* Ringzeit-Sicherung anwenden, mit verständlicher Meldung */
+function rzTake(o, prefill) {
+  if (!o || o.bad) return toast("Das ist keine lesbare Sicherungsdatei (.json).");
+  if (o.app === APP_ID) return toast("Das ist eine Ringwaage-Sicherung – die lädst du unter Profil → Importieren.");
+  if (!/^ringzeit/.test(o.app || "") || !o.data || !o.data.profile) return toast("Das ist keine Ringzeit-Sicherung.");
+  rzApply(o.data, prefill);
+  if (ui.onb) { ui.onb.d = { ...ui.onb.d, ...pickPrefill() }; if (lastW()) ui.onb.kg = nf(lastW().kg); }
+  ui.sheet = null; render();
+}
 function importAny(o, prefill) {
-  if (o && o.app === "ringzeit" && o.data) { rzApply(o.data, prefill); return render(); }
-  if (o && o.app === "ringzeit-dev" && o.data) { rzApply(o.data, prefill); return render(); }
+  if (o && /^ringzeit/.test(o.app || "")) return rzTake(o, prefill);
   if (o && o.app === APP_ID && o.data && o.data.profile) {
     return ask("Diese Sicherung ersetzt alle Daten in Ringwaage.", "Sicherung laden", () => { S = hydrate(o.data); save(); toast("Sicherung geladen"); ui.onb = null; });
   }
@@ -1077,9 +1097,13 @@ function importAny(o, prefill) {
 A.rzLocalOnb = A.rzLocal = (v, t, a) => {
   const o = rzLocal(); if (o) { rzApply(o, a === "rzLocalOnb"); if (ui.onb) ui.onb.d = { ...ui.onb.d, ...pickPrefill() }; render(); }
 };
-A.rzFileOnb = A.rzFile = (v, t, a) => {
-  pickFile((o) => { if (!o || !/^ringzeit/.test(o.app || "") || !o.data) return toast("Das ist keine Ringzeit-Sicherung."); rzApply(o.data, a === "rzFileOnb"); if (ui.onb) { ui.onb.d = { ...ui.onb.d, ...pickPrefill() }; if (lastW()) ui.onb.kg = nf(lastW().kg); } render(); });
+A.rzFileOnb = A.rzFile = (v, t, a) => pickFile((o) => rzTake(o, a === "rzFileOnb"));
+/* Ausweg: Text der Sicherung einfügen (z. B. aus Ringzeits Kopier-Ansicht oder der Dateien-App) */
+A.rzPasteOnb = A.rzPaste = (v, t, a) => {
+  ui.sheet = { kind: "html", title: "Ringzeit-Text einfügen", html: `<div class="sub small">In Ringzeit Profil → Exportieren. Kommt ein Textfeld, alles kopieren. Sonst die gesicherte Datei in der Dateien-App öffnen, Text markieren und kopieren. Dann hier einfügen:</div><textarea id="rzTxt" style="min-height:160px;margin-top:8px" placeholder='{"app":"ringzeit", …'></textarea><button class="btn full" style="margin-top:10px" data-act="rzPasteGo" data-v="${a === "rzPasteOnb" ? 1 : 0}">Übernehmen</button>` };
+  render();
 };
+A.rzPasteGo = (v) => rzTake(parseBackup((document.getElementById("rzTxt") || {}).value || ""), v === "1");
 
 /* ---------- Essen ---------- */
 const foodOf = (d) => S.food[d] || [];
@@ -1607,7 +1631,7 @@ function viewMe() {
   // Ringzeit
   h += `<div class="panel"><h2>Ringzeit</h2>${S.rz ? `<div class="sub">Zuletzt übernommen am ${fmtD(S.rz.at)}: ${S.rz.log.length} Trainingseinträge, ${(S.rz.comps || []).length} Termine.</div>` : `<div class="sub">Übernimm Gewichte, Trainingseinheiten und Turniere aus Ringzeit.</div>`}
     <div class="note">So geht's: In Ringzeit unter Profil → Daten → „Exportieren“ die Datei sichern, dann hier auswählen.</div>
-    <div class="acts"><button class="btn" data-act="rzFile">Ringzeit-Datei wählen</button>${rzLocal() ? '<button class="btn sec" data-act="rzLocal">Direkt übernehmen</button>' : ""}</div></div>`;
+    <div class="acts"><button class="btn" data-act="rzFile">Ringzeit-Datei wählen</button><button class="btn sec" data-act="rzPaste">Text einfügen</button>${rzLocal() ? '<button class="btn sec" data-act="rzLocal">Direkt übernehmen</button>' : ""}</div></div>`;
   if ((S.myfoods || []).length) h += `<div class="panel"><h2>Eigene Lebensmittel</h2><ul class="list">${S.myfoods.map((f, i) => `<li><div class="grow">${esc(f.n)}${showNums() ? `<div class="sub small">${n0(f.k)} kcal · ${n0(f.p)} g Eiweiß pro Portion</div>` : ""}</div><button class="x" data-act="delOwn" data-v="${i}" aria-label="Löschen">×</button></li>`).join("")}</ul></div>`;
   // Daten
   h += `<div class="panel"><h2>Daten</h2><div class="sub">Alles bleibt auf diesem Gerät. Sichere regelmäßig, z. B. in iCloud Drive.</div><div class="acts"><button class="btn sec" data-act="export">Exportieren</button><button class="btn sec" data-act="import">Importieren</button></div><button class="btn ghost danger full" style="margin-top:10px" data-act="reset">Alle Daten löschen</button></div>`;
@@ -1659,7 +1683,7 @@ function viewOnb() {
     h += `<div class="brand" style="font-size:34px">Ring<i>waage</i></div><h1>Gewicht, Essen und Erholung – passend zu deinem Training</h1>
       <div class="sub">Ringwaage ergänzt Ringzeit. In ein paar Fragen stellen wir dein Ziel, deine Ernährungsform und deinen Alltag ein. Daraus entstehen deine Zielwerte und ein Wochenplan mit Einkaufsliste. Alles bleibt auf deinem Handy.</div>
       <div class="panel gold" style="margin-top:16px"><h3>Schon Ringzeit-Nutzer?</h3><div class="sub small">Dann übernimm Geburtsdatum, Größe, Trainingstage, Gewichte und Turniere – das spart Tipparbeit.</div>
-      <div class="acts">${loc ? '<button class="btn" data-act="rzLocalOnb">Aus Ringzeit übernehmen</button>' : ""}<button class="btn ${loc ? "sec" : ""}" data-act="rzFileOnb">Ringzeit-Datei wählen</button></div>${S.rz ? `<div class="note gold">✓ Ringzeit-Daten übernommen.</div>` : ""}</div>
+      <div class="acts">${loc ? '<button class="btn" data-act="rzLocalOnb">Aus Ringzeit übernehmen</button>' : ""}<button class="btn ${loc ? "sec" : ""}" data-act="rzFileOnb">Ringzeit-Datei wählen</button><button class="btn sec" data-act="rzPasteOnb">Text einfügen</button></div>${S.rz ? `<div class="note gold">✓ Ringzeit-Daten übernommen.</div>` : ""}</div>
       <button class="btn ghost sm" data-act="import">Ringwaage-Sicherung laden</button>`;
   } else if (st === "you") {
     h += `<h1>Über dich</h1><div class="sub">Für die Berechnung deines Bedarfs.</div>

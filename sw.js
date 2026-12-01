@@ -1,7 +1,7 @@
 /* Ringwaage service worker: offline nutzbar, Updates beim nächsten Start. Fasst nur eigene Caches an –
    Ringzeit liegt auf derselben Adresse (dnsmaur1992.github.io) und behält seine Caches. */
 const PREFIX = "ringwaage-";
-const CACHE = PREFIX + "202612010624";
+const CACHE = PREFIX + "202612010629";
 const FILES = ["./", "index.html", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png", "icon-maskable-512.png"];
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: "no-cache" })))).then(() => self.skipWaiting()));
