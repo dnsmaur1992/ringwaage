@@ -1,0 +1,966 @@
+# Ringzeit Dev – Umsetzungsstand
+
+## Ziel und Basis
+
+- Ziel: `https://github.com/dnsmaur1992/ringzeit-dev`, Pages `https://dnsmaur1992.github.io/ringzeit-dev/`
+- Referenz (nur lesend): `https://github.com/dnsmaur1992/ringzeit`, Stand `ff7a7d8`
+- Vergleichsbasis: `ringzeit-dev` @ `914ed7deed48b045cd3b220d1c0c3dfd4c2e483b` (manuelle Kopie der stabilen App, kein Git-Klon)
+- Lieferweg: Dateien als ZIP aus dem Chat, manueller Upload durch den Betreiber. Kein Push durch Claude.
+
+## Aktueller Teil
+
+| Paket | Teil | Modell | Status |
+|---|---|---|---|
+| W1 | 0 – Entwicklungskopie isolieren | Opus | ABGENOMMEN (03.11.2026, Stand `b8b6443`) |
+| W1 | 1 – Architektur und Vergleichsbasis | Opus | ABGENOMMEN (03.11.2026, Stand `e708335`) |
+| W2 | 2 – Gemeinsamer Kern und Kickboxmodul | Opus (statt Sonnet, wegen Umfang) | ABGENOMMEN (03.11.2026, Stand `b0c5251`) |
+| W2 | 2-B – Wiederaufnahme, Sprachausgabe, klare Texte | Sonnet 5.5 | ABGENOMMEN (03.11.2026, Stand `a7e29d1`) |
+| W3 | 3-Q – Daten- und Belastungskonzept | Opus 5.5 | ABGENOMMEN (03.11.2026, Stand 97bf4f1) |
+| W3 | 3-U – Historie, Belastung, Auswahl | Sonnet 5.5 | ABGENOMMEN (03.11.2026, Stand `5484843`, App-Version 03.11.2026 12:27; Sicherungs-Rückladung nicht von Hand getestet, nur automatisch) |
+| W3 | 3-D – Stabile IDs, strukturierte Dosierung, Timer-Text-Abweichungen | Sonnet 5.5 | ABGENOMMEN (03.11.2026, Stand `e7fb557` inkl. Korrektur „Freier Lauf“, App-Version 03.11.2026 13:50; Altdaten, Full-Contact-Abhärtung und explosive Sätze nur automatisch getestet, auf Wunsch des Betreibers nicht von Hand) |
+| W4 | 4a-Q – Boxquellen und Trainingskonzept | Opus 5.5 | ABGENOMMEN (03.11.2026 15:47, Stand `278b269`; `docs/boxing-concept.md`, `docs/rules-sources.md` R2, T3–T5) |
+| W4 | 4a-U – Boxpläne (Entwicklungsvorschau) | Sonnet 5.5 | ABGENOMMEN (03.11.2026, Stand `a1c2946`, App-Version 03.11.2026 16:32, 164 Tests) |
+| W4 | 4b – Gemeinsame Tipps und Boxeinstieg | Sonnet 5.5 | ABGENOMMEN (03.11.2026 17:27, Stand `e3c44f2`, App-Version 03.11.2026 17:21, 169 Tests) |
+| W5 | 5 – Taekwondoquellen und Grad-/Trainingsmodell | Opus 5.5 | ABGENOMMEN (03.11.2026 18:02, Stand `0d01538`; `docs/taekwondo-concept.md`, `docs/rules-sources.md` R3a–R3d, R4a–R4d; nur Konzept, kein Code) |
+| W5 | 6a – Gürtelbereich und Dobok | Sonnet 5.5 | ABGENOMMEN (03.11.2026 19:45, Stand `86a9b52`, App-Version 03.11.2026 19:13, 186 Tests; Nachbesserungen siehe unten) |
+| W5 | 6b – WT-Pläne | Sonnet 5.5 | ABGENOMMEN (03.11.2026 21:39, App-Version 03.11.2026 21:38, 201 Tests) |
+| W7 | 6c – ITF-D-Pläne | Sonnet 5.5 | ABGENOMMEN (03.11.2026 21:59, Stand `58224bd`, App-Version 03.11.2026 21:47, 206 Tests) |
+| W8 | 6d – Stilbezogene Inhalte | Sonnet 5.5 | ABGENOMMEN (03.11.2026 22:36, Stand `df2ab31`, App-Version 03.11.2026 22:31, 213 Tests; inkl. Nachbesserungen 6d-2 Tipps und 6d-3 Rundentimer) |
+| W8 | 7a – Automatische Gesamtprüfung | Opus 5.5 | ABGENOMMEN (gesichtet 04.11.2026, Stand `07ff90f`) |
+| W8 | 7b – Korrekturen B1–B8 | Opus 5.5 | ABGENOMMEN (04.11.2026 06:43, Stand `6799ac7`, App-Version 04.11.2026 06:24, 223 Tests) |
+| W8 | 7b-2 – Kraft, Kondition, Mobility nach Hauptsport | Opus 5.5 | ABGENOMMEN (04.11.2026 08:47, Stand `11ddc02`, App-Version 04.11.2026 08:06, 227 Tests) |
+| W8 | 7c – Prüflisten, Ablöse-Anleitung, Endlieferung (inkl. 7c-2 ⓘ, 7c-3 Sommer, 7c-4 Gürtelreiter, README) | Opus 5.5 | ABGENOMMEN (04.11.2026 08:47, Stand `11ddc02`) |
+| **W8** | **Gesamtprojekt** | – | **ABGESCHLOSSEN – Gesamtabnahme durch den Betreiber am 04.11.2026 08:47, Stand `11ddc02`, App-Version 04.11.2026 08:06** |
+
+## 4b – Gemeinsame Tipps und Boxeinstieg (Umsetzung)
+
+- **B1 Tipps/Wissenswertes**: dieselbe Anzeige wie beim Kickboxen (Ladebildschirm, Übungshinweise), nach Hauptsport gefiltert. Kickbox-Tipps tragen `k`, Box-Tipps (9) und Box-Fakten (7) `b` (Quellen Olympedia/Wikipedia in den Fakten); Box-Tipps zeigen „Hinweis aus dem Training – im Zweifel mit deinem Trainer abstimmen“ (Trainerprüfung empfohlen).
+- **B2 Kleidung**: blau (links)/rot (rechts) mit weißer Gürtellinie auch im Ladebildschirm und im Onboarding, wenn Hauptsport Boxen.
+- **B3 Ratgeber/Inhalte**: `src/app/34b-guide-box.js` – Themen Handschuhe & Bandagen, Sandsack, Amateurboxen-Geschichte (neutral, mit Quellen), Regeln & Links (DBV-WKB, Stand 01.09.2026, nur verlinkt); Kickbox-/WAKO-Themen (Schienbein, Kampfrichter, Disziplinen, Turniertag, Handschuhe) erscheinen für Boxer nicht, allgemeine Themen bleiben; Materialpflege ohne Schienbeinschutz; Packliste Boxen aus der WKB abgeleitet (eigene Punkte weiter möglich); Tour-Einleitung, Grundlagen-Hinweis und Teilen-Text DE/EN je Sportart; Bandagenvideo des Vereins bleibt für beide Sportarten.
+- **B4 Einstieg und Freigabe**: Onboarding fragt zuerst die Sportart (nur wenn mehr als eine sichtbar), Boxer überspringen die Kickbox-Disziplinfrage; Technik-Test mit Boxbeschreibung (Jab, Cross, Haken, Uppercut, Deckung, Beinarbeit) und reiner Technikbewertung für die andere Sportart ohne Wiederholung des Fitnesstests (`techBy` je Sportart, Verlaufsansicht zeigt weiter den letzten vollständigen Test); Boxen `visible: true`, kein Vorschauhinweis mehr (nur Hinweis „Boxeinheit nach DBV-Regeln“ mit Regel-Link).
+- **Grenzen**: Skizzen für Meiden/Körperhaken noch nicht vorhanden; Boxtipps sind Erinnerungen an bekannte Grundlagen und nicht trainergeprüft; Flexibilitätstest-Beschreibung für Boxer neutraler formuliert (Beinschwung statt Sidekick-Höhe).
+
+## Entscheidungen
+
+- Projektname „Ringzeit Dev“, frische Entwicklungsdaten, kein Altimport (Gesamtauftrag 6A).
+- 03.11.2026, Schritt 0: Dev-App läuft unter `/ringzeit-dev/`. Daten nur lokal auf dem Gerät; Cloud-/Claude-Host-Speicherung abgeschaltet (`CLOUD_SYNC = false`).
+- 03.11.2026, Schritt 0: Sicherungen der stabilen App werden in der Dev-App abgelehnt (Durchsetzung „kein Altimport“); eigene Dev-Sicherungen lassen sich speichern und zurückladen.
+- Kontingent: Wochenlimit setzt dienstags 04:00 zurück.
+- 03.11.2026, Schritt 1: Ordnerstruktur `core/`, `catalog/`, `sports/`, `app/` vom Betreiber als nachvollziehbar bestätigt. Schritt 2 als ein Umbau mit einer Abnahme (2.1–2.3 nur interne Zwischenstände mit Prüfung), weil es eine Entwicklungsversion ist und Rückfallmechanismen vorhanden sind. Übergang über `RZ`-Naht empfohlen (Verträge: `architecture.md` Abschnitt 6).
+- 03.11.2026, Schritt 1: Satzpause, die beim Vor-/Zurückblättern verworfen wird, bleibt in Schritt 2 unverändert; mögliche Korrektur in 2-B (umgesetzt, siehe unten).
+- 03.11.2026, Schritt 2: `RT`, `okEx`/`pickEx` bleiben vorerst in `app/08-plan.js` (mit Planlogik bzw. Profilgrenzen verwoben); Umzug, wenn 3-U/4a sie ohnehin anpassen.
+- 03.11.2026, 2-B (Betreiber: „Android, Deutsch, mehr weiß ich nicht“; übrige Vorschläge unwidersprochen übernommen): Wiederaufnahme mit Dialog (immer, bei Stand älter als 24 h mit Zusatzzeile), Timer pausiert, nichts wird automatisch verbucht; paginierte Satzpause bleibt erhalten, wenn man zur selben Übung zurückkommt; Nackenübung überall „Isometrische Nackenkräftigung – Halteübung“, Dosierung unverändert 4 × 10 s (Text an den Timer angepasst, keine Mehrbelastung – der Full-Contact-Text „15 s, 2 Durchgänge“ entfällt).
+- 03.11.2026, 3-Q (Betreiber): E1 Sportart je Einheit = Hauptsport aus Inbetriebnahme, je Einheit umstellbar (eigene und Verein); E2 Wochenstruktur bleibt, Inhalt aus gewählter Sportart; E3 Turniere/Prüfungen mit Sportart, Turniere jeder Sportart steuern die Belastungsphasen, Gürtelprüfung nur ihr Sport; E4 keine „sonstigen Aktivitäten“, dafür „Freier Lauf“ (Minuten, km, Anstrengung); E5 Dauer und Anstrengung Pflicht, keine Vorauswahl; E6 jede Woche startet mit fester Vorlage, Nicht-Begonnenes verfällt, Ergebnisse steuern Umfang/Intensität auch unbegonnener Einheiten der laufenden Woche, nicht die Tage; E7 Mittelweg: Fitnesstest löst Level aus, Technikteil je Sportart, Level je Sportart, Wettkampfklasse frei wählbar (FC/K1-Fitnesssperre entfällt). Details: `docs/data-load-concept.md`.
+- 03.11.2026, 3-Q-Sichtung: Schutzregeln (Art-Tausch bei KO/Vereins-Sparring/stressiger Woche/Ramadan) bleiben; A1–A4, A8, A9, A11 wie vorgeschlagen; A5 ein Satz = erst links, dann rechts; A6 Nackenprogression bleibt, Text „je Richtung“ + Skizze mit vier Richtungen; A7 Kick-Halten-Timer auf ca. 4 Min.; A10 explosiv bleibt explosiv, langsam bleibt langsam; A12 Satzzahl gilt (3 × 4 Sprints).
+- 03.11.2026, Schritt 1: Vergleichsbasis um vier Profile (Schulter/Rücken, wenig Zeit, 5 Tage, Gürtelprüfung) und zwei Abläufe „Navigieren während des Trainings und Fortsetzen“ erweitert.
+
+## Prüfungen
+
+Schritt 0 (03.11.2026, automatisch, nicht auf echten Geräten):
+- `node --test tests/training.test.mjs`: 105/105 bestanden (vor und nach der Änderung).
+- `node tests/isolation.e2e.mjs` gegen die stabile App `ff7a7d8` in Chromium auf gemeinsamer Origin (localhost): 12/12 bestanden – getrennte Schlüssel, Caches, Service Worker und Manifest; Cloud bleibt aus; eigene Sicherung hin und zurück; stabile Sicherung abgelehnt; Reset und Update der Dev-App lassen stabile Daten und Caches unberührt; Offline-Neustart der Dev-App.
+- Beobachtet: ein Update der *stabilen* App löscht den Dev-Cache (nicht die Dev-Daten); siehe `architecture.md`.
+
+Schritt 1 (03.11.2026, automatisch):
+- `node tests/baseline.mjs`: Vergleichsbasis Kickboxen aufgenommen (12 Profile × ohne/mit Historie × 9 Einheiten + 2 Navigationsabläufe), reproduziert, Empfindlichkeit gegen geänderte Dosierung, Rundenregel und nicht pausierenden Timer geprüft.
+- Bestandstests unverändert 105/105.
+
+Schritt 2 (03.11.2026, automatisch; Zwischenstände lokal geprüft):
+- 2.1 Aufteilung: zusammengesetztes `build/ringzeit.html` byte-gleich zur früheren `src/ringzeit.html`; komprimierte `index.html` bis auf den Versionsstempel byte-gleich zur veröffentlichten; Bestandstests 105/105; Vergleichsbasis identisch; Isolationstest 12/12.
+- 2.2 Kerndienste (`core/format`, `dates`, `random`, `storage`, `fmt`/`fmtS` zusammengeführt): Bestandstests 105/105; neue Modultests 9/9 (u. a. Speicher voll → einmal verdichten, Cloud aus, Cloud-Spiegel mit Testhost, Modulgrenzen); Vergleichsbasis identisch; Isolationstest 12/12.
+- 2.3 Katalog und Kickboxmodul (`catalog/exercises.js`, `sports/kickboxing/*`, `sports/index.js`, `planContext`): Bestandstests 105/105; Modultests 9/9; Vergleichsbasis identisch (24 Profilläufe × 9 Einheiten + 2 Navigationsabläufe); Isolationstest 12/12.
+- Browser-Rauchtest der komprimierten App (Chromium, 390 × 844): Start ohne Konsolenfehler, Speicher lokal unter `ringzeit-dev.v1`, Einheit starten, Aufwärm-Timer läuft.
+- Nicht geprüft: echte Geräte (iOS/Android), Ton/Sprachausgabe, Bildschirmsperre.
+
+2-B (03.11.2026, automatisch; nicht auf echten Geräten):
+- `node --test tests/training.test.mjs tests/core.test.mjs`: 122/122 (113 + 9; neu: Wiederaufnahme ×4, Satzpause beim Blättern, Nackenübung, Ansagen ×2).
+- `node tests/baseline.mjs`: unverändert identisch (24 Profilläufe × 9 Einheiten, 2 Abläufe). Absichtlich geändert, aber von der Vergleichsbasis nicht erfasst: Texte/Name der Nackenübung, Wiederaufnahme, Satzpause beim Blättern, Ansage-Wiederholung – dafür eigene Tests.
+- `node tests/isolation.e2e.mjs ../ringzeit`: 12/12.
+- Chromium (komprimierte App, 390 × 844): Einheit starten → Seite neu laden → Dialog „Training fortsetzen?“ (Dienstag, 3.11. … Schritt 1 von 15) → „Fortsetzen“ → Ablauf an derselben Stelle, Timer auf Pause; keine Konsolenfehler.
+- Android-Sprachausgabe: **nicht reproduziert** (kein Gerät, keine Gerätedaten). Es wurden nur begründete Absicherungen eingebaut, kein Fehler als „behoben“ gemeldet: (1) Sprachcode `de_DE` → `de-DE` (Android meldet Unterstriche; manche Engines wählen sonst die Standardstimme), (2) Stimmenliste beim Start einmal anfordern (Chrome lädt sie verzögert), (3) bei Fehlern (`synthesis-failed`, `language-unavailable` …) bis zu zwei Wiederholungen: nächstbeste Stimme, dann nur Sprache, (4) letzter Fehler erscheint unter Profil → App & Daten → „Stimme der Ansagen“ zur Diagnose. Unverändert: Offline-Stimmen bevorzugt, Online-Stimmen abgewertet, kein Cloud-TTS.
+
+Manuelle Abnahmen:
+- 03.11.2026: 3-D vom Betreiber abgenommen („Ich nehme 3d hiermit ab“; drei Prüfpunkte bewusst nicht von Hand) – Stand `main` @ `e7fb557`, App-Version 03.11.2026 13:50. Korrektur nach Test: bei „Freier Lauf“ war „Intervalle“ mitmarkiert (Fehler aus 3-U), behoben und getestet. **Wochenpaket 3/8 abgeschlossen.**
+- 03.11.2026: 2-B vom Betreiber auf dem Handy (App-Version 03.11.2026 08:34) getestet und abgenommen – Stand `main` @ `a7e29d1` (inkl. Entfernen von `docs/todo-bedienung-akku.md` und `src/core/text.txt`). **Wochenpaket 2/8 abgeschlossen.**
+- 03.11.2026: Schritt 1 vom Betreiber gesichtet und abgenommen – Stand `main` @ `e708335` (`docs/architecture.md`, Vergleichsbasis). Bestätigt: Ordnerstruktur, Übergang über `RZ`, Schritt 2 als ein Umbau. **Wochenpaket 1/8 abgeschlossen.**
+- 03.11.2026: Schritt 0 vom Betreiber manuell getestet und abgenommen („Alle Tests erfolgreich“) – Stand `main` @ `b8b6443`, App-Version 03.11.2026 04:47, Testliste: Dev-Version/Ladebild, frisches Profil, stabile Daten unverändert, eigene installierte App, Sicherung hin/zurück und Ablehnung stabiler Sicherung, Neu starten nur Dev, Offline-Start.
+
+- 03.11.2026, 3-U (Betreiber): Vorauswahlen und vorbelegte Dauer bleiben wie bisher (E5 geändert); Sportwahl wird sichtbar (zurzeit nur Kickboxen); keine interne Testansicht nötig (Dev-App). Umsetzung und Abweichungen: `data-load-concept.md` Abschnitt 9. Schwelle der Bereichsregel 0,35 statt 0,4 (sonst löst hartes Sparring nie aus).
+- 03.11.2026, 4a-Q (Betreiber): B1 Regeln in der App nur verlinkt (WKB-PDF), keine Unzen/Gewichtstabellen · B2 Partnertage = Aufgabensparring, höchstens eine Runde „Freies Touch-Sparring“ (30–40 % Schlaghärte, Partner + Schutz, ab Fortgeschritten, Hinweis „nur nach Absprache mit Trainer“) · B3 keine Abhärtung, dafür Handgelenk & Griff; mehr Beinarbeit und Meiden mit dem Kopf · B4 über 40: 3 × 2 Min., „kein offizielles DBV-Format“. Details `docs/boxing-concept.md`.
+- 03.11.2026, 3-D (Betreiber): A10 nach Vorschlag (in explosiven Blöcken ohne Gewichte nur Schnellkraftübungen mit 3–5 Wdh.; „langsam (3 s ab)“ nur in langsamen Blöcken). Umsetzung und Abweichungen: `docs/data-load-concept.md` §10 (stabile Text-IDs mit Migration in `hydrate`, `core/prescription.js`, A1–A12 und neu A13 Schienbein-Checks). Vergleichsbasis neu aufgezeichnet.
+
+## 4a-U – Boxpläne (Umsetzung)
+
+- **U1 Regeln** (`src/sports/boxing/rules.js`): DBV-Altersklasse nach Kalenderjahr (U13/U15/U17/U19/Erwachsene, §46), Rundenlänge je Klasse (§47, immer 3 Runden, 1 min Pause), Trainingsstandard ohne Turnier (3 × 3 min; jüngere Klassen mit der Rundenlänge ihrer Klasse; über 40: 3 × 2 min, „kein offizielles DBV-Format“), K.o.-Sperre 30 Tage (§89, Hinweis auf Steigerung und Anhang 5), Link zur WKB. Ohne Geburtsjahr gilt „Erwachsene“ (Betreiber, 03.11.2026). Boxen ist als `visible: false, preview: true` registriert.
+- **U2 Technik** (`src/sports/boxing/techniques.js`, `tasks.js`): nur Schläge und gemeinsame Bewegungen aus dem Bestand (keine neuen Skizzen; Skizzen für Meiden/Körperhaken kommen mit 4b), Kombinationen je Level, Konterbausteine mit vorgegebener Gegneraktion, neun Boxaufgaben.
+- **U3 Planer** (`src/app/08-plan.js`): `buildSession` setzt die Sportart der Einheit (`buildSport`); `discOf()` liefert für Boxen „box“, damit keine Kickbox-Disziplinregel greift. Neue Rundenarten „Beinarbeit-Runde“ und „Meiden & Kontern“ (immer mit Gegneraktion, A/B-Rahmen wie bei Partnerrunden); höherer Anteil an Beinarbeit und Meiden. Block „Handgelenk & Griff“ (6 min, fest) statt Abhärtung: Handtuch und Faustschluss immer, dazu eine Übung nach Alter, Level, Einschränkung und Ausrüstung (Faust-Stütz, Faust-Liegestütze, Handgelenk beugen/strecken, Fingerstrecken, Nackenhalten – nie doppelt zur Kraft-Übung); Kinder nur Handtuch und Griff.
+- **U4 Partner**: Aufgabensparring; „Freies Touch-Sparring“ höchstens einmal je Einheit, nicht für Anfänger, Kinder, in Tapering-/Erholungswochen und nicht bei K.o.-Sperre, mit Hinweis „nur nach Absprache mit deinem Trainer und unter Aufsicht“. Kinder sparren nicht mit Partner. Gegneraktionen nur Schläge.
+- **U5 Tests**: Kickbox-Baseline unverändert (24 Profile × 9 Einheiten, 2 Abläufe); neue Tests für Regeln, Daten, Formate, Handgelenkblock, Touch-Sparring, K.o.-Sperre (Boxen 30 Tage, Kickboxen 4 Wochen), Wechsel Boxen ↔ Kickboxen mit gemeinsamer Belastung. Bestehende Tests, die „boxing“ als unfertige Sportart benutzten, nutzen jetzt „taekwondo“.
+- **Entwicklungsvorschau**: Boxen erscheint in der Sportwahl der Einheit und (auf Wunsch des Betreibers, 03.11.2026 16:13) als Hauptsport im Profil, jeweils nur als „Boxen“ beschriftet (die Vorschau ist in der Einheit durch Hinweis und Regel-Link gekennzeichnet); in der Einheit mit Hinweis und Link zum Regelwerk; nicht im normalen Menü und nicht im Onboarding. Mit Hauptsport Boxen entfallen im Profil Disziplin und Fokus, Kopfzeile und Zusammenfassung nennen „Boxen“, Kickbox-Regelmarken werden nicht gezeigt, der Wochenplan nutzt das Boxmuster.
+- **Korrektur nach erstem Test (03.11.2026 16:11)**: In Boxeinheiten tauchte „Kick-Intervalle“ (Kraft/Kondition) auf. Alle Katalogübungen, deren Text Kicks nennt, sind jetzt für Boxen ausgeschlossen (`BOX_NO_EX`: Kick-Intervalle, Einbeinstand mit Kick-Hold, Zeitlupen-Kicks, Kick-Halten, Adduktoren & Spagat, Woodchopper, Copenhagen Plank); ein Test prüft, dass jede Katalogübung mit „Kick“ im Text dort steht.
+- **Meiden-Runde ohne Gegneraussage** (Betreiber, 03.11.2026 16:24): Die Runde „Meiden & Kontern“ nennt nur die Abwehr und den Konter, nicht die Aktion des Gegners (bisher A/B-Rahmen, wirkte wie eine Partnerübung). Beschriftung in der Auswahl nur noch „Boxen“ (Betreiber, 16:28). Echte Gegneraktionen gibt es weiter nur in Partnerrunden. Dehnen/Halteübungen für die Beine bleiben unverändert (Betreiber).
+- **Boxkleidung der Startseiten-Figuren** (Betreiber, 03.11.2026 16:30): Ist die gezeigte Einheit auf Boxen gestellt (Auswahl in der Einheit, sonst gebaute Einheit, sonst Hauptsport), tragen die Figuren Shirt und Hose in einer Farbe mit weißer Gürtellinie: links blau, rechts rot; die Szene zeigt dann die Boxpose (Jab gegen Meiden). Bei Kickboxen unverändert. Vorgezogen aus 4b („Kleidung als Parameter“, `docs/architecture.md`); die Sommer-Badehose wird bei Boxkleidung nicht gezeichnet.
+- **Bekannte Grenzen**: Das Onboarding fragt weiter nur die Kickbox-Disziplin ab (Hauptsport Boxen nur im Profil). Wettkämpfe der Sportart Boxen nutzen das DBV-Format. Keine Skizzen für Meiden/Körperhaken (4b). Keine Gewichtsklassen/Handschuhgewichte (verlinkt). Eigene Kombinationen aus dem Verein (`myCombos`) gelten nur für Kickboxen.
+
+## Offen
+
+- Cacheproblem der stabilen App (siehe oben) – nur per eigenem Auftrag an der stabilen App behebbar.
+- `docs/rules-sources.md` angelegt (3-Q): Trainingsquellen T1/T2 für das Belastungsmodell; Verbandsregeln folgen in 4a-Q/5, WAKO-Fassung weiter unbelegt.
+- 3-U: Technik-Test für eine neue Sportart (nur Technikteil) und die Frage nach dem Hauptsport in der Inbetriebnahme haben noch keine Oberfläche; beides erst sinnvoll, wenn eine zweite Sportart sichtbar ist (Kern `levelFor` ist fertig und getestet).
+- Android-Sprachausgabe: Ursache nicht belegt. Für gezielte Behebung werden Gerät, Android-Version, Browser/installierte App und die Fehlermeldung unter „Stimme der Ansagen“ benötigt.
+- Android-Tonprüfung aus der früheren `docs/todo-bedienung-akku.md` (entfernt) steht jetzt hier.
+
+## 6a – Gürtelbereich und Dobok (Umsetzung)
+
+- **Sichtbarkeit**: Taekwondo steht ab 6a ohne Zusatz „Vorschau“ in allen Sportauswahlen. Einheiten bestehen vorerst nur aus sportneutralen Blöcken (Kraft, Kondition, Beweglichkeit, Abhärtung) mit Hinweis „Taekwondo-Technik und Partnerübungen folgen mit den WT- und ITF-Plänen“; Technik, Formate und Regelprofile kommen mit 6b (WT) und 6c (ITF).
+- **Style** (WT / DTU oder ITF-D) wird im Profil (Ziele → Taekwondo-Grad) und im Onboarding gewählt, nicht je Einheit. Das Onboarding fragt bei Taekwondo Style und aktuellen Grad statt der Kickbox-Disziplin.
+- **Grade**: WT 10.–1. Kup, 1. Dan, unter 15 Jahren 1. Poom statt Dan; ITF-D 10.–1. Kup und 1. Dan; kein höherer Dan, kein Minikup. Grad je Style getrennt, **kein Übertrag**. Ein Grad ändert sich nur durch Ersteintrag, manuelle Korrektur oder eine bestandene Prüfung, die der Betreiber bestätigt („Grad übernehmen?“ – erst nach Ja); Einheiten, Abzeichen und Fitnesstest ändern ihn nie.
+- **Prüfung**: Datum + Zielgrad, Ergebnis bestanden/nicht bestanden, Verlauf (Datum, Style, Grad, Art, Ergebnis). Übersicht je Grad „laut PO“ mit Prüfungsteilen, Formname (nur Name, kein Inhalt; WT: übliche Taegeuk-Folge mit Hinweis, PO nennt nur die Nummer) und Mindestwartezeit als Hinweis (keine Sperre). Teile ohne App-Inhalt: „im Verein vorbereiten“. Kein Bruchtest für unter 15 (WT).
+- **Dobok-Figuren**: Ist Taekwondo gezeigt (Einheit, sonst Hauptsport; Ladebild, Onboarding, Startseite), tragen die Figuren einen weißen Dobok mit V-Kragen; der Gürtel entspricht dem Grad des gewählten Styles (kein Grad = weißer Standardgürtel; Poom rot/schwarz geteilt). Badehose/Saisonschmuck ersetzen den Dobok nicht, keine Logos. Gürtelfarben ITF-D = DTU (Angabe des Betreibers 03.11.2026); die zweite Farbe läuft als Längsstreifen mittig über den ganzen Gürtel (Betreiber, 03.11.2026 19:02), auch am Farbfeld im Profil und an den Gürtelenden.
+- **Technik-Test** Taekwondo: eigene Beschreibung (nur Technik), Stufe je Style.
+- **Sicherung**: `profile.tkd` (Style, Grade, Verlauf, Prüfungen) gehört zum Profil und damit zur Sicherung; `migrate` normalisiert.
+- **Code**: `src/sports/taekwondo/{index,grades}.js`, `src/app/36-tkd-grade.js`; Tests 186 (neu: Grade/Gürtel/Wartezeiten/Formen, Normalisierung, Prüfungsablauf mit Bestätigung, Style-Trennung, Panel, Taekwondo-Einheit, Dobok-/Gürtelfarben, Onboarding, Technik-Test).
+- **Nachbesserung nach erster Sichtung (Betreiber, 03.11.2026 18:56)**: (1) Taekwondo-Einheiten enthielten noch Kickbox-Übungen (Schattenboxen, Kick-Intervalle, Speed-Runden, Kick-Halten, Zeitlupen-Kicks, Beinarbeit „in Kampfstellung“ u. a.) – jetzt per Ausschlussliste `TKDT.NO_EX` (13 Übungen) aus allen Taekwondo-Einheiten entfernt, bis 6b/6c eigene Technikblöcke bringen; neutrale Übungen und die Abhärtung bleiben. (2) Der **Stil (WT/ITF-D)** ist wieder beim Hauptsport einstellbar (Profil → Training), zusätzlich im Gradbereich. (3) **Umschalter „Technik-Namen: Koreanisch / App-Sprache“** (Standard Koreanisch, `profile.tkd.names`, Sicherung/Migration) ist eingebaut; er wirkt auf die Technik-Namen, sobald die WT-/ITF-Pläne (6b/6c) Techniken enthalten, die Sprachausgabe nennt sie immer in der App-Sprache (T4/T5). (3a) **Einheitenart bei Taekwondo** (Betreiber 19:12: „Schattenboxen“ mit Jab/Cross/High Kick trotz Namenseinstellung): die Auswahl in „Einheit anpassen“ bot Technik, Kampf und Partner auch für Taekwondo an und baute damit Kickbox-Kombinationen. Jetzt nur Kraft, Kondition, Mobility; ein Wechsel auf Taekwondo setzt eine unpassende Art auf Kraft, und der Planer wandelt T/C/P bei Taekwondo in Kraft um. Die Kickbox-Technikblöcke bekommen keine koreanischen Namen – die Namen kommen mit den eigenen Technikblöcken (6b/6c). (3b) **Onboarding-Bild** (Betreiber 19:13): bei Taekwondo wurde das Bild auf Höhe 0 zusammengedrückt (fehlte), bei Boxen zeigte es die Kick-Szene – jetzt feste Höhe (`flex-shrink:0`), Boxen zeigt die Boxszene (blau/rot), Taekwondo die Dobok-Figuren, Kickboxen unverändert. (4) **Dobok deutlicher**: reinweiß mit Naht- und Kragenlinien, Weiß-Ärmel mit dunklem Rand, Kopf und Fäuste in Hautton, keine Handschuhe bei Taekwondo-Figuren.
+- **Bekannte Grenzen**: keine Taekwondo-Techniken/Drills/Regelprofile (6b/6c); Tipps/Fakten nur allgemein (6d); Abhärtung: neue Bereiche kamen mit 6b; das Onboarding-Bild bei Boxen ist angepasst (3b).
+
+## 6b – WT-Pläne (Umsetzung)
+
+Entscheidungen 1–10 (Vorschläge des Auftragnehmers, vom Betreiber unverändert übernommen):
+
+1. **Geltung**: 6b nur für WT / DTU. ITF-D bleibt bei Kraft, Kondition, Beweglichkeit (S/K/M) bis 6c; die Typauswahl blendet T/C/P dort aus, der Planer macht daraus S.
+2. **Freischaltung** (`src/sports/taekwondo/techniques.js`, `allowed(id, ctx)`): Grundtechniken (Ap-chagi, Dollyeo-chagi Rumpf, Yeop-chagi, Mireo-chagi, Jireugi Rumpf, Schritte) von Anfang an; ab Level 1: Dollyeo Kopf, Nae-chagi, Ban-dal, Drehschritt; Dwi-chagi nicht unter 19; Dwi-huryeo-chagi ab Level 1 und höchstens 6. Kup (oder ohne Grad); Sprungtritte ab Level 1 und höchstens 4. Kup; Kinder unter 13 nur Grundtechniken; Knie-/Sprunggelenkbeschwerden entfernen die riskanten; ohne Grad zählt nur das Level.
+3. **Technik (T)**: Tritttechnik mit Kombinationen aus 2–4 Techniken (Empfehlung, keine Regel); die ersten Runden ohne Kopftritte.
+4. **Technik & Kondition (C)**: Tritt-Intervalle, Schattentritte, Seil, Pratzenrunden.
+5. **Sparring (P)**: Pratzen, Schrittsparring, Situationssparring, Konter, freies technisches Sparring (nur Touch, höchstens 1 Runde, 50 %, Schutzausrüstung, mit Trainer, ab Level 1, nur mit Partner); Kinder nur Pratzen und Schrittsparring.
+6. **Namen**: Technikname Koreanisch (WT-Umschrift) als Vorgabe, umschaltbar auf App-Sprache (Profil → Hauptsport und Taekwondo-Grad); Ansagen immer in App-Sprache; allgemeine Übungen bleiben DE/EN.
+7. **Abhärtung**: pro Einheit ein Handbereich (Faust/Knöchel, Handkante, Finger) und ein Beinbereich (Schienbein, Fuß), neue Übungen `tkEdge`, `tkTips`, `tkFoot`, `tkBall` (nur Taekwondo); Kinder/Jugend nur sanfte Solo-Varianten; Schläge mit Handschuh/Pratzen („Geraden“) gehören nicht dazu.
+8. **WT-Format** (`rules.js`): 3 × 2 min / 1 min Pause (Jugend B–D und Masters 3 × 1:30), Altersklassen nach WOZ 4.1; K.o.-/Kopftreffer-Sperre nach Alter 30/40/50 Tage (WOZ 17.3). ITF-D weiter 30.
+9. **Wochenmuster**: wie beim Boxen (T zuerst, dann S, P, K, C, M).
+10. **Tests** inkl. Beispiele (Kind 10 J./8. Kup; 16 J./4. Kup).
+
+Weitere Änderungen:
+- **Fehlerbehebung Mobility**: gewählte Ausrüstung „Widerstandsbänder“ wird in Mobility-Einheiten jeder Sportart bevorzugt (Aufwärmen und Mobility-Block). Dadurch änderte sich die Baseline Kickboxen nur bei Mobility-Einheiten zuhause (zwei Profile); die Baseline wurde neu aufgenommen, sonst identisch.
+- **Sichtung 03.11.2026 20:37**: Unter Turniere wurde bei Eintragssportart Boxen noch „Gürtelprüfung“ angeboten – Boxen hat keine Gürtelprüfung, der Umschalter ist dort ausgeblendet und der Eintrag immer „Turnier“ (Tests 197).
+- **Sichtung 03.11.2026 20:42**: Die Fußzeile der Heute-Seite verlinkte immer die WAKO. Jetzt je Hauptsport: Kickboxen WAKO Deutschland, Boxen DBV-Wettkampfbestimmungen (WKB), Taekwondo WT die DTU-Wettkampfordnung, ITF-D die ITF-D-Wettkampfordnung (Quellen R2, R3b, R4b); der Hinweis „Boxeinheit nach DBV-Regeln. Regelwerk (DBV-WKB)“ in der Boxeinheit entfällt deshalb; der Rechtstext nennt allgemein „Regelwerke deines Verbands“ (Tests 198).
+- **Sichtung 03.11.2026 20:57**: Taekwondo-Tritte tragen jetzt V/H (vorderes/hinteres Bein) wie beim Kickboxen: Mireo-chagi vorderes Bein; Dwi-chagi, Dwi-huryeo, Ban-dal und Sprungtritte hinteres Bein; bei den übrigen wechselt die Seite in der Folge. Eigene Legende. Handtechniken (Jireugi) sind bei WT bewusst selten (unter 8 % der Techniken, WT wertet nur Faust zum Rumpf); die volle Handtechnik kommt mit ITF-D in 6c (Tests 199).
+- **Sichtung 03.11.2026 20:59**: Neues Element „Stellungswechsel (kleiner Hüpfer)“, koreanisch Bal-bakkum (Quelle: nbtkda.com/footwork, US-Verband; nicht durch WT/DTU belegt), ab Level 1, in Kombis und Fußarbeit. Ein echter Sprung ohne Bodenkontakt ist in der Quelle nicht beschrieben; das Element bleibt deshalb ein flacher Wechsel mit kleinem Hüpfer.
+- **Sichtung 03.11.2026 21:11**: Serien (schnelle Tritte ohne Absetzen) erscheinen als ein gestrichelt umrandeter Chip mit Pfeilen und festem V/H je Tritt: Dollyeo V → H, Ban-dal V → Dollyeo V, Yeop V → Dwi H → Bal-bakkum, Ap V → Dollyeo H, Dollyeo H → V. Ab Level 1, nie für Kinder, Freischaltung = strengste Grenze der Teile (z. B. kein Dwi-chagi unter 19, nicht mit Knie-/Sprunggelenkbeschwerden). Die Ansage nennt die Teile am Stück mit „vorne/hinten“. Daten `SERIES` in `techniques.js` (Tests 200).
+- **Sichtung 03.11.2026 21:37**: Kickketten wachsen mit dem Level: Anfänger höchstens 3 Tritte, Fortgeschritten bevorzugt ab 3, Wettkampf bevorzugt ab 4 und bis 6 Tritte (Serien zählen mit ihren Teilen); Kinder höchstens 3 Elemente. Verband/Disziplin je Einheit: laut Betreiber mit 6c (Tests 201).
+- Die Boxen-Legende („V vorne / H hinten, Schläge … Kopf“) erscheint nicht mehr in Taekwondo-Einheiten.
+- **Code**: neu `src/sports/taekwondo/{techniques,rules,all}.js`; geändert `08-plan.js`, `13-training-flow.js`, `25-announcer.js`, `36-tkd-grade.js`, `15-player.js`, `38-events.js`, `06-storage.js`, `src/core/prescription.js`; Tests 201 (neu: Freischaltung, Einheiten je Profil, Namensumschalter, Sparringaufgaben, Format/Sperre, ITF, Abhärtung, Bänder).
+- **Bekannte Grenzen**: WT Art. 14 (verbotene Handlungen) in der Fassung ab 01.06.2026 nicht gesehen (R3a bleibt); keine Gewichtsklassen, keine Wertungstabellen.
+
+## 6c – ITF-D-Pläne (Umsetzung)
+
+Entscheidungen 1–11 (Vorschläge des Auftragnehmers, vom Betreiber am 03.11.2026 21:40 unverändert übernommen):
+
+1. **Typen**: ITF-D bekommt Technik, Technik & Kondition, Sparring, Kraft, Kondition, Mobility und dasselbe Wochenmuster wie WT; eigene Inhalte in `src/sports/taekwondo/itf.js`, keine umbenannten WT- oder Kickbox-Pläne.
+2. **Namen**: ITF-Schreibweise nur für Begriffe der ITF-D-PO und der ITF-Wettkampfregeln (Ap Chagi, Dollyo Chagi, Yop Chagi, Dwit Chagi, Bandae Dollyo Chagi, Twimyo Dollyo/Yop Chagi, Ap Joomuk Jirugi, Sambo-/Ibo-/Ilbo-/Jayu-Matsogi, Hosinsul). Axttritt, Sicheltritt, Schiebetritt, Faustrücken-Schlag, Schritte und Stellungswechsel stehen nur auf Deutsch/Englisch (D4: keine erfundenen koreanischen Begriffe). Umschalter Koreanisch/App-Sprache gilt auch hier.
+3. **Freischaltung** (`ITFT.allowed`): Grundtritte und Fauststoß von Anfang an; ab Level 1 Kopftritte, Faustrücken, Axt-, Sichel-, Drehschritt; Rückwärts- und Drehhakentritt ab Level 1 und höchstens 4. Kup, nicht unter 19; Sprungtritte (Twimyo) ab Level 1 und höchstens 2. Kup (Kyok-Pa-Liste, R4a), für Jugendliche erlaubt, für Kinder unter 13 nicht; Knie-/Sprunggelenkbeschwerden entfernen die riskanten; ohne Grad zählt nur das Level. Der Kup stammt aus dem ITF-Grad der Einheit, nicht aus dem WT-Grad.
+4. **Gewichtung**: Hand-Fuß-Verbindungen, Hand ungefähr 20–50 % der Elemente (Test), Ketten wachsen mit dem Level wie bei WT; Belastungsbereiche wie im Konzept (Beine 0,40, Arme 0,25, Rumpf 0,15, Ausdauer 0,20).
+5. **Partner**: Pratze Hand-Fuß, Sambo-Matsogi (ab 12 J.), Ibo-Matsogi (ab 12 J., höchstens 5. Kup), Ilbo-Matsogi (ab 12 J., höchstens 3. Kup), Jayu Matsogi (Leichtkontakt, ab 12 J., Level 1, Schutzausrüstung, höchstens eine Runde, mit Trainer); Kinder unter 12 nur Pratze und Semikontakt-Drill (Punkt-Stopp) (T11). Ohne eingetragenen Grad brauchen die Kup-abhängigen Drills Level 1.
+6. **Tul und Selbstverteidigung**: Tul-Namen nur als Liste in der Prüfungsvorbereitung (6a); eine langsame Hosinsul-Aufgabe ab Level 1 und ab 12 Jahren mit dem Hinweis „im Verein vertiefen“.
+7. **Format** (`itfFormat`): Erwachsene und ab 14 J. 2 × 2 min / 1 min Pause, 10–13 J. 2 × 1:30 / 45 s, 8–9 J. 2 × 1 min / 30 s, unter 8 kein Format (R4c, Fassung 22.03.2026); Altersklassen D/C/B/A-Jugend nach WO 2.5; K.o.-Sperre weiter 30 Tage.
+8. **Verband/Disziplin pro Einheit** („Einheit anpassen“): Zeile „Verband (nur diese Einheit)“ bei Taekwondo (WT / DTU oder ITF-D) und „Disziplin (nur diese Einheit)“ bei Kickboxen (Full Contact und K1 nicht unter 15 Jahren); die Einheit speichert `tstyle` bzw. `disc`, das Profil bleibt unverändert; Namen, Technik, Kup, Level und Aufgaben richten sich nach dem Style der Einheit; Neuerstellen und Zurücksetzen behalten ihn.
+9. **Gürtelfarben ITF-D**: unverändert aus 6a (Angabe des Betreibers).
+10. **Tipps/Fakten**: weiter nur die allgemeinen Tipps; Taekwondo-spezifische Tipps und Ratgeber kommen mit 6d (nichts Unbelegtes angezeigt).
+11. **Tests** (206): Freischaltung, ITF-Namen, Einheiten je Profil (Erwachsener 5. Kup, Kind 9 J., Jugendlicher 16 J. 4. Kup, Knie), Partneraufgaben nach Kup/Alter, Format, Einheitenstil/-disziplin, kein Leck nach dem Bauen.
+
+Weitere Änderungen:
+- Der Hinweis „ITF-D-Technik und Partnerübungen folgen mit den ITF-Plänen“ und die Beschränkung auf S/K/M entfallen; Onboarding-Text angepasst.
+- Fehlerbehebung Anzeige: die Altersklasse des Wettkampfformats in der Turnierliste zeigte für WT und Boxen „undefined“ (fehlende Bezeichnungen); jetzt D-/C-/B-/A-Jugend, U13–U19, Erwachsene. WT-Klassen heißen intern `td`/`tc`/`tb`/`ta`/`s`/`v`.
+- `src/sports/taekwondo/itf.js` (neu), `rules.js` (itfFormat), `index.js` (Muster), `08-plan.js`, `13-training-flow.js`, `14-guided-training.js`, `25-announcer.js`, `36-everyday.js`, `36-tkd-grade.js`, `37-training-mode.js`, `38-events.js`, `07-fitness-test.js`, `01-overview-i18n.js`, `src/modules.js`, `src/app/00-imports.js`.
+- **Bekannte Grenzen**: Tul-Ablauf und Hosinsul-Inhalte (nur Namen/Hinweis); die Zuordnung Tul/Partnerform je Kup (D3) ist nicht am Original geprüft; ITF-Tipps, Fakten und Ratgeber folgen mit 6d.
+
+## 6d – Stilbezogene Inhalte (Umsetzung)
+
+Entscheidungen 1–9 (Vorschläge des Auftragnehmers, vom Betreiber am 03.11.2026 unverändert übernommen):
+
+1. **Tipps und Fakten**: neue Markierung `tk` (`true` = beide Stile, `"wt"` / `"itf"` = nur dieser Stil) in `02-tips.js`: 6 gemeinsame, 4 WT- und 4 ITF-Tipps; 2 gemeinsame, 3 WT- und 2 ITF-Fakten mit Quelle. Taekwondo zeigt die allgemeinen Tipps plus `tk` des gewählten Stils; Kickboxen und Boxen zeigen nie `tk`-Einträge (Filter in `10-loader.js`).
+2. **Faktenquellen**: Namensbedeutung und Grade (Wikipedia „Taekwondo“); WT: Gründung 1973, erste WM Seoul, Umbenennung 2017, IOC-Anerkennung 1980, Demonstrationssport 1988/1992, Medaillensport seit 2000 (taekwondonation.com, Olympedia), DTU-Mitgliedschaften (Wikipedia); ITF: 22.03.1966 Seoul, Choi Hong-hi, Sitz Wien seit 1985, ITF-D vertritt sie in Deutschland (Wikipedia). Keine Regelquellen, geprüft am 03.11.2026 per Suche.
+3. **Ratgeber** (`34c-guide-tkd.js`, stilabhängig, aus den Sportmodulen gebaut): Gürtel binden & Dobok, Grade & Prüfung (Wartezeiten, Formen/Tul aus `TKDT.WAIT`/`WT_FORM`/`ITF_TUL`, kein Doppelstand), Begriffe (nur Techniken mit belegtem Namen aus `TKDT.TECH` / `ITFT.TECH`), Geschichte & Verbände (neutral, mit Quellen). Dazu die gemeinsamen Themen (Mythen, Runde, Mentales, Schlaf); ohne Kickbox-Themen (Schienbein, Kampfgericht, Disziplinen, Turniertag, Handschuhe, Anfängerfehler) und ohne Bandagieren.
+4. **Verbandslinks**: Ratgeberseiten können `links` tragen (DTU-Regelwerke, ITF-D PO und WO); sie öffnen außerhalb der App.
+5. **Pflege und Erste Hilfe** für Taekwondo ohne Handschuhe, Bandagen und Thai-Öl; K.o.-Zeile ohne „WAKO-Sperre“. Die Chip-Verknüpfung „Bandagieren“ in der Einheit und die Ratgeberzeile entfallen bei Taekwondo; Kickboxen und Boxen unverändert.
+6. **Packliste** je Stil (`itemsWt`, `itemsItf` mit Hinweis): aus WT-Wettkampfregeln Art. 4 / DTU WOZ 2.4–2.5 und ITF-Turnierregeln / ITF-D WO 5.2.
+7. **Tour, Teilen, Profilhinweis**: eigene Taekwondo-Texte (`tourIntroTkd`, `tourBasicsTkd`, `tourProfTkd`, `shareTextTkd`, `psec.guideTkd`, `guide.hintTkd`); keine WAKO-Formulierung in Taekwondo.
+8. **Sicherung**: der Export enthält das ganze Profil (Stil, Grade, Historie, Prüfungen, Namensart); Stilwechsel verliert nichts (Test).
+9. **Tests** (212): Tipps/Fakten nach Sport × Stil × Sprache, Ratgeber je Stil und Sprache ohne Kickbox-Wörter, Quellenlinks, Wartezeiten/Formen aus den Moduldaten, Packliste je Stil, Tour-/Share-Texte, Stilwechsel, 390-px-Ansicht (von Hand mit Playwright geprüft).
+
+Weitere Änderungen: `02-tips.js`, `10-loader.js`, `34-guide.js`, `34b-guide-box.js`, `34c-guide-tkd.js` (neu), `35-packing.js`, `13-training-flow.js`, `15-player.js`, `18-tour.js`, `31-install-share.js`, `01-overview-i18n.js`, Tests.
+- **Bekannte Grenzen**: Gürtelbinden und Dobok-Pflege sind allgemeine Praxis (Trainerprüfung empfohlen); die Namensbildung 1950er-Jahre ist bewusst ohne genaues Jahr; Tul-/Partnerform je Kup (D3) weiter nicht am Original geprüft.
+
+Nachbesserungen nach der Sichtung:
+- **6d-2** (03.11.2026 22:23): sechs Tipps mit Box-Technik (Haken ×2, Uppercut, Jab, Cross) bzw. „Füße nie kreuzen“ erscheinen bei Taekwondo nicht mehr (Markierung `nt`).
+- **6d-3** (03.11.2026 22:31): Freier Rundentimer folgt dem Hauptsport. Kickboxen unverändert (WAKO, K1 …); Boxen: „Amateur“ (DBV-Format nach Alter) plus Sparring, Pratzen, HIIT, Profi; Taekwondo: „WT-Kampf“ bzw. „ITF-Kampf“ (Format nach Alter aus `wtFormat`/`itfFormat`) plus Sparring, Pratzen, HIIT. Voreinstellung = Kampfformat des Sports; gespeicherte eigene Werte bleiben. Coach-Ansagen nutzen bei Taekwondo und Boxen die Techniknamen der Sportart (vorher Kickbox-Namen). Dateien: `27-free-timer.js`, `38-events.js`, `01-overview-i18n.js`, Tests.
+
+## 7 – Gesamtprüfung (Umsetzung)
+
+Unterteilung (Betreiber, 03.11.2026 22:40, Empfehlungen übernommen): 7a automatische Gesamtprüfung und Prüfbericht, 7b begrenzte Korrekturen nur freigegebener Befunde, 7c Geräte- und Trainer-Prüfliste, Delta- und Komplett-ZIP, Ablöse-Anleitung (nur Doku), Stopp für die Gesamtabnahme. Android: nicht belegt (kein Gerät). iPhone: installierte App.
+
+- **7a**: `docs/final-check.md` (Belege getrennt nach automatisch, Gerät, fachlich); neue Prüfskripte `tests/final-check.mjs` (Ablauf-Matrix, H1–H9) und `tests/final-browser.cjs` (Ansichten 390 px, Offline, frisches Profil). App-Code unverändert.
+
+- **7b** (Freigabe „Alles ja“ 04.11.2026 06:11; Betreiber testet stichprobenartig): Korrekturen B1–B8 siehe `docs/final-check.md` Abschnitt 2b. Dateien: `core/history.js`, `sports/taekwondo/index.js` (dayPatternWt), `app/00-imports.js`, `08-plan.js`, `13-training-flow.js`, `14-guided-training.js`, `15-player.js`, `21-sheet.js`, `30-focus-blocks.js`, `33-dose.js`, `38-events.js`, `01-overview-i18n.js`, `tools/build_pwa.py`, `installieren.html`, `README.md`, Tests. Angepasste alte Tests (gewollte Änderung): Boxen ohne Körperabhärtung → nur im Zähigkeitsblock; WT-Wochenmuster T S P M; Titel „Handgelenk & Griff“ für Level 0.
+
+- **7c** (Auftrag 04.11.2026 06:44): `docs/geraete-checkliste.md` (iPhone, installierte App; Android nicht belegt), `docs/trainer-pruefliste.md` (Regelwerke A1–A5, Trainingsinhalte B1–B8, Ratgeber C1–C5), `docs/abloesung.md` (Weg 1 empfohlen: Code übernehmen, Daten bleiben; Datenübernahme-Test vor der Ablösung Pflicht; Cache-Präfix; Rückweg). Endlieferung: Delta-ZIP (nur 7c) und Komplett-ZIP des Endstands. Keine Veröffentlichung, keine Ablösung.
+- **Abnahmen nach 7c**: 7c-2 (ⓘ) und 7c-4 (Gürtelreiter) vom Betreiber am 04.11.2026 08:05 bestätigt; README und Banner am 04.11.2026 08:01.
+- **7b-2** (Freigabe 04.11.2026 08:04, Vorschlag 06:52): Übungsauswahl für Kraft, Kondition, Schnellkraft und Mobility bevorzugt je Sportart eine eigene Liste (`SPORT_FOCUS` in `08-plan.js`; Bonus für etwa drei von vier Fokus-Übungen je Auswahl, damit Abwechslung bleibt). Boxen: Rumpfrotation, Schulter, Griff, Nacken, explosive Liegestütze; Kondition mit Schatten- und Sacksprints, Band-Punches, Speed-Runden, Seil, Bear Crawl; Mobility Schultern/Brustwirbelsäule/Nacken. WT: Einbein, Sprungkraft dosiert, Hüfte/Adduktoren; Kondition Kick-Intervalle, Skater, Sprints, Treppen, Seil; Mobility aktiv. ITF: Einbein und Sprung wie WT plus Schlag-Explosivität und Rumpf; Mobility Hüfte und Schultern. Grundübungen (Kniebeuge, Drücken, Rudern/Stütz) bleiben in allen Sportarten gleich (Vergleichbarkeit), Fokusblöcke und Ausrüstung haben Vorrang, Einschränkungen und Alter filtern weiter. Gemessen: bei Boxen, WT und ITF 87–100 % der Zusatzplätze aus der eigenen Liste, je 4–6 verschiedene Übungen; Kickboxen unverändert (Baseline identisch). Test „7b-2“.
+- **7c-2** (Fehlerbericht Betreiber 04.11.2026 06:55): Das ⓘ an den Übungen öffnete seit 3-D nichts mehr, weil die Text-ID beim Klick in eine Zahl umgewandelt wurde (`38-events.js`). Behoben, mit Test über alle Sportarten (224 Tests). Jahreszeit- und Feiertagsbilder für alle drei Outfits geprüft (Kickboxen, Boxen, Dobok): Mützen, Teilchen und Motive erscheinen bei allen; die Sommer-Badehose gibt es nur ohne Sportkleidung (so gewollt); mit ausgeschaltetem Design gibt es keine Jahreszeit-Elemente.
+- **7c-3** (Wunsch Betreiber 04.11.2026 07:26): Sommer ohne Badehose; stattdessen eine Palme im Hintergrund links (höher als die Figuren) und ein gestreifter Liegestuhl rechts – bei allen Outfits, nur auf der Startseite (die Lade- und Inbetriebnahme-Bilder haben keinen Hintergrund). Test „7c-3“ (225 Tests).
+- **7c-4** (beim Erzeugen der README-Bilder gefunden, 04.11.2026): Test → „Gürtelprüfung“ zeigte bei Hauptsport Taekwondo und Boxen das Kickbox-Programm (BFVKB-Gurte). Jetzt zeigt der Reiter bei Taekwondo den Taekwondo-Gürtelbereich des Stils; Boxen hat keinen Gürtelreiter (nur Fitnesstest), die Tour sagt dort „Fitnesstest“. Test „7c-4“ (226 Tests).
+- **README neu** (Wunsch Betreiber 04.11.2026 07:35): Banner mit drei Sportarten, Verbands-Badges, Tabelle „Drei Sportarten auf einen Blick“, neue Screenshots aus der App (Taekwondo, Boxen, ITF, Gürtelbereich, Ratgeber, Rundentimer), Funktionen je Sportart gekennzeichnet, Gesamtprüfung bei den Prüfbefehlen, Übersicht der Dokumentation. Neue Bilder: `docs/banner.jpg` (ersetzt), `docs/{kb,box,tkd}-heute.jpg`, `docs/{tkd,itf,box}-einheit.jpg`, `docs/tkd-guertel.jpg`, `docs/tkd-ratgeber.jpg`, `docs/tkd-timer.jpg`.
+
+## Gesamtabnahme (04.11.2026 08:47)
+
+- Abgenommen: alle Teile 0–7 (W1–W8) einschließlich 7b-2, 7c-2, 7c-3, 7c-4, README und Banner.
+- Geräteprüfung iPhone (installierte App), Betreiber 04.11.2026: G8 Wiederaufnahme, G11 Offline, G13 Trennung von der stabilen App bestanden; laufende Nutzung seit Projektbeginn ohne Fehler. Android: nicht belegt.
+- Automatisch belegt am Endstand: 227 Tests, Baseline Kickboxen identisch, Isolation 12/12, Ablauf-Matrix 648 Einheiten ohne Befund, H1–H9 OK, Ansichten 390 px DE/EN, Offline-Start, Inbetriebnahme je Sportart.
+- Offen und nicht blockierend: Trainer-Prüfliste (`docs/trainer-pruefliste.md`), Android, Altdaten-Test vor einer Ablösung (`docs/abloesung.md`).
+- Nicht ausgeführt: keine Veröffentlichung oder Ablösung der stabilen App.
+
+## Nach dem Abschluss
+
+- **Altdaten-Test** (Auftrag Betreiber 04.11.2026 08:57, mit seiner Sicherung der stabilen App): bestanden. Ergebnis und Befund siehe `docs/abloesung.md` 3b. Vor dem Release müssen die Texte unter „Was ist neu“ neu geschrieben werden.
+- **7d** (Wunsch Betreiber 04.11.2026 09:05): „Sparring“ ist auch in der einfachen Ansicht wählbar (bisher nur in der ausführlichen; Verhalten aus der stabilen App). Gesperrt bleibt es nach einem K.o. und bei Kindern. Test „7d“, alter Test angepasst (228 Tests).
+- **7e** (Freigabe 04.11.2026 09:17; Frage des Betreibers: WT wird im Vollkontakt gekämpft): WT ab 16 Jahren und Level 1, nie in Entlastungs-, Taper- oder Erholungswochen: jede zweite Sack- bzw. Pratzenrunde als **Wirkungsrunde** („der PSS wertet nur Treffer mit Wucht“); in der Abhärtung jede zweite Einheit **Rumpf** statt Handbereich (Rumpf an den Sack, sonst Spannung & Ausatmen; die Bauch-Abhärtung mit Partner nennt Handschuhe und Körperhaken und passt nicht zu WT); die **härtere Abhärtungsdosis** wie bei Full Contact. Klarstellung: Die „härtere Kondition“ bei Full Contact/K1 ist in der App die härtere Abhärtungsdosis, Konditionseinheiten selbst sind dort nicht dichter; WT bekommt genau das. Freies Sparring bleibt bei 50 % (T14), Kinder, ITF, Boxen unverändert; Hinweis in WT-Sparring-Einheiten zum Vollkontakt im Wettkampf. **Schutzausrüstung**: in Sparring-Einheiten mit Partner zusätzlich die Liste je Sportart (Kickboxen, WT, ITF; Boxen wie bisher), in Technik-Einheiten mit Partnerrunden „Partnerübungen: Mundschutz …“; alle als Sicherheitshinweis (auch in der einfachen Ansicht). Die Kickbox-Baseline wurde neu aufgenommen: 41 Abweichungen, ausschließlich die neuen Hinweise, Pläne unverändert. Tests „7e“ (2), alter Abhärtungstest angepasst (230 Tests).
+- **7f** (Freigabe 04.11.2026 09:39; Rückmeldung: zu wenige WT-Kickketten): Ursache: Die WT-Runden wechselten Schatten, Beinarbeit, Sack, Ausweichen; die erste Schattenrunde ist ohne Kopftritte und fiel kurz aus – oft hatte nur die Sackrunde eine lange Kette (gemessen L2: nur 28 % mit 3+ Kicks). Jetzt: WT ab Level 1 mehr Kettenrunden (Schatten, Sack, Beinarbeit, Schatten, Ausweichen, Sack bzw. mit Partner Pratze, Pratze, Beinarbeit, Pratze, Ausweichen), Aufwärmrunde mit Rumpf-Ketten (L1 ≥ 2, L2 ≥ 3 Kicks), nach Kontern ab Level 1 manchmal eine kurze Kette. ITF (abgeschwächt): 7 neue Hand-Fuß-Ketten, Längenregel eine Stufe milder. Kickboxen (deutlich abgeschwächt): ab Level 1 etwa jede fünfte Kombination eine Kickkette (`KICK_CHAINS`: 2 Kicks, ab Level 2 auch 3; Low Kick nur in Kick Light und K1; nicht für Kinder, nicht bei Knie/Sprunggelenk). Gemessen: WT L1 60 % mit 3+ Kicks, L2 55 % mit 4+ Kicks; ITF L2 50 % mit 3+; Kickboxen 18–23 % reine Kickketten, Level 0 unverändert. Kickbox-Baseline gewollt neu aufgenommen (nur Profile ab Level 1 betroffen). Test „7f“ (231 Tests).
+- **7g** (Auftrag 04.11.2026 10:10: „mach aus allen UNDs ein ODER“): Taekwondo-Freigabe **Level ODER Gürtel**. Bisher brauchten Dreh- und Sprungtritte Fortgeschritten **und** einen Mindest-Kup. Jetzt genügt eines davon: WT Drehhakentritt ab Fortgeschritten oder 6. Kup, Sprungtritte ab Fortgeschritten oder 4. Kup; ITF Rückwärts- und Drehhakentritt ab Fortgeschritten oder 4. Kup, Sprungtritte ab Fortgeschritten oder 2. Kup (`allowed()` in `techniques.js` und `itf.js`). Ohne eingetragenen Gürtel zählt weiter nur das Level. Kopftritte und die übrigen Level-1-Techniken haben keinen Gürtelweg und bleiben ans Level gebunden; Alters-, Kinder- und Knie/Sprunggelenk-Sperren bleiben. Damit Einsteiger mit hohem Gürtel die freigegebenen Tritte auch im Plan sehen, nimmt `tkdCombo` zusätzlich die höheren Kombinationen auf, die eine nur durch den Gürtel freigegebene Technik enthalten und sonst ganz erlaubt sind (`byGrade()`). Beifang aus 7f behoben: (1) Full Contact hatte selten (≈ 0,15 %) nur eine Runde mit Körpertreffer, wenn Kickketten die Fauststoß-Kombinationen verdrängten – jetzt beginnt dann eine Kickkombination mit Cross zum Körper; (2) die Kickketten berücksichtigten den Plan-Fokus nicht, „mehr Boxen“ wirkte kaum noch (Kick-Anteil 0,42 statt 0,35) – jetzt Ketten bei „mehr Boxen“ 8 %, ausgewogen 22 %, „mehr Kicks“ 30 %. Der 7e-Test zählt 40 statt 20 Einheiten (Zufallsgrenze). Tests angepasst (6b, 6c ×2, 7b B8), neuer Test „7g“ (232 Tests); Kickbox-Baseline unverändert.
+- **7h** (Freigabe 04.11.2026 11:44; Befund: WT auf Wettkampf-Level hatte Drehhaken- und Sprungtritte nur in etwa 2 % der Kombinationen, weil ab Level 2 lange Ketten bevorzugt werden und kaum eine davon solche Tritte enthielt): WT-Pools ergänzt – Level 1: „Dollyeo → Dollyeo → Dwi-huryeo“, „Ap → Dollyeo → Sprung-Dollyeo“, „Yeop → Dollyeo → Dwi-huryeo“; Level 2: „Dollyeo → Dollyeo Kopf → Dwi-huryeo → Dollyeo“, „Ap → Dollyeo → Sprung-Dollyeo → Dollyeo Kopf“. Die Zusatzkombinationen über den Gürtel (7g) kommen bei Einsteigern nur noch in etwa jeder fünften Kombination, damit der Einsteiger-Pool der Kern bleibt. Gemessen (WT, Erwachsene, Schatten): Level 1 19 %, Level 2 18 % (auch mit 10. Kup), Einsteiger mit 4. Kup 20 %, Aufwärmrunde ohne Kopftritte 7 %; unter 19, Kinder, Knie/Sprunggelenk und Einsteiger ohne Gürtel 0 %. ITF unverändert (Level 2 35 %). Neuer Test „7h“ (233 Tests); Kickbox-Baseline unverändert.
+- **7i** (Freigabe 04.11.2026 12:16 nach Entwurf; Rückmeldung: Profil zu überladen mit den Gürtel-Eingaben): Profil neu gegliedert in sechs Bereiche, nur die Oberfläche (keine Datenänderung, keine Umwandlung). **Über mich**: „Sport & Gürtel“ mit „Angaben für: Kickboxen | Boxen | Taekwondo“ (beim Öffnen der Hauptsport, Abzeichen „Hauptsport“); die Auswahl zeigt nur die Fragen dieses Sports und ändert den Hauptsport **nicht** – dafür gibt es den Knopf „… als Hauptsport festlegen“. Kickboxen: Disziplin, Fokus, Gürtel (Anzeige + „Ändern“, Link zur Gürtelprüfung unter Test). Boxen: DBV-Altersklasse und Format, kein Gürtel. Taekwondo: Technik-Namen als eigener Punkt direkt unter der Sportauswahl, dann Style, dann nur der Grad dieses Styles („Ändern“, Verlauf eingeklappt). Darunter „Person“: Geburtsjahr (Hinweis je Hauptsport: WAKO/DBV/Taekwondo), Geschlecht, Level, Einschränkungen. **Trainingswoche**: Verein, eigene Tage, Minuten, Trainingsschwerpunkt (bisher unter Ziele). **Termine & Ziele**: eine Liste für Turniere und Prüfungen aller Sportarten (Abzeichen Turnier/Prüfung, nach Datum), Ergebnis von Taekwondo-Prüfungen direkt am Termin, Prüfungsteile nur für die nächste Taekwondo-Prüfung (eingeklappt), ein Formular „Neuer Termin“ (Turnier/Prüfung, Sport – bei Prüfung ohne Boxen –, bei Taekwondo der Ziel-Grad), vergangene Termine mit Ergebnis. Doppelungen entfernt (Style und Technik-Namen standen zweimal; zwei Wege zur Taekwondo-Prüfung). Eine geplante Taekwondo-Prüfung startet jetzt auch die 4-wöchige Prüfungsvorbereitung im Plan (bisher nur eine als Termin eingetragene „Gürtelprüfung“) und baut offene Einheiten neu. Erste Schritte, Tour-, Hinweis- und Newstexte auf die neuen Namen angepasst. Neue Datei `src/app/15b-profile.js`. Tests angepasst (5) und neuer Test „7i“ (234 Tests); Browserprüfung mit der Seite „Über mich“ (11 Seiten je Sport/Sprache); Kickbox-Baseline gewollt neu aufgenommen (8 Abweichungen, nur der Hinweistext „Profil → Über mich → Einschränkungen“).
+- **Abnahme 7g, 7h, 7i** durch den Betreiber am 04.11.2026 13:01 („sieht alles gut aus, die Änderungen gefallen mir“).
+- **Release-Paket** (Auftrag 04.11.2026 13:02): `tools/release.py` erzeugt aus dem Dev-Stand die Dateien für das stabile Repo. Es setzt App-Kennung und Name auf `ringzeit`/„Ringzeit“ und ändert Texte, Installationsseite mit QR-Code, README und Testschlüssel. Jede Ersetzung wird geprüft, übrige Dev-Kennungen werden gesucht, danach wird gebaut. „Was ist neu“ ist neu geschrieben (`NEWS_V` 7, gilt auch für Dev). Der Service Worker einer stabilen App schont beim Aufräumen die Caches von Ringzeit Dev (`tools/build_pwa.py`). Geprüft im Release-Stand: 234 Tests, Baseline, Gesamtprüfung, Browser, Isolation gegen Dev (Dev-Cache bleibt) und **Altdaten-Test 2** mit der echten Sicherung als Update der alten App unter derselben Adresse – alles bestanden. Anleitung zum Upload: `docs/release.md`. Hochgeladen wird nur durch den Betreiber.
+- **7j Bereinigung vor dem Release** (Auftrag 04.11.2026 13:56): Ungenutzten Code, Altlasten und Dateien automatisch gesucht und jeden Fund von Hand nachgeprüft. Gesucht wurden Deklarationen ohne Verwendung, Exporte ohne Import, Klick-Handler ohne Auslöser, Text-Schlüssel ohne Verwendung, CSS-Klassen ohne Verwendung und Bilder ohne Verweis.
+  - Entfernt: `sessionNavigationHtml` und `nextOpenExercise` samt Handler, Fortschritts-Aktualisierung und CSS (seit dem geführten Training nicht mehr angezeigt); die Profil-Reste vor 7i (`sportRowP`, `data-tk="open"`/`ui.tkdOpen`, `pmore`/`ui.profMore` mit leerem `toggle`-Listener); die Texte `previewTag`, `boxPreview`, `discLock`, `compNone`, `tecOnlyT`, `profMore` und `sportMain` sowie die Ablauf-Texte `warm`, `main`, `mainHint` und `jump` (je DE/EN); die CSS-Klassen `.vchip` und `.tb .fs`; die Exporte `DEFAULT_STYLE`, `noBreakUnder15` und `STEPS`; 6 Bilder ohne Verweis (`docs/heute.jpg`, `banner.jpg` = Kopie von `banner-sportarten.jpg`, `bandagieren.jpg`, `coach.jpg`, `rundentimer.jpg`, `test.jpg`; 336 KB).
+  - Etwa 106 Zeilen und 3,7 KB im App-Paket weniger.
+  - Kommentare und `architecture.md` aktualisiert (Abschnitt 2 als historisch markiert, Cache-Grenze, Testzahlen).
+  - Bewusst behalten: der Mechanismus für Vorschau-Sportarten (derzeit leer, für künftige Sportarten), `DEFAULT_PROFILE` (Tests), die Doku-Historie.
+  - Ein Fehlfund des Suchlaufs (`regionNames`, im Textmodul selbst genutzt) fiel durch die Tests auf und ist wiederhergestellt.
+  - Offen zur Entscheidung: Test → Gürtelprüfung zeigt bei Taekwondo noch den vollen Gradbereich (Style, Namen, Grad, Prüfungsplanung, Verlauf) und doppelt damit das Profil.
+  - Tests 234, Baseline gleich, Gesamtprüfung ohne Befund, Browser 13/13, Isolation 12/12.
+- **Abnahme 7j** am 04.11.2026 14:36 („ich finde es bis jetzt super“). Entscheidung 14:45: Test → Gürtelprüfung bleibt bei Taekwondo so, wie es ist.
+- **Release durchgeführt** am 04.11.2026: Das stabile Repo `dnsmaur1992/ringzeit` steht auf `40b42d9` (15:08) und ist Datei für Datei gleich mit dem Release-Paket (App-Version 04.11.2026 14:06). `src/ringzeit.html` und die 6 Bilder sind gelöscht. Im hochgeladenen Repo laufen 234 Tests, Baseline und Offline-Start ohne Befund. Der Betreiber hat am iPhone bestätigt, dass alles funktioniert (15:10).
+- **7k Entspannen** (Auftrag 05.11.2026 05:35; aus dem Atem-Modul von Studio Care übernommen und erweitert): neue Datei `src/app/34d-relax.js` mit eigener Vollbild-Ansicht `#relax`.
+  - **Atemübung:** Muster je Anwendung: Runterfahren 4-6, Box-Atmung 4-4-4-4 (vor Kampf oder Prüfung), Einschlafen 4-7-8. Dauer 2/4/6/10 Min. Die Stimme spricht eine Einleitung und führt die ersten 3 Zyklen („Einatmen – Halten – Ausatmen“). Danach sagt sie „Gut so. Halte diesen Rhythmus jetzt selbst …“, gibt etwa alle 2 Minuten einen kurzen Zuspruch, sagt „Noch drei Atemzüge“ an und spricht einen stärkenden Abschluss. Ein leiser Sinuston beim Wechsel ist abschaltbar.
+  - **Meditation:** Body-Scan, **Stärken** (Mindset, stärkende Sätze) und Einschlafen (endet leise, ohne Zurückholen). Länge frei wählbar 10/15/20/30 Min. Längere Fassungen haben mehr Sätze, die übrige Zeit verteilt sich nach Gewichten auf die Pausen. Eigene Texte DE/EN, die Stimme duzt durchgehend.
+  - **Anzeige:** Fast schwarze Ansicht, auf OLED-Bildschirmen sind die Pixel dann aus. Die Hintergrundbeleuchtung kann eine Web-App nicht regeln. Antippen gibt 4 Sekunden mehr Licht. Der Bildschirm bleibt wach wie beim Rundentimer (`timerRunning` enthält `relaxRunning`).
+  - **Stimme:** eigener Schalter, unabhängig von der Coach-Stimme, langsamere Rate 0,85. Nach der Rückkehr in die App wird nur der aktuelle Satz gesprochen, verpasste werden übersprungen.
+  - **Einstiege:** Profil → Alltag & Pausen ganz oben („Entspannen“). Heute an Ruhetagen und in Entlastungswochen eine kleine Karte (Atmen sofort / Mehr). Abends ab 20 Uhr ist beim Öffnen „Einschlafen“ vorausgewählt.
+  - Die letzte Wahl wird in `S.profile.relax` gespeichert und landet damit auch in der Sicherung.
+  - Neuer Test „7k relax“ (235 Tests): Pläne, Sprachablauf mit Übergabe nach 3 Zyklen, alle Meditationslängen DE/EN, Du-Form, Einstiege. Baseline gleich, Gesamtprüfung ohne Befund, Browser 13/13, Isolation 12/12.
+- **7l Stimmenauswahl** (Auftrag 05.11.2026 06:00; Anlass: Die Einstellung „Markus“ in iOS griff nicht, weil Ringzeit die Stimme selbst wählt und iOS Web-Apps nicht jede Stimme gibt): Unter App & Daten → „Stimme der Ansagen“ stehen jetzt „Automatisch“ und alle Stimmen der App-Sprache, die das Gerät der App gibt. Die Liste ist nach Qualität sortiert (Premium, Erweitert, Standard), jede Stimme hat eine Probe in genau dieser Stimme. Die Wahl wird je Sprache in `S.profile.voicePick` gespeichert und gilt für Coach-Ansagen, Rundentimer und Entspannen.
+  - **Ausweichen:** Die gewählte Stimme kommt zuerst. Fehlt sie (anderes Gerät, iOS-Update) oder schlägt sie fehl, nimmt Ringzeit die beste andere Stimme, zuletzt die Standardstimme der Sprache. Fehlt sie, zeigt das Profil einen Hinweis.
+  - Apples Spaß- und Eloquence-Stimmen (`com.apple.speech.synthesis.voice.*`, z. B. „Grandpa“) erscheinen nicht in der Liste und werden auch automatisch nicht mehr gewählt.
+  - Für iOS gibt es einen Hinweis, warum geladene Stimmen fehlen können.
+  - Der Hinweistext zum Jahreszeiten-Design ist korrigiert („Palme mit Liegestuhl“ statt „Badehose“, seit 7c-3 veraltet).
+  - Neuer Test „7l voice choice“ (236 Tests). Baseline gleich.
+- **7m Kalender** (Auftrag 05.11.2026 06:03/06:14): Wochen blättern mit den Pfeilen ‹ › unter Heute und unter Einheit. Die Überschrift zeigt „Diese / Letzte / Nächste Woche“ bzw. „KW n“, dazu die Kalenderwoche und den Zeitraum mit Monat („KW 45 · 2.–8. Nov“, über den Monatswechsel „26. Okt – 1. Nov“, in anderen Jahren mit Jahr). „Heute“ springt zurück.
+  - **Monat im Streifen:** am ersten Tag der Woche und am Monatsersten, der Erste farbig hervorgehoben.
+  - **Reichweite:** zurück bis zur ersten Woche mit Plan oder Verlaufseintrag, vor höchstens **6 Wochen**. Die Planung reagiert Woche für Woche, weiter vorn stünden nur Platzhalter (Entscheidung mit dem Betreiber). Weiter entfernte Turniere und Prüfungen bleiben unter Termine & Ziele.
+  - Die Liste unter dem Streifen (Heute) folgt der gezeigten Woche. Einheit öffnet auf der Woche des gewählten Tages, die Pfeile blättern von dort weiter. Heute startet immer auf der aktuellen Woche.
+  - Künftige Tage zeigen den geplanten Typ. Die Einheit wird wie bisher erst beim Einrichten gebaut, das Blättern speichert also nichts.
+  - Neuer Test „7m calendar“ (237 Tests), Baseline gleich, Gesamtprüfung ohne Befund, Browser 13/13, Isolation 12/12.
+- **Release 2 vorbereitet** (Auftrag 05.11.2026 06:41: „Navigation und stimmgeführte Meditation, Entspannung, Atmung gefallen mir … als Release-Paket inkl. Was ist neu“): Enthalten sind 7k Entspannen, 7l Stimmenauswahl und 7m Kalender. „Was ist neu“ ist neu geschrieben (5 Punkte DE/EN), `NEWS_V` = 8.
+  - Paket mit `tools/release.py` erzeugt. Geprüft im Release-Stand: 237 Tests, Baseline gleich, Gesamtprüfung ohne Befund, Browser 13/13, Cache nur `ringzeit-…`.
+  - **Update-Test vom heutigen Prod-Stand** (`40b42d9`, App-Version 04.11. 14:06) auf Release 2 mit der echten Sicherung des Betreibers: 16/16 bestanden. Daten vollständig, „Was ist neu“ genau einmal, Dev-Daten unberührt.
+  - Isolation gegen Dev 12/12.
+  - Hochgeladen wird nur durch den Betreiber.
+- **Release 2 in Prod** am 05.11.2026: `dnsmaur1992/ringzeit` steht auf `4032e23` und ist gleich mit dem Paket. Um 06:51 waren versehentlich die Dev-Dateien in Prod gelandet; die Prod-Dateien haben sie um 08:07 vollständig überschrieben. Die Prod-Daten (`ringzeit.v1`) waren nicht betroffen. Ab jetzt heißen Pakete `NUR-DEV_…` bzw. `NUR-PROD_…` und enthalten einen Ordner mit dem Ziel im Namen.
+- **7n Winter Arc** (Auftrag 05.11.2026 09:58, nach Entwurf): neue Datei `src/app/34e-arc.js`, Einblendung `#arcov`.
+  - **Start** nur von Oktober bis Januar; ein laufender Arc endet auch später. Länge wählbar: 6, 8, 10 oder 12 Wochen ab dem nächsten Montag.
+  - **Bausteine zum Antippen:**
+    - Training: Wochenziel Einheiten 2–5, Fitnesstest am Start und am Ende, 10 Min Mobility, Spaziergang.
+    - Erholung: Wochenziel Entspannen 1–3, Schlaf vor 23 Uhr, 7 Stunden Schlaf, Atemübung, Handy weg.
+    - Mindset: Impuls der Woche (12 Sätze DE/EN), Meditation „Stärken“ 1× pro Woche, 3 gute Dinge, 10 Min lesen.
+    - Disziplin: Weckzeit, kalt duschen mit Hinweis, 2 Liter Wasser, kein Alkohol, Social-Media-Pause.
+    - Körper: Gewicht 1× pro Woche, nur als Verlauf ohne Ziel.
+    - Optik: Winter-Design.
+  - **Heute:** Karte mit „Woche x von n“, Fortschritt und Wochenzielen. Vereinstraining zählt, Entspannen zählt über das neue Protokoll `S.profile.relaxLog`. Nur die gewählten Gewohnheiten erscheinen zum Abhaken; die Atemübung hakt sich selbst ab, die Meditation „Stärken“ und das Gewicht zählen wochenweise. Dazu Hinweis auf den End-Test, Serie in Wochen sowie Pausieren und Beenden mit Rückfrage. Wochen mit mindestens 3 Pausentagen „ruhen“ und brechen die Serie nicht.
+  - **Bilanz:** Fitnesstest vorher → nachher je Bereich, Gewohnheiten (Tage bzw. Wochen), Gewichtsverlauf, Teilen. „Abschließen“ legt den Arc in `S.profile.arcs` ab, die früheren Arcs stehen unter Termine & Ziele.
+  - **Einstiege:** von Oktober bis Januar eine Karte auf Heute, je Saison ausblendbar; dauerhaft unter Profil → Termine & Ziele.
+  - Daten im Profil (`arc`, `arcs`, `relaxLog`), also auch in der Sicherung.
+  - **Beifang:**
+    - Lange Auswahlseiten (Entspannen, Winter Arc) werden nicht mehr zusammengedrückt (`flex-shrink`).
+    - Ein Namenskonflikt mit der bestehenden Klasse `.win` ist umgangen (`wawin`).
+  - Neuer Test „7n Winter Arc“ (238 Tests), Baseline gleich, Gesamtprüfung ohne Befund, Browser 13/13, Isolation 12/12.
+  - **Nachtrag 10:20 (Rückfrage des Betreibers):**
+    - Gewohnheiten lassen sich für **heute und die 2 Tage davor** abhaken, nicht früher und nicht vor dem Start. Dafür zeigen 7 Tagesfelder die Woche, die antippbaren sind gestrichelt.
+    - Schlaf-Gewohnheiten „zählen für die letzte Nacht“.
+    - Das Wochenziel heißt „Trainings“: Gezählt wird jedes eingetragene Training, Ringzeit oder Verein. Vorausgewählt ist die geplante Zahl (eigene Tage + Vereinstage), wählbar 1–7.
+    - Neuer Test „7n+“ (239 Tests).
+  - **10-Minuten-Mobility** (Wunsch 10:26): Neben „10 Min Mobility“ startet „▶ 10 Min“ eine geführte Folge. Der Plan-Generator (`buildSession`, Typ Mobility, 10 Min, zu Hause, ohne Geräte) wählt passend zu Sportart und Einschränkungen. Übernommen werden nur Mobility-, Dehn- und Gelenkübungen; Drills aus dem Aufwärmen bleiben draußen. Aufgefüllt wird auf 6 bis 10 Übungen, zusammen 10 Minuten.
+    - Ansage von Übung und Beschreibung, leiser Ton beim Wechsel, „Danach: …“. Der Bildschirm bleibt wach.
+    - Am Ende ist die Gewohnheit abgehakt. Plan und Verlauf bleiben unberührt, vorzeitiges Beenden hakt nicht ab.
+    - Neuer Test (240 Tests).
+- **Korrektur nach externer Codeprüfung (05.11.2026, Prüfbasis `971126a`)**: Beide Befunde bestanden noch und sind behoben.
+  - **Gemeinsame Timer-Steuerung** (`24-timer.js`, `34d-relax.js`, `34e-arc.js`):
+    - `pauseOtherTimer` kennt jetzt auch Entspannen und Mobility. Jeder Start (Einheit, Rundentimer, Übungstimer, Entspannen, Mobility) pausiert die anderen Läufe. Ihr Fortschritt bleibt erhalten.
+    - Entspannen und Mobility haben dafür Pausieren und Weiter.
+    - `stopAllTimers` beendet auch Entspannen und Mobility, mit Intervall und offenen Ansagen. Ein abgebrochener Lauf zählt nicht: kein Eintrag, kein Haken.
+    - Wach halten und Ton folgen dem echten Zustand. Pausiert hält nichts den Bildschirm wach.
+  - **Dosierung der 10-Minuten-Mobility**:
+    - Die Mobility nutzt jetzt dieselbe Dosierung wie das Training (`exerciseTiming` → `core/prescription.js`, Text aus `DOSE_FIX`). Anzeige, Ansage und Uhr beschreiben also dieselbe Dosis.
+    - Beidseitige Übungen laufen „Seite 1/2 → Seitenwechsel → Seite 2/2“ mit Ansage. „Kick-Halten“ läuft in Halte- und Pausenphasen.
+    - Wdh.-Übungen behalten ihre Wiederholungen, ohne Uhr: Man tippt „Weiter“.
+    - Die Auswahl kommt auf etwa 9–12 Minuten. Vor dem Start zeigt eine Vorschau Übungen, Dosis und Länge.
+    - Einschränkungen, Sport-Schwerpunkt und Abschlussregel bleiben. Nur ein Lauf bis zum Ende hakt ab.
+  - Tests: Der Mobility-Test ist neu geschrieben, dazu kommt ein Test für die Timer-Wechsel (241 Tests). Die Baseline ist gleich, die Gesamtprüfung ohne Befund, Browser 13/13, Isolation 12/12.
+
+## Nächster Vorschlag (ohne Freigabe)
+
+Das Gesamtprojekt ist abgeschlossen. Weitere Arbeit nur auf eigenen Auftrag: Upload des Release-Pakets durch den Betreiber nach `docs/release.md`, Rückmeldungen aus der Trainer-Prüfliste als Korrekturauftrag, Android-Prüfung mit Gerät.
+
+
+## Nachtrag 08.11.2026 – Technikniveau von Fitness trennen
+
+Auftrag nur für `dnsmaur1992/ringzeit-dev`, Basis `b3fd728`. Keine Änderungen an der stabilen App und kein Push.
+Technikniveau je Sportart/WT/ITF ist frei anhand bereits erlernter Techniken wählbar; der gemeinsame Fitnesstest
+steuert unabhängig davon die körperliche Dosierung. Bestehende Auswahl und bisherige Grundeinstellung werden
+übernommen, neue Sportarten erhalten kein fremdes Technikniveau. Begonnene Einheiten behalten ihre Dosierung.
+Profil, Einrichtung, Testauswertung, Ratgeber, Abzeichen-Texte und Trainingsdokumentation angepasst.
+**Manuelle Abnahme durch den Betreiber steht noch aus.** Die frühere Gesamtabnahme gilt für den vorherigen Stand.
+
+Validierung dieses Nachtrags: 246 Tests bestanden; Vergleichsbasis 24 Profile × 9 Einheiten + 2 Abläufe bestanden.
+Gegen die vorherige Vergleichsbasis ausschließlich neue `fitnessLevel`-/`techniqueLevel`-Metadaten,
+keine geänderten Pläne/Dosierungen bei identischen Ausgangseinstellungen. Vollständige Matrix 648 Einheiten
+vor der letzten Mengen-Zuordnung der Kampfsimulation ohne Befund; abschließend 216 Einheiten mit allen
+Zusatzprüfungen einschließlich manueller Technik-/gemeinsamer Fitness-Trennung ohne Befund.
+Browser-/Geräteprüfung hier nicht ausgeführt: Der Chromium-Download war nicht verfügbar.
+Handprüfung und Upload: `docs/technik-fitness-test.md`.
+
+
+## Historisch, ersetzt – Früher Zusatzreiz nach zweimal „Zu leicht“ (09.11.2026)
+
+Nur Dev-Auftrag, Basis `d2dd648`. Freiwillige Rückmeldung im Abschluss und Verlauf ergänzt; kurzer gemeinsamer
+Progressionskern für alle Sportarten; ein Parameter nach zwei passenden Erfolgen, weitere Schritte erst mit
+neuen Belegen und höchstens zwei je Zyklus. Vergleichsbedingungen, Belastung/Erholung und vorhandene
+Periodisierung werden berücksichtigt. Begonnene Einheiten bleiben erhalten.
+
+Validiert: 258 Tests bestanden, darunter Einheitenfolgen 1–5, widersprüchliche/fehlende/abgebrochene Angaben,
+Sport/Stil-/Ausrüstungswechsel, Obergrenze, Körperlast vom Vortag, Speichern/Korrigieren und Sicherungs-Rückladung.
+Ablauf-Matrix 216 Einheiten plus H1–H9 ohne Befund. Bisherige Vergleichspläne/Dosen/Timer bleiben ohne positive neue Rückmeldungen
+identisch; die aktualisierte Vergleichsbasis enthält nur neue Metadaten und präzisierte Hinweise.
+Kein Push/Upload, keine Änderung am stabilen Repository. **Manuelle Abnahme noch offen.**
+Handprüfung und Upload: `docs/einheiten-progression-test.md`.
+
+
+## Nachtrag 09.11.2026 – Pflichtbewertung mit fünf Emojis
+
+Dev-Auftrag, Basis `6a6b4e7`. Ersetzt die vorangegangene Kurzschleife: keine separaten Übungsfragen
+und keine zusätzliche Dreierauswahl beim Abschluss. Pflicht-RPE über fünf Emojis oder genaue Skala.
+Sehr locker +10 %, Locker +5 % automatisch; Fordernd optional +5 %, Hart optional −5 %, Am Limit
+optional −10 %, sonst Beibehalten. Emojiwechsel verwirft die vorherige Zusatzentscheidung.
+Gemeinsamer Kern und sport-/stil-/gattungsspezifischer Adapter; Anpassung über Runden-/Satz-/Zirkelpausen,
+Faktor 0,8–1,2, keine zusätzliche automatische Aufwärtsänderung an Gewichten/Wiederholungen.
+Schutz-/Trend-/Erholungsregeln haben Vorrang. Alte RPE ohne Einverständnismarker bleiben historische Daten.
+Speichern, Verlaufskorrektur, Sicherung, unbegonnene und begonnene Pläne berücksichtigt.
+
+Validiert: 257 Tests bestanden, Vergleichsbasis 24 Profile × 9 Einheiten plus 2 Abläufe bestanden.
+Baseline-Änderungen ausschließlich Metadaten: 216 neue effortDose-Felder, 49 entfernte fast-Felder;
+keine geänderten Übungen oder Dosierungen ohne neue Bewertungen. Ablaufmatrix 216 Einheiten,
+zusätzliche Prüfungen H1–H9 ohne Befund. Produktionsbuild erfolgreich erstellt.
+Keine echte Browser-/Geräteprüfung; **manuelle Abnahme steht aus**.
+Handprüfung: `docs/einheiten-progression-test.md`. Kein Push/Upload, stabiles Repository unberührt.
+
+
+## Prod-Release 4 – Vorbereitung 09.11.2026
+
+Dev 3385b8b gegen Prod e23d121 geprüft. Übernahme der Technik-/Fitness-Trennung und Abschlusssteuerung
+mit Prod-Kennung, NEWS_V 10 (DE/EN) und Übergang für unbegonnene Altpläne. Begonnene/fortsetzbare
+Einheiten bleiben erhalten. 261 Tests, Baseline, vollständige Matrix 648 und H1–H9 bestanden.
+Synthetische Daten des vorherigen Prod-Codes geprüft, keine echten Nutzerdaten im Testfixture.
+Kein Push/Upload und keine neue echte Browser-/Geräteabnahme. Aktueller Prüfbericht: `release-4-pruefung.md`.
+
+
+## Prod-Korrektur 09.11.2026 – Mobility-Skizzen und Anzeige
+
+Basis f0048fd. Vorhandene Skizzen im Winter-Arc-Player eingebunden, Haltemarkierung und Pausenstatus;
+fehlende Skizze für Zeitlupen-Kicks ergänzt (langsamer CSS-Zyklus). Gemeinsame Zeitpositionsfunktion
+für laufende/pausierte Anzeige. Falschen deutschen Namensschlüssel bei der kompakten Rundenskizze korrigiert.
+264 Tests, Baseline und 216 Abläufe mit H1–H9 bestanden. Handprüfung steht aus, kein Push/Upload.
+Details: `winterarc-mobility-test.md`. Keine Änderung an Datenspeicher oder Trainingsdosierungen.
+
+
+## Prod-Feinschliff 10.11.2026 – Winter Arc
+
+Basis a8d7169. Nur Darstellung und Texte, keine Änderung an Daten, Plänen oder Dosierungen.
+- Heute: Die Winter-Arc-Karte ist jetzt **eine** Karte. Kopf, Wochenziele, Haken und die Fußzeile mit Serie,
+  Pausieren und Beenden teilen sich Rahmen und Winter-Design. Der Impuls-Satz steht kleiner und kursiv.
+- Fehlende CSS-Klasse `.row.between` ergänzt. Mobility-Vorschau und Bilanz zeigen Dosis und Werte jetzt rechts
+  bündig. Die Bilanz hatte „Fitnesstest vorher → nachherFür den Vergleich …“ ohne Umbruch.
+- Doppelter Punkt nach deutschen Daten entfernt („startet Mo., 16. Nov..“, „pausiert seit Mo., 9. Nov..“).
+- Vor dem Start: „✎“ heißt jetzt „✎ Anpassen“ / „✎ Edit“.
+- Mobility: nummerierte Vorschau, Fortschrittsbalken der Übungen, engere Abstände, Wdh.-Angabe passt in eine
+  Zeile, Bedienknöpfe unten.
+- Angebotskarte im Oktober bis Januar im Winter-Look. „Trainings pro Woche“ in der Einrichtung bündig.
+Prüfung: 264 Tests (zweimal), Baseline gleich, 648 Abläufe ohne Befund, H1–H9, Browser 13/13, Update vom Prod-Stand
+a8d7169 mit echter Sicherung (Daten vollständig; die zusätzliche Einheit ist die heute neu angelegte und tritt
+genauso mit dem unveränderten Prod-Stand auf). Kein Push/Upload.
+
+## Winter Arc kompakt und Angleich Prod ↔ Dev (10.11.2026)
+
+- **Heute:** Die Winter-Arc-Karte zeigt nur noch die Wochenziele als schlanke Zeilen und die Haken für heute.
+  Die Woche mit den Tages-Knöpfen (Nachtragen bis 2 Tage zurück), die Gewichtseingabe, die Hinweise, die Serie
+  und Pausieren/Beenden öffnen sich über „Woche, Nachtragen & Optionen ▾“. Die Karte ist eingeklappt etwa halb so hoch.
+- **Angleich:** Dev hat jetzt alles, was Codex direkt in Prod gebracht hatte: Release 4 (Übergang alter Planvorschauen,
+  „Was ist neu“ Version 10), Mobility-Skizzen, die stehende Restzeit in der Pause und die Rundentimer-Skizze. Dazu kommt der
+  Feinschliff vom 10.11. Die Release-4-Tests und der Cache-Test gelten jetzt in beiden Apps (eigene Kennung aus `APP_ID`).
+  `tools/release.py` erzeugt aus Dev wieder genau den Prod-Code (geprüft: nur Version und Zeitstempel unterscheiden sich).
+- Prüfung: 264 Tests in Dev und Prod, Baseline gleich, 648 Abläufe ohne Befund, Browser, Isolation, Update vom Prod-Stand
+  a8d7169 mit echter Sicherung.
+
+## Feste und Winter-Arc-Nachtragen (11.11.2026)
+
+- **Nachtragen:** Heute und die 3 Tage davor lassen sich ändern (vorher 2). Aufgeklappt zeigt die Karte die
+  letzten 7 Tage mit Wochentag und Datum statt Mo–So. Damit sind am Montag auch Samstag und Sonntag erreichbar.
+  Der Fehler war: Die Regel erlaubte 2 Tage zurück, die Knöpfe zeigten aber nur die laufende Woche.
+- **Neue Feste mit eigener Bewegung** (`09-illustrations-seasons.js`):
+  - St. Martin: Laternenzug.
+  - Nikolaus: gefüllter Stiefel, Sterne.
+  - Advent: ab dem 1. Advent, auch im November, Lichterkette und Kranz mit einer Kerze mehr je Sonntag; Gruß an den
+    Adventssonntagen.
+  - Dreikönig: Stern mit Schweif. Pfingsten: fliegende Taube.
+  - Erntedank: Garbe und Kürbisse (1. Sonntag im Oktober). Tag der Deutschen Einheit: Wimpelkette.
+  - 1. Mai: Maibaum. Muttertag: aufsteigende Herzen. Weltfrauentag: Tulpen.
+  - Mondneujahr: rote Laternen und Feuerwerk (chinesischer Kalender vom Gerät). Holi: Farbwolken und Farbpulver
+    (Datumsliste wie Diwali).
+  - Christi Himmelfahrt: nur Gruß.
+- Treffen zwei Feste aufeinander, zeigt die Szene das vorrangige Motiv, die Grüße erscheinen alle. „Bewegung
+  reduzieren“ hält alle neuen Bewegungen an. Ausschaltbar wie bisher über die Darstellung.
+- „Was ist neu“ Version 11.
+- Tests: 266, davon neu der Wochenwechsel beim Nachtragen und alle Feste mit Datum, Gruß, Motiv und Bewegung.
+- **Nachtrag 11.11.:** Die Atemübung lässt sich an den änderbaren Vortagen jetzt auch von Hand abhaken (vorher nur heute).
+  Ein Tag mit einer Atemübung in der App bleibt fest abgehakt. Test: 267.
+
+## Übungen nach Platzbedarf (12.11.2026)
+
+- Hip Thrust mit Langhantel nur noch im Fitnessstudio, auch wenn in Halle oder zuhause eine Langhantel gewählt ist.
+- Bear Crawl (etwa 10 m), Sprints (20 m) und Standweitsprung nur noch in der Halle und draußen: nicht zuhause und
+  nicht im Fitnessstudio. Das Fitnessstudio übernimmt sonst jede Hallen-Übung; dafür gibt es in `08-plan.js` die Liste
+  `NO_STUDIO`.
+- Bereits geplante Einheiten bleiben unverändert. Neu erzeugte Einheiten halten sich an die Orte.
+- **Kickbox-Vergleich neu aufgezeichnet (gewollt):** Nur die Fälle „Technik zuhause“ und „Kraft im Fitnessstudio“
+  ändern sich, weil die Übungsauswahl dort kleiner wird. Der alte Vergleich enthielt genau die Fehler: Sprints und
+  Bear Crawl im Fitnessstudio, Bear Crawl zuhause.
+- Test: Einheiten aller Sportarten, Arten und Orte erzeugen und die Orte prüfen (268 Tests).
+
+## Pflege (13.11.2026)
+
+- **Arbeitsregel** in README und `docs/release.md`: Änderungen nur in Dev, Prod nur über `tools/release.py`.
+- **Release-Werkzeug:** Die Test-Anleitungen `technik-fitness-test.md` und `einheiten-progression-test.md` bleiben je Repo
+  eigen und werden nicht mehr übertragen. Die README-Notiz der stabilen App ist jetzt dauerhaft gültig statt an ein
+  einzelnes Release gebunden. `docs/release.md` listet die Updates vom 10. bis 13.11.
+- **Test-Build wie die App:** Die Regel „ausgeblendet heißt unsichtbar“ (`[hidden]`) steht jetzt im App-CSS, nicht nur in
+  der Hülle der installierbaren App. Browser-Prüfungen und Bildschirmfotos aus `build/ringzeit.html` sehen damit aus wie
+  die echte App.
+- **Dauerhafter Speicher:** Die installierte App bittet den Browser bei jedem Start einmal, ihre Daten nicht bei
+  Speichermangel zu löschen (`navigator.storage.persist`). Ist das schon gewährt, fragt sie nicht erneut. Im normalen
+  Browser-Tab fragt sie nicht, dort erscheint also keine Nachfrage.
+- Tests: 269 (neu: Speicher-Bitte; Testrahmen kann `navigator` und `matchMedia` vorgeben).
+
+## Übersicht für den Trainer je Kalenderwoche (13.11.2026)
+
+- Die verschickbare Übersicht (Profil → App & Daten → Übersicht für den Trainer, als Bild oder Text) listet die letzten
+  4 Kalenderwochen einschließlich der laufenden. Je Woche steht jede Einheit mit Tag, Dauer und Inhalt:
+  - Art (Verein mit Trainingsart), bei eigenen Einheiten der Plan des Tages ohne Auf- und Abwärmen, also Runden mit
+    ihren Arten und bis zu 5 Übungen; ohne Plan die Übungen mit eingetragenen Sätzen; dazu Lauf oder Notiz.
+  - **Neue Bestleistungen** dieser Einheit: Sätze, die alle früheren Einträge derselben Übung übertreffen. Der erste
+    Eintrag einer Übung zählt nicht als Bestleistung.
+  - Wochen ohne Training stehen als „keine Einheit“ da.
+- Oben bleiben die Summen. Unten stehen letzter Fitnesstest, nächstes Turnier, **letztes eingetragenes Gewicht** und
+  Bestleistungen. Vergangene Turniere stehen nicht mehr drin.
+- Das Bild ist so hoch wie nötig, lange Zeilen brechen auf zwei Zeilen um. Ø RPE auf Deutsch mit Komma.
+- „Letzte 4 Wochen“ im Verlauf zählt jetzt dieselben 4 Kalenderwochen wie die Übersicht.
+- **Fehler behoben:** Seit die Übungen Text-IDs haben, fand `bestSets()` keine Bestleistung mehr. Im Verlauf stand
+  immer „keine Bestleistungen“, in der Übersicht „–“. Mit der echten Sicherung geprüft: jetzt 7 Bestleistungen.
+- Die Wochenbeschriftung („9.–15. Nov“) kommt aus derselben Funktion wie im Kalender (`weekRangeText`).
+- Tests: 270.
+
+## Geburtsdatum vollständig und Geburtstag (13.11.2026)
+
+- **Pflichtangabe:** Statt nur des Geburtsjahrs gibt man das vollständige Geburtsdatum ein (`profile.birth`, YYYY-MM-DD,
+  ab 1950, mindestens 8 Jahre zurück). `birthYear` bleibt und folgt dem Datum, Sicherungen und Regeln arbeiten weiter
+  damit.
+  - Einrichtung: Datumsfeld, „Weiter“ erst mit gültigem Datum.
+  - Profil → Über mich: Datumsfeld. Ein unvollständiger Wert wird nicht übernommen, das Feld lässt sich nicht leeren.
+  - **Bestehende Profile** mit nur dem Jahr, oder nach übersprungener Einrichtung: Beim Start erscheint nach dem
+    Sicherheitshinweis eine Abfrage im Vollbild, die sich erst mit einem gültigen Datum schließt. Danach folgen
+    „Was ist neu“ und die Tour wie gewohnt. Das Beispielprofil wird nicht gefragt.
+- **Alter:** Angezeigtes Alter (Profil, Übersicht für den Trainer) und die Schutzregeln unter 15 (keine
+  Gewichtserinnerungen, Jugendhinweis im Training) nutzen das genaue Alter (`ageExact`). Altersklassen, Kampfformate und
+  Gradfolgen zählen wie in den Regelwerken weiter nach Jahrgang (`ageAt`).
+- **Geburtstag** als Fest mit höchstem Vorrang: Gruß, Partyhüte, Torte mit flackernden Kerzen, aufsteigende Ballons und
+  Konfetti. Am 29. Februar Geborene feiern in anderen Jahren am 28. Februar. Ausschaltbar wie alle Feste.
+- Browser-Prüfung der Einrichtung füllt das Datumsfeld und prüft, dass „Weiter“ ohne Datum gesperrt ist.
+- Tests: 272.
+
+## Technik-Einheiten mit Schwerpunkt (14.11.2026)
+
+- Auftrag: „Bei Technik soll es um Technik gehen. Am Ende nur die Kräftigungen zur Ausführung der Technik der
+  Trainingseinheit. Außerdem bei einer Technik-Einheit immer ein Schwerpunkt, automatisch generiert.“ Antworten: nur
+  automatisch, sichtbar; etwa 10 Min.; dazu breitere Schwerpunkte; auch Taekwondo; gibt es keine passende Kräftigung,
+  lieber mehr Technik. Nachtrag: Der Schwerpunkt wird nicht als eigener Text angezeigt – er gibt der Einheit ihren Sinn,
+  sichtbar wird er über Runden und Kraftblock.
+- `08-plan.js`: `chooseFocus()` (immer ein Schwerpunkt für T, gespeichert in `session.theme`), `FOCUS_STR` (Übungen je
+  Schwerpunkt), `focusEx()`, `focusKinds()` (Beinarbeit-/Konterrunden), `KB_COUNTER` (Konterrunden Kickboxen), `tkdCombo()` mit
+  Schwerpunkt-Tritt. C- und P-Einheiten behalten die versteckten Themen (`chooseTheme`).
+- Anzeige: nur der Blockname „Kraft für die Technik“; kein eigener Schwerpunkt-Text.
+- Die beiden Kick-Halte-Übungen sind Sidekick-Positionen und stehen daher nur bei Seitwärts- und Rückwärtstritt.
+- Kein neues „Was ist neu“, Zähler bleibt 11.
+- Test „7b B6“ (WT-Technik Kraft 8 + aktive Beweglichkeit 6) ersetzt durch zwei Tests zum Schwerpunkt; Kickbox-Vergleich
+  gewollt neu aufgezeichnet (nur T-Einheiten geändert).
+- Tests: 273.
+
+## Weg zur Gewichtsklasse (15.11.2026)
+
+- Auftrag: Hinweise zur Gewichtsklasse greifen immer, nicht erst 8 Wochen vorher; gezeigt werden das aktuell
+  eingetragene Gewicht und das nächste Turnier mit Klasse – unter Verlauf, nicht auf der Heute-Seite; dazu eine
+  Richtlinie in der Gewichtskurve und die Angaben in der Trainer-Übersicht. Kein Turnier oder keine Klasse: nichts.
+- `07-fitness-test.js`: `wcPath()` – letztes Gewicht, Klasse, Rest, Tage bis zum Turnier, Tempo pro Woche, Hinweis ab
+  mehr als 1 % des Körpergewichts pro Woche. Unter 15 nichts (wie die übrigen Gewichtshinweise).
+- Heute-Seite: die wöchentliche Wiege-Erinnerung gilt, sobald eine Klasse eingetragen ist; die Hinweise „über der
+  Klasse“ bleiben bei 8 Wochen.
+- Verlauf: Zeile „Aktuell 79,7 kg · Nächstes Turnier … · −67 kg · noch 12,7 kg (≈ 0,85 kg/Woche)“ unter der Kurve. Die
+  Kurve läuft dann nach Datum bis zum Turniertag, eine gepunktete Linie führt vom Gewicht am Tag der Klassenwahl
+  (`comp.wcSet`, sonst dem ersten gezeigten Gewicht) zur Klasse am Turniertag.
+- Trainer-Übersicht: hinter dem letzten Gewicht „noch … kg (≈ … kg/Woche)“.
+- Weiterhin keine Anleitung zum Gewichtmachen, keine Kalorien- oder Ernährungspläne.
+- Tests: 274.
+
+## Hilfe & Fragen (15.11.2026)
+
+- Auftrag: Die App im Vereinskontext für jeden verständlich machen; wer eine Frage hat, soll die gewünschte Funktion
+  trotzdem erreichen. Baustein 1 von 3 (danach Onboarding, dann Entschlacken). Ohne Kontakt-/Trainerfunktion und ohne
+  Vereinslink (Betreiber).
+- `34f-help.js`: „?“ oben auf jeder Seite (neben DE/EN) öffnet „Hilfe & Fragen“: zuerst die Fragen zur aktuellen Seite,
+  darunter alle 43 Fragen nach 7 Themen, Suche ohne Neuaufbau (Tastatur bleibt offen), dazu App-Tour und Ratgeber.
+- Jede Antwort zu einer Funktion hat „Hinführen“: öffnet Seite, Profilbereich oder Testansicht, scrollt zur Stelle und
+  markiert sie kurz (`HELP_GO`, `helpGo`, `helpMark`). Ein leerer Rundentimer wird dabei geschlossen, ein laufender nicht.
+- Texte DE/EN direkt im Modul; ein Test prüft gleiche Fragen in beiden Sprachen und gültige Ziele.
+- Tour-Ende verweist auf das „?“.
+- Tests: 275.
+
+## Codeprüfung 15.11.2026, Schritt 1: Hilfe führt zu einer vorhandenen Einheit
+
+- Befund bestätigt: `helpGo()` setzte bei fehlender Auswahl heute – an Ruhetagen ohne „Training beginnen“.
+- Jetzt (`helpDay`, `helpNoTrain`): Für Beginnen, Abschließen, Anpassen und Verschieben zählt ein gewählter Tag nur,
+  wenn dort eine geplante, unerledigte Einheit ab heute liegt; sonst die nächste in 14 Tagen („Abschließen“ zuerst
+  heute). Ist sie noch nicht erstellt, wird „Einheit erstellen“ markiert – es wird nichts im Hintergrund erzeugt.
+- Keine Einheit: „Heute“ mit Hinweis – Pause (bis wann, Knopf „Zur Pause“), keine Ringzeit-Tage (Knopf
+  „Trainingstage eintragen“) oder alles erledigt (nächster Termin bis 10 Wochen).
+- Begonnenes Training oder laufender Rundentimer bleiben unangetastet: andere Ziele zeigen nur „Training läuft“, das
+  eigene Training wird gezeigt; „Rundentimer“ zeigt den laufenden Timer. Ein leerer Timer-Bildschirm wird geschlossen.
+- Tests: 276.
+
+## Kraftziele aus eingetragenen Sätzen, Schritt 1 (15.11.2026)
+
+- Prüfung bestätigt: Bei aktiver Emoji-Steuerung kehrte `strengthTarget()` früh zurück – Wiederholungen und Gewicht
+  blieben dauerhaft gleich, die Wochenwelle entfiel. Zusätzlich: Mehrleistung wurde ignoriert (nur „Ziel erreicht“
+  zählte), höchstens ein Schritt pro 5-Wochen-Zyklus, die Übungs-„hart“-Bewertung wird nirgends eingegeben.
+- Umgesetzt nach Betreiber-Entscheid („alle Empfehlungen“): siehe `trainingslogik.md`, „Kraftziele aus eingetragenen
+  Sätzen“. Ziele tragen jetzt `eq` (relevante Ausrüstung); alte Ziele werden über ihren Schlüssel gelesen.
+- Nebenbei: Der Schwerpunkt-Tritt im Taekwondo tauscht eine Kombination nur gegen eine gleich lange
+  (Kettenlängen bleiben); der Ketten-Test misst ohne Schwerpunkt und mit größerer Stichprobe (vorher selten wackelig).
+- Kickbox-Vergleich neu aufgezeichnet: einziger Unterschied ist das neue Feld `target.eq`.
+- Tests: 277.
+
+## Kraftziele, Schritt 2: Übertrag nach Fitnesstest (15.11.2026)
+
+- Ändert der Fitnesstest den Wiederholungsbereich, überträgt `strengthTarget` (`carryOver`) die letzte vollständige
+  Leistung in den neuen Bereich (Epley, schwächster Satz, abgerundet, höchstens +10 %, Schutztage und zu hohe
+  Anstrengung ohne Erhöhung). Grund `carry` mit eigenem Hinweis. Aus dem Protokoll abgeleitet, keine Doppelzählung.
+- Tests: 278.
+- Nachgeschärft nach Prüfung des Betreibers (Prod f57f464): (1) Übertrag beachtet dieselben Sperren wie eine Steigerung
+  (`mayUp` jetzt vor dem Übertrag), (2) belastungserhöhender Übertrag setzt `loadUp` → Satzpause 60 s, Faktor 1,
+  (3) neuere Leistung im anderen Bereich schlägt ein älteres Ziel im neuen Bereich. Je ein Regressionstest
+  (schlägt auf f57f464 fehl, jetzt grün).
+
+## Onboarding: nichts Wichtiges unbemerkt überspringen (15.11.2026)
+
+- Auftrag: Vereinstage als bewusste Antwort und „alles unter diesem Gesichtspunkt prüfen“; umgesetzt 1–4 plus
+  Standard-Trainingsort als freiwillige Frage mit Erklärung zu Platz und Ausstattung.
+- (1) „Überspringen“ entfernt – der Plan lief sonst still mit Standardwerten. (2) Vereinstage: Tage **oder**
+  „Kein festes Vereinstraining“, sonst bleibt „Weiter“ gesperrt. (3) Kickbox-Disziplin und Taekwondo-Stil ohne
+  Vorauswahl. (4) Beschwerden/Einschränkungen (Knie, Schulter, Handgelenk, Rücken, Sprunggelenk) oder „Keine“ im
+  Schritt „Ein paar Angaben zu dir“ – vorher nur im Profil. Fehlt eine Antwort, steht „Bitte wähle …“ über „Weiter“.
+- (5) „Gibt es einen Ort, an dem du meistens trainierst?“ – Halle, Fitnessstudio, Zuhause, Draußen oder
+  Unterschiedlich (vorausgewählt); je ein Satz zu Platz und Ausstattung, Hinweis „in jeder Einheit änderbar“.
+  Profilfeld `loc`, `defLoc(type)` (Fitnessstudio nur für Kraft/Kondition, sonst Halle; leer = Halle wie bisher).
+  Auch im Profil unter Trainingswoche; eine Änderung gilt für neue Einheiten, bestehende Vorschauen bleiben.
+- Bestehende Profile unverändert. Browser-Inbetriebnahme beantwortet die Pflichtfragen und prüft, dass „Weiter“
+  ohne sie gesperrt ist.
+- Tests: 279.
+
+## iOS: untere Leiste bleibt nach dem Scrollen mitten im Bild hängen (15.11.2026)
+
+- Meldung: installierte App (Home-Bildschirm), ohne Tastatur, Leiste bleibt hängen. Im Chromium nicht nachstellbar.
+- Gegenmaßnahmen: `.tabbar` mit eigener Ebene (`translateZ(0)`, `will-change`), kein `background-attachment: fixed`
+  am `body` mehr (iOS ignoriert es, malt aber feste Ebenen fehlerhaft neu), `tabsReanchor()`: nach dem Scrollen, bei
+  Größenänderung und Rückkehr in die App wird die Leiste neu gesetzt, wenn ihre Unterkante nicht am Fensterende liegt
+  (nicht während einer Eingabe mit Tastatur, nicht während des Trainings).
+- Wirkung muss auf dem iPhone bestätigt werden; falls nicht: App-Gerüst mit eigenem Scrollbereich (größerer Umbau).
+- Tests: 280.
+
+## Leitsatz zum Schwerpunkt und ausgeschriebene Ansagen (16.11.2026)
+
+- Leitsatz („Schwerpunkt heute: Achte auf …, ohne … zu vernachlässigen“) für jeden Schwerpunkt bzw. jedes versteckte
+  Thema aller Sportarten, DE/EN (`t("cues")`). Erscheint bei jeder Einheit mit Technikrunden (Technik, Technik +
+  Kondition, Sparring) als **eigene Seite zwischen Aufwärmen und Hauptteil** (Betreiber): groß der Satz, „Zurück“ und
+  „Los geht's“, beim Erscheinen einmal angesagt (`cueGate`, `cuePageHtml`). Die Schritte des Trainings bleiben
+  unverändert (begonnene Trainings behalten ihren Platz); ist im Hauptteil schon eine Runde erledigt, entfällt die
+  Seite. Nicht auf der Planseite, nicht im Rundenbild.
+- Taekwondo Technik + Kondition und Sparring bekommen dafür einen Tritt als Schwerpunkt (`chooseFocus(true)`, ohne
+  breite Schwerpunkte – die Rundenarten bleiben). Kickboxen/Boxen behalten dort die versteckten Themen.
+- Ansagen: `spokenText()` schreibt für die Sprachausgabe aus – s/Sek. → Sekunden, min → Minuten, Wdh. →
+  Wiederholungen, × → mal, 8–12 → 8 bis 12, kg, km, m, %, z. B., bzw., ca., à … (EN entsprechend). Angezeigt
+  bleiben die Abkürzungen. Gilt für jede Ansage (`say`).
+- Tests: 282.
+
+## Taktische Schwerpunkte (16.11.2026)
+
+- `TACTIC` je Sportart, `tacticFoci()`: größere/kleinere Gegner, Kick mit Schlag bzw. Schlag mit Kick kontern
+  (Kickboxen, ab Niveau 1), gleiche/versetzte Auslage (ab Niveau 1); Leitsätze DE/EN, Kraft-Listen. Konter-Schwerpunkte
+  nutzen eigene Abwehr-Konter-Paare in den Ausweichrunden; mit Partner bekommt jede Partnerrunde nach der ersten eine
+  Gegenaktion. Taekwondo: bevorzugte Techniken in etwa drei von vier Kombinationen (gleiche Länge).
+- Ausgleich: Fenster `max(12, Anzahl + 6)` statt 12, sonst kämen Beinarbeit/Verteidigung bei K1 (17 Schwerpunkte)
+  nie dran.
+- Kickbox-Vergleich gewollt neu aufgezeichnet (nur Technik-Einheiten).
+- Tests: 283.
+
+## Eine Sprachansage für alle Bereiche (16.11.2026)
+
+- **Befund:** Die Ausschreibung (`spokenText`) lief nur über `say()` (Coach, Rundenansagen, Timer-Warteschlange, freier Timer, Leitsatz). Winter-Arc-Mobility (`mobSay`) und Atmen/Meditation (`rxSay`) riefen `speakUtterance()` direkt auf – dort hieß es z. B. „Taube. je Seite 60–90 s.“. Die Stimmprobe und der Wiederholversuch mit Ersatzstimme gingen ebenfalls daran vorbei bzw. hingen davon ab, wer aufrief.
+- **Umsetzung:** Eine einzige Stelle erzeugt Äußerungen: `makeUtterance(text)` in `25-announcer.js` = `new SpeechSynthesisUtterance(spokenText(text))`. `speakUtterance` (alle Ansagen inkl. Wiederholversuch), Stimmprobe und iOS-Vorwärmen nutzen sie. Der Wiederholversuch reicht den Rohtext weiter, die Ausschreibung läuft also genau einmal je Äußerung; `spokenText` ist zusätzlich idempotent.
+- **Unverändert:** Anzeige (kurz), Stimmenwahl, Ansage-Schalter (Coach `S.profile.voice`, Entspannen `ui.relax.voice`, Mobility `S.profile.relax.voice`), Reihenfolge, Pause, Abbruch und Timer-Abgleich; Technikbegriffe, koreanische Begriffe und bereits ausgeschriebene Texte.
+- **Tests:** sechs Engine-Tests prüfen die tatsächlich an `speechSynthesis.speak` übergebenen Texte (Mobility, Atmen/Meditation, Coach/Timer-Warteschlange/freier Timer, abgeschaltete Ansagen, Ersatzstimmen, DE/EN Einzahl/Mehrzahl, Technik-/Koreanisch-Begriffe, genau eine Erzeugungsstelle im Build).
+
+## Federn & Antritt (17.11.2026)
+
+- Tests: 295 (6 neue). Beschreibung der Logik: docs/trainingslogik.md.
+
+Stellung, Beinarbeit, Bewegungsmuster und die Kraft aus Füßen und Sprunggelenken. Chamber, Check, Slippen und Abrollen
+sind Bausteine darin.
+
+- **Katalog:** 19 Drills der Kategorie `plyo` (ids.js 88–106, exercises.js), jede mit Skizze (19-sketches.js),
+  Formtipps (EXTIPS) und Dosis: Zeit-Drills über die Verschreibung (`core/prescription.js`, Text = Timer),
+  gezählte Landungen über `DOSE_TXT` (ohne Timer).
+- **Wo ein Drill hingehört:** `PLYO` in `08b-plyo.js` – Sportart/Disziplin (`box`, `lc kl fc k1`, `wt itf`),
+  Verwendung (`pow` = Sprünge/Landungen, `cmd` = Beinarbeit mit Kommandos), Belastung (gewichtete Bodenkontakte)
+  und Kommandoliste. Niveau über `lvl` des Katalogs (0: beidbeinig auf der Stelle, 1: Richtung/wechselbeinig/
+  Landungen, 2: einbeinig und reaktiv). Check nur in Kick Light und K1, Absprünge für Sprungtritte nur Taekwondo,
+  Slippen/Abrollen nur Boxen und Kickboxen. Knie- oder Sprunggelenkbeschwerden: kein Drill, kein Schwerpunkt.
+- **Obergrenze je Einheit:** 60 / 100 / 140 gewichtete Kontakte nach Technikniveau (`plyoPick`, `plyoLoad`).
+- **Einplanung:**
+  - Kraft: in etwa jeder zweiten Einheit (nicht in Entlastungswochen, nicht bei Kindern) ein Block „Federn & Antritt“
+    direkt nach dem Aufwärmen, 1–2 Drills (`pow`).
+  - Kondition: in etwa 60 % der Einheiten wird die zweite Runde ein Beinarbeits-Drill mit Kommandos (`cmd`), nicht in
+    den festen Runden eines Schwerpunktblocks.
+  - Technik & Kondition: in etwa 60 % ein Drill vor dem Konditionszirkel (eigener Block, 4 Min.).
+  - Schwerpunkt „Federn & Antritt“ (`BROAD`, Ausgleich wie die anderen): etwa die Hälfte der Runden nach dem
+    Einstieg werden Federn-&-Antritt-Runden mit Kommandos, der Abschlussblock nimmt Sprung-Drills statt Kraft.
+- **Kommandos:** `cmdTickExercise` (Übungstimer) und `cmdTickRound` (Rundentimer) rufen nur in Arbeitsphasen, frühestens
+  nach 3–4 s, nicht in den letzten 2 s und nicht zur 10-Sekunden-Ansage; Abstand nach Niveau 4–6 / 3–5 / 2–4 s, nie
+  zweimal dasselbe hintereinander. Angezeigt und gesagt kommt aus demselben Eintrag (Anzeige trennt mit „·“).
+  Gesprochen über `say` (ausgeschrieben, Stimme, Schalter); Ansagen aus: nur Anzeige und kurzer Signalton. Pause =
+  kein Tick = kein Kommando. Wörter je Sportart: Boxen ohne Auslagenwechsel und Kicks, Taekwondo mit seinen Kicks.
+- **Prüfungen:** Die Sportfremd-Prüfung (H9) und der Katalogtest lassen „Antritt“ zu („Tritt“ bleibt im Boxen
+  verboten). H8 vergleicht Sätze je Seite/Bein/Hand jetzt mit beiden Seiten des Timers. Kickbox-Vergleich neu
+  aufgezeichnet; mit abgeschalteter Neuerung ist er identisch zum vorherigen (geprüft).
+
+## Schritt 1 der Trainingsmatrix (17.11.2026)
+
+Entscheidungen und Matrix: Dokument „Ringzeit – Trainingsmatrix und offene Entscheidungen“ (alle Empfehlungen angenommen).
+
+- **Bilanz:** `plyoLoad` zählt jetzt alle Blöcke und Runden. Eine Federn-&-Antritt-Runde und ein Beinarbeits-Drill in
+  einer Konditionsrunde zählen nach Länge (`bounceRoundPts`: 90 s Federn = 20 Punkte, 3 Min. = 40). Im Schwerpunkt
+  „Federn & Antritt“ bleiben nur so viele Federn-Runden, wie die Grenze erlaubt (`plyoLimitRounds`), die übrigen
+  bleiben Beinarbeit-Runden ohne Federn; der Abschlussblock bekommt den Rest der Grenze, und wenn nichts übrig ist,
+  Unterschenkelkraft ohne weitere Sprünge (`FOCUS_STR.bounceStr`).
+- **Partnerangriffe:** Die zweite Gegenaktion auf Wettkampfniveau kommt nur noch, wenn in der Einheit noch ein
+  unbenutzter Angriff übrig ist (vorher: bis zu 12 Gegenaktionen bei 11 Angriffen in LC Niveau 2 → gelegentlich
+  dieselbe; Ursache des schwankenden Tests). In KL/K1 kann der Lowkick bewusst mehrfach kommen.
+- **Rollen** („Federn und Abrollen“) nur noch im Boxen (E6).
+- **Tests mit festen Seeds** (`seedRandom`, wie `baseline.mjs`). Der K1-Test der Gegenaktionen startet jede Probe als
+  eigene Einheit.
+- **Kickbox-Vergleich:** 7 Einheiten (KL/FC Niveau 2, Kondition sowie Technik & Kondition) neu aufgezeichnet. Einzige
+  Ursache ist die engere Rollen-Freigabe: Der kleinere Drill-Vorrat ändert die gezogene Übung (geprüft: jede der drei
+  Änderungen einzeln zurückgenommen; nur das Zurücknehmen der Rollen-Freigabe stellt diese 7 wieder her, alle drei
+  zusammen ergeben den alten Vergleich).
+
+## Schritt 2: Schwerpunkt-Reihenfolge und Körpergröße (17.11.2026)
+
+- **Reihenfolge** (`rotatePick`, 08b-plyo.js; E3/E9): Der Schwerpunkt, der am längsten nicht gewählt wurde, kommt als
+  Nächstes; gezählt werden alle Einheiten mit Technikrunden (Technik, Technik & Kondition, Sparring) derselben
+  Sportart, im Taekwondo desselben Stils. Nie gewählt = zuerst; Gleichstand entscheidet der Zufall. Der Aufschlag +0,6
+  für allgemeine Schwerpunkte und das Fenster über alle Einheitenarten sind entfernt. Gilt für Technik-Schwerpunkte
+  und die versteckten Themen von Technik & Kondition und Sparring.
+- **Gewichte** (`focusWeight`) strecken nur die Wartezeit: „Mehr Boxen/Kicks“ ×1,5 für die eigene Seite (÷1,5 für die
+  andere), der zum Körperbau passende Gegner-Schwerpunkt ×2.
+- **Körpergröße** (E8/E15/E16): freiwilliges Feld im Profil (120–230 cm, leer = keine). `buildOf`: Ponderal-Index
+  cm ÷ ∛kg mit dem Limit der Gewichtsklasse des nächsten Turniers, sonst dem letzten Gewicht; über 44,5 eher groß
+  (→ „gegen kleineren Gegner“ öfter), unter 41,5 eher klein (→ „gegen größeren Gegner“ öfter). Eigene Faustregel,
+  im Profil als Schätzung angezeigt. Hilfe-Frage „Wie wird der Schwerpunkt einer Einheit gewählt?“.
+- **Bestand** (E14): `PLAN_LOGIC` (39-boot.js). Beim ersten Start mit neuer Logik werden geplante, nicht begonnene
+  Einheiten einmal mit denselben Einstellungen neu erstellt (in Datumsreihenfolge); begonnene/erledigte bleiben.
+- **Wirkung** (nachgestellt, 30 Wochen T/S/K): Kickboxen bekommt Beinarbeit, Verteidigung und Federn als Schwerpunkt
+  jetzt der Reihe nach (vorher nie); die feste Grundabdeckung je Einheit folgt in Schritt 3.
+- **Tests:** Reihenfolge mit festen Seeds (jede Sportart: alle Schwerpunkte einmal, bevor einer wiederkommt; im
+  Wochenmix Lücke ≤ 25 Technikeinheiten), Vorliebe und Körperbau, Profilfeld, einmaliges Neuerstellen. Angepasst:
+  zwei Partner-Tests (Verteidigungs-/Konter-Schwerpunkte geben jeder Partnerrunde nach der ersten eine Gegenaktion,
+  Teil 25; eine einzelne Partnerrunde darf eine tragen), der Schwerpunkt-Einheiten-Test (Federn & Antritt) und der
+  Release-4-Test (Logikversion wird einmal vermerkt, begonnene Einheit bleibt gleich).
+- **Kickbox-Vergleich:** 96 Einheiten neu aufgezeichnet, alle Technik, Technik & Kondition und Sparring; in jeder hat
+  sich der Schwerpunkt bzw. das Thema geändert, Kraft, Kondition und die Abläufe sind unverändert.
+
+## Schritt 3: Grundabdeckung Kickboxen (17.11.2026)
+
+Entscheidungen E10, E11, E17–E20 (Dokument „Ringzeit – Trainingsmatrix und offene Entscheidungen“). Code: `08c-cover.js`.
+
+- **Feste Runden:** Jede Kickbox-Technikeinheit ab 4 Runden bekommt eine Runde „Distanz & Ausgang“ (früh, nach dem
+  Einstieg) und eine Verteidigungsrunde (zweite Hälfte). Unter 4 Runden und in Technik & Kondition eine der beiden im
+  Wechsel; maßgeblich ist die letzte Kickbox-Einheit mit Technikrunden. Deckt der Schwerpunkt eine Art ab
+  (Beinarbeit/Federn → Distanz, Verteidigung & Konter/Konter-Schwerpunkte → Verteidigung), entfällt nur diese Runde.
+  Nie auf der 6-Kick-, Seil- oder Schwerpunkt-Runde; reicht der Platz nach dem Einstieg nicht, nimmt sie eine
+  Einstiegsrunde (nie die erste). Boxen und Taekwondo bleiben unverändert (dort feste Beinarbeits- und Meiden-Runden).
+- **Distanz & Ausgang** (`distRound`): kurze Kombination (2–3 Techniken) mit Eingang und Ausgang, oder ab Niveau 1
+  „Ausgang zuerst“ (E20: erst raus/Pivot, dann aus der neuen Position angreifen). Eingänge: Schritt mit Jab;
+  ab Niveau 1 Nachstellschritt, schräg hinein; KL/K1 seitlich in Lowkick-Distanz (Kombination mit Lowkick); K1 in die
+  Nahdistanz mit Knie, kein Clinch (WAKO K1 ab 2027). Ausgänge: zurück, seitlich in den Winkel, ab Niveau 1 Pivot.
+  Knie-/Sprunggelenkbeschwerden: kein Lowkick- und Knie-Eingang; Kinder: nur der einfache Eingang, keine
+  Ausgang-zuerst-Variante; „gegen kleineren Gegner“: kein Eingang in die Nahdistanz.
+- **Mit Partner:** Die Distanzrunde bleibt ein Partnerdrill (Eingang und Ausgang stehen auf der Karte), die
+  Verteidigungsrunde ist eine Partnerrunde mit echtem Angriff → Abwehr → Konter, zusätzlich zu den bisherigen
+  Gegenaktionen. Die erste Partnerrunde bekommt weiter keine Gegenaktion, die Distanzrunde auch nicht.
+- **Anzeige und Ansage:** Karte „Eingang: … · Kombination · Ausgang: …“ bzw. „Ausgang zuerst: …“; die Rundenansage
+  sagt Eingang, Kombination, Ausgang in dieser Reihenfolge (über die gemeinsame Textaufbereitung).
+- **Disziplin-Techniken pro Einheit** (Hochkick, KL/K1 Lowkick, K1 Knie): kommen zuerst in die Distanzrunde, damit die
+  Schwerpunkt-Runden ihre Form behalten; K1-Knie entfällt bei „gegen kleineren Gegner“.
+- **Tests:** Abdeckung mit festen Seeds (4 Disziplinen × 3 Niveaus × solo/Partner, 10 Einheiten im Wechsel),
+  Inhalte je Disziplin/Niveau/Einschränkung/Kinder, Karte und Ansage. Angepasst: Partner-Tests (Distanzrunde ohne
+  Gegenaktion, Verteidigungsrunde darf eine dazugeben), Taktik-Test mit festem Seed und 24 Einheiten.
+- **Kickbox-Vergleich:** 70 Einheiten (Technik, Technik & Kondition) neu aufgezeichnet – jede enthält jetzt die
+  Distanz- oder Verteidigungsrunde; mit abgeschalteter Grundabdeckung ist der Vergleich identisch zu Schritt 2.
+
+## Schritt 4: Vorbereitung auf den Schwerpunkt (17.11.2026)
+
+Entscheidungen E1, E12, E21–E27 (Dokument „Ringzeit – Trainingsmatrix und offene Entscheidungen“). Code: `08d-prep.js`.
+
+- **Wo:** jede Einheit mit Technikrunden (Technik, Technik & Kondition, Sparring), alle Sportarten. Neuer Block
+  „Vorbereitung auf den Schwerpunkt“ direkt nach dem Aufwärmen; die 2 Minuten kommen aus dem allgemeinen Aufwärmen
+  (es behält mindestens 6). Die gewählte Dauer bleibt.
+- **Inhalt:** bis 45 Min. 2 Teile × 45 s, länger 3 × 40 s, 5 s Wechsel; langsam und einzeln → verbunden →
+  Arbeitstempo; abgeleitet aus demselben Schwerpunkt wie der Hauptteil (Beinarbeit/Federn, Verteidigung/Konter,
+  Taekwondo-Kick mit Ausholstellung, Kombination, Sparring-Rhythmus). Allein, auch mit Partner.
+- **Seite:** Leitsatz des Schwerpunkts (ersetzt die eigene Leitsatz-Seite), Teile, Timer mit Ansage über den
+  gemeinsamen Sprachweg; Knopf „Direkt los“ startet den Hauptteil. Zählt nicht für die Grundabdeckung, keine
+  Gewöhnungsphase.
+- **Bestehende Pläne:** Logikversion 3; nicht begonnene Einheiten werden einmal neu erstellt, begonnene bleiben.
+- **Kickbox-Vergleich:** alle Technik-, Technik-&-Kondition- und Sparringseinheiten mit dem neuen Block; ohne
+  Vorbereitung identisch zu Schritt 3.
+
+## Schritt 5: Zähler und Grenzen für Federn & Antritt (17.11.2026)
+
+Entscheidungen E4, E13, E27–E29. Code: `08b-plyo.js`.
+
+- **Drei Zähler statt Punkte:** Federzeit (Sekunden; Federrunden mit ihrer Rundenzeit), gezählte Landungen
+  (Wiederholungsdrills, alle einbeinig) und davon intensive; geschätzte Bodenkontakte nur zur Anzeige
+  (beidbeinig 2/s, einbeinig 1,5/s).
+- **Grenzen je Fitnessstufe** (eigene Werte, keine gemessenen Sicherheitsgrenzen): Federzeit 600/900/1200 s,
+  Landungen 40/80/120, intensiv 0/20/40; Entlastungswoche −30 %. Seilspringen zählt nicht. Folge: einbeinige
+  Wiederholungsdrills (24–36 Landungen) kommen erst ab Fitnessstufe 2 vor.
+- **Zeile in der Einheit:** „Federn & Antritt heute: Federzeit m:ss Min. · N Landungen (davon M einbeinig) · ca. X
+  Bodenkontakte geschätzt“ – nur wenn die Einheit Sprünge oder Federn enthält.
+- **Kickbox-Vergleich:** 13 Kraft-/Konditionseinheiten mit anderem Drill im Abschlussblock (Stufe 1: einbeinige
+  Wiederholungsdrills → beidbeinige; Stufe 0: zweiter Drill, Block 3 → 6 Min., Kraft −2, Kondition −1 Min.).
+
+## E35: Partnerangriffe passend zum Konter-Schwerpunkt (17.11.2026)
+
+- Bei „Kick mit Schlag kontern“ bzw. „Schlag mit Kick kontern“ greift der Partner genau mit den Angriffen des
+  Schwerpunkts an, die Abwehr folgt dem Schwerpunkt – in allen Gegenaktionen und in der Verteidigungsrunde der
+  Grundabdeckung; die schnelle Antwort bleibt im Schwerpunkt (Schläge gegen Kicks, Kicks gegen Schläge).
+  Knie-/Sprunggelenkgrenzen nehmen Check und Lowkick weiter heraus. Kickbox-Vergleich unverändert.
+
+## Schritt 6: WAKO-Regelfassung geprüft (17.11.2026, E7)
+
+- `docs/rules-sources.md` R1: WAKO Rules Kapitel 2 (Tatami) und 7 (Ring), Beschlüsse des Board vom 20.03.2026
+  (K1 ohne Clinch ab 01.01.2027). Die Kampfzeiten in `waFormat` stimmen; jüngere Kadetten 10–12 sind für LC/KL im
+  Kapitel nicht ausgewiesen (bleibt Trainingsformat). Keine Codeänderung außer `RULE_PROFILE.version`.
+
+## Schritt 7: Steigerung bei Federn & Antritt (17.11.2026)
+
+Entscheidungen E5, E30–E34. Code: `08b-plyo.js` (`plyoStep`, `plyoProg`, `plyoDose`, `plyoLog`).
+
+- **Automatisch und vorsichtig**, je Drill im Abschlussblock (nicht in Runden). Nachweis: die letzten 3 eigenen
+  Einheiten mit dem Drill auf der aktuellen Stufe vollständig, Anstrengung ≤ 6, keine Beschwerden (Notiz mit
+  Schmerz/Beschwerden oder aktive Knie-/Sprunggelenkgrenze) → eine Stufe hoch.
+- **Stufe:** +1 Wiederholung in einem Satz bzw. **+1 s je Satz** (korrigiert 18.11.2026; vorher stand hier „+5 s“). In Prozent hängt das vom Ausgangswert ab (20 → 21 s = +5 %, 30 → 31 s ≈ +3 %) – eine genaue 5-%-Steigerung wird nicht versprochen. Reihenfolge: Menge bis +4 Stufen (nur innerhalb
+  der Grenzen), dann Pause −5/−10/−15 s, dann Kommandos 1 s schneller.
+- **Zurück:** Anstrengung ≥ 9, Beschwerden oder Drill nicht erledigt → eine Stufe zurück. Entlastungswoche: Stufe
+  bleibt, ohne Zuschläge.
+- **Eine Vorgabe:** Text, Timer und Zähler nutzen `plyoRx`/`plyoReps`; die Stufe steht am Drill in der Einheit und
+  im Eintrag (`plyo`: id, Stufe, erledigt). Ältere Einträge ohne Angabe beginnen bei 0; Neuerstellen ändert nichts.
+- **Kickbox-Vergleich unverändert** (keine Verlaufsdaten mit Drills).
+- **Hilfe:** zwei neue Fragen („Vorbereitung auf den Schwerpunkt“, „Federn & Antritt heute“).
+
+## Energiebedarf & Gewichtsklasse im Ratgeber (18.11.2026, E37–E40)
+
+Code: `34g-energy.js`; eingehängt in `readsFor` (letztes Thema in jeder Sportart), `guideSheetHtml`, Klick-/Eingabe-Handler in `38-events.js`.
+
+- **Lesetext je Sport (E37):** Kickboxen (WAKO-Gewichtsklassen), Boxen (DBV), Taekwondo WT/DTU bzw. ITF (Prüfungen ohne Gewicht); gemeinsam: genug Energie (REDs), Eiweiß verteilen, Trinken. Keine Anleitungen zum Abkochen oder Entwässern.
+- **Rechner:** Grundumsatz nach Mifflin-St Jeor (Geschlecht männlich/weiblich/keine Angabe = Mittelwert) × Arbeit (sitzend 1,4 · stehend 1,6 · körperlich 1,8; E40, vorbelegt aus „Alltag & Pausen“) + Training der Woche aus dem Plan (Ringzeit-Tage × Dauer, Vereinstage × Vereinsdauer; netto 5 MET). Anzeige als Spanne (±7,5 %, auf 50 kcal gerundet), Eiweiß 1,6–2,2 g/kg.
+- **Ziele (E38):** Halten · Leicht abnehmen (−300 bis −500 kcal, nie unter dem Grundumsatz) · Aufbauen (+200 bis +300 kcal).
+- **Nichts gespeichert (E39):** Geschlecht, Arbeit und geänderte Zahlen leben nur im offenen Blatt; Größe, Gewicht und Alter werden aus Profil und Verlauf vorbelegt.
+- **Schutz:** unter 18 (oder ohne Geburtsdatum in einer jungen Altersgruppe) kein Rechner, nur der Lesetext mit Hinweis auf Trainer und Eltern; liegt das Gewicht über der Gewichtsklasse des nächsten Turniers, erscheint die bekannte Warnung – ohne Abnehm-Tempo.
+- Hilfefrage „Wie viel sollte ich essen?“. Kickbox-Vergleich unverändert (der Plan ist nicht betroffen).
+
+## Automatische Lastverteilung (18.11.2026, E41–E58)
+
+Code: `08e-load.js`; eingehängt in `rpeRange` und `buildSessionCore` (Zielanstrengung, Hinweis, Extra-Technikrunde), `render` (Neuaufbau nicht begonnener Einheiten mit geänderter Rolle, Dialog), Profil → Training (Schalter, harte Tage), Blatt-Arten `loadask`/`loadhard`.
+
+- **Frage statt Umstellung:** ab 5 Trainingstagen pro Woche (Ringzeit- und Vereinstage zusammen, ein Tag mit beidem einmal) einmal je Überschreiten – nach Tour und „Was ist neu“, nie für Kinder und Jugendliche; bestehende Profile mit ≥ 5 Tagen sehen sie beim nächsten Start. „Aktivieren“ schaltet ein und öffnet die Wahl der harten Tage; „Wie bisher“ lässt alles beim Alten.
+- **Schalter** „Automatische Lastverteilung“ unter Profil → Training; aus = alles Neue entfällt, Ringzeit plant wie bisher.
+- **Eingeschaltet:** höchstens 3 harte Tage pro Woche; hart zählt nur ein Eintrag (eigen oder Verein) mit Anstrengung ≥ 7. Die harten Ringzeit-Tage markiert die Person (höchstens 3). Würde ein hartes Vereinstraining die 3 überschreiten, wird der nächste markierte, noch nicht begonnene Tag mittel. Ein verpasster harter Tag: die nächste offene Ringzeit-Einheit der Woche wird hart (nie direkt nach einem harten Tag). Eine verpasste mittlere/lockere Einheit: die nächste Technik- bzw. Technik-&-Kondition-Einheit bekommt eine Technikrunde mehr, die Minuten kommen aus dem Abschlussblock (mind. 4 bleiben). Die übrigen Einheiten abwechselnd mittel (bis 6) und locker (bis 4), Mobility bleibt bei 3. Dauer und Art der Tage bleiben; nur dieselbe Woche zählt.
+- Die Rolle steht an der Einheit (`ld`); ändert sie sich (Eintrag, verpasster Tag), wird eine nicht begonnene Einheit dieser Woche neu erstellt.
+- Hilfefrage „Was ist die automatische Lastverteilung?“. Kickbox-Vergleich unverändert (Schalter aus ist Standard).
+
+## Reihenfolge im Training: Schwerpunkt → Vorbereitung → Hauptteil (18.11.2026)
+
+- Wunsch nach Sichtung: der Schwerpunkt wieder als eigene Vollseite. Mit Vorbereitungsblock kommt die Schwerpunkt-Seite jetzt **vor** der Vorbereitung (Kopfzeile: Hauptteil, Leitsatz, „Los geht's“), danach die Vorbereitung mit ihren Teilen (ohne Leitsatz), dann der Hauptteil. Ohne Vorbereitung bleibt die Seite vor den Runden.
+- Der Leitsatz wird einmal gesagt (auf seiner Seite); der Timer der Vorbereitung sagt nur noch die Teile. Zurückblättern nach „Los geht's“ zeigt die Seite nicht erneut.
+
+## Korrektur Lastverteilung: Nachholbedarf nur einmal (18.11.2026, Prüfauftrag Punkt 1)
+
+- **Fehler (nachgestellt):** Montag markiert hart, ausgefallen → Dienstag übernimmt und wird erledigt → am Donnerstag wurde Montag erneut als offener Nachholbedarf gezählt und Donnerstag hart. Dasselbe galt für die Extra-Technikrunde.
+- **Lösung:** ein Nachhol-Verzeichnis im Profil (`ldClaims`: verpasster Tag → Ersatztag, Art hart/Extra-Runde). Jeder verpasste Tag bekommt höchstens einmal einen Ersatz; danach wird nur noch gelesen. Ein erledigter oder selbst verpasster Ersatztag hat den Anspruch verbraucht, ein verpasster Ersatz löst keinen weiteren aus. Ohne freien Platz (Wochengrenze, Tag nach hartem Tag) wird der Anspruch als erledigt ohne Ersatz eingetragen. Einträge älter als 5 Wochen entfallen. Wochengrenze (3 harte Tage), E48 und Schutzregeln unverändert; begonnene Einheiten werden nicht neu erstellt.
+
+## Federn-Anteil der Vorbereitung in der Bilanz (18.11.2026, Prüfauftrag Punkt 2)
+
+- **Vorher:** Die Vorbereitung auf den Schwerpunkt „Federn & Antritt“ (und im Taekwondo das Steppen vor dem Kick-Schwerpunkt) enthielt Federn, zählte aber nicht in die Grenze je Einheit. Federzeit konnte dadurch über der Grenze liegen.
+- **Jetzt:** Jeder Teil der Vorbereitung trägt seinen Federn-Anteil (`f`, 0…1). Bei Federn-Schwerpunkt und TKD-Kick-Schwerpunkt gilt die Hälfte des ersten Teils als Federzeit (`PREP_FED_SHARE = 0.5`), alle anderen Teile 0. Der Anteil wird schon bei der Planung von der Grenze reserviert (`prepFedPlan`), so dass Federn-Runden und Abschlussblock nur den Rest bekommen. Anzeige („· davon N s Federn“), Timer und Bilanz (`prepFedOf`) lesen denselben Wert; Schätzungen bleiben als Schätzung gekennzeichnet.
+
+## Wortlaut der Steigerung (18.11.2026, Prüfauftrag Punkt 3)
+
+- Der Text versprach „etwa 5 %“ mehr. Der Code steigert je Schritt um **eine Wiederholung in einem Satz oder 1 Sekunde je Satz**. Hilfe (DE/EN), Kommentar in 08b-plyo.js und diese Dokumente sagen jetzt genau das; ein Test vergleicht Text und Code.
+
+## Kraft im Fitnessstudio (18.11.2026, Prüfauftrag Punkt 4, E59–E66)
+
+Nur Ort „Fitnessstudio“ (`studio`, nicht die Sporthalle `gym`) und nur die Krafteinheit. Technik- und Konditionseinheiten im Studio bleiben unverändert.
+- **Ausstattung:** feste Standardliste (Langhantel, Kurzhanteln, Kettlebell, Kabelzug, Latzug, Beinpresse, Brustpresse, Rudern am Kabel, Beinbeuger, Beinstrecker, Schulterpresse, Klimmzugstange; Rad, Laufband, Crosstrainer, Rudergerät), Matte in der Dehnecke. Kein Sack, kein Ring, keine Partner- oder Pratzenstation.
+- **Aufwärmen** (E61): Cardiogerät, danach Mobilisation im Stand. **Kein Abhärtungsblock**, **kein Sprungblock** (E60) – die Minuten gehen an die Kraft.
+- **Kraft** (E62, E66): Geräte zuerst je Bewegungsmuster. Grundübungen fest (Beinpresse, Brustpresse), damit der Verlauf vergleichbar bleibt; Zug wechselt Rudern am Kabel / Latzug; Hüftstreckung wechselt (Beinbeuger, rumänisches Kreuzheben, Hip Thrust). Langhantel bleibt Alternative.
+- **Kondition** (E59, E64): erst ein Cardiogerät, danach Kettlebell-Swings an einem Platz – höchstens ein Stationswechsel. Einschränkungen wählen das Gerät (Knie/Sprunggelenk: kein Laufband; Rücken: kein Rudergerät, keine Swings).
+- **„Gerät wechseln“** (E63; bis 18.11.2026 „Anderes Gerät“): ein Tipp tauscht eine Übung gegen die nächste Alternative desselben Bewegungsmusters, die die Standardliste hat und die Einschränkungen erlauben – nur solange für die Übung noch nichts eingetragen ist und nur im Training (die Planansicht ist eine Vorschau). Cardio tauscht alle Runden dieses Geräts. Gewichte werden nie übertragen: das Ziel kommt aus dem Verlauf der neuen Übung.
+- **Katalog:** sechs neue Übungen (IDs 108–113): Brustpresse, Beinbeuger, Beinstrecker, Schulterpresse (Maschine), Crosstrainer-Intervalle, Cardiogerät zum Aufwärmen – mit Skizze, Tipps und Dosierung.
+- **Bestand:** `PLAN_LOGIC = 4` – nicht begonnene Einheiten werden einmal neu erstellt; begonnene, erledigte und der Verlauf bleiben.
+
+## Prüfauftrag 18.11.2026 (2): Nachholtage, Gerätewechsel, Leichtkontakt, Tests
+
+- **Harte Nachholtage und die aktuelle Woche:** Die Woche wird bei jedem neuen, geänderten oder gelöschten Verlaufseintrag neu bewertet (alle Einträge der Woche mit Anstrengung gehen in die Prüfung ein, nicht nur der letzte). Feste harte Tage sind tatsächlich harte Einträge (Anstrengung ≥ 7) und begonnene, hart geplante Einheiten. Würden es mit den noch geplanten mehr als 3, wird zuerst ein nicht begonnener harter Ersatztermin herabgestuft, danach wie bisher die markierten Tage (E48). Das Nachhol-Verzeichnis bleibt dabei unverändert: der Anspruch gilt als verbraucht, wird nicht weitergereicht und löst nichts Neues aus. Wird ein Eintrag wieder gelöscht oder leichter eingetragen, ist der Ersatz wieder hart. Begonnene Einheiten bleiben unverändert; Neustart und wiederholtes Neuberechnen ergeben dieselbe Woche.
+- **„Gerät wechseln“ (vorher „Anderes Gerät“):** gesperrt, sobald für die Übung irgendein Wert vorliegt – jedes Feld jedes Satzes (Wiederholungen, Gewicht, linke oder rechte Seite allein), abgehakt, Anstrengung je Übung oder ein laufender Übungstimer; bei Cardio-Runden jede erledigte Runde des Geräts. Zielwerte sind nur Platzhalter und zählen nicht. Die Sperre gilt in der Anzeige (die erste Eingabe blendet den Knopf sofort aus) und im Handler (Hinweis statt Wechsel); eingetragene Daten werden nie gelöscht. Gestaltung: sekundärer Knopf mit Rahmen, dezenter Akzentfläche, Wechselsymbol ⇄ und Text, mindestens 44 × 44 px, direkt unter Übung und Vorgabe – in der geführten Ansicht und in der Trainingsliste; die Planvorschau bleibt ohne Knopf. Englisch „Change equipment“.
+- **Leichtkontakt höchstens 4 Techniken – auch nach nachträglichem Ergänzen:** Bleiben in einer Einheit nur Trittkombinationen ohne Gerade, setzt die Körpertreffer-Regel eine Gerade zum Körper vor die Kombination; im Leichtkontakt wurde danach nicht mehr gekürzt (5 Techniken). Ebenso beim nachträglich ans Ende gesetzten Hochkick. Beide Stellen kürzen jetzt wie überall (erste und letzte Technik bleiben). Regressionstest mit erzwungenem Fall.
+- **Tests reproduzierbar:** Jede Test-App startet mit festen Zufallszahlen (`RZ_SEED` wählt eine andere Folge zum Durchprüfen). Das Zeitlimit je Aufruf ist ein Schutz gegen Endlosschleifen (15 s, `RZ_VM_TIMEOUT`); eine Überschreitung wird als „ZEITÜBERSCHREITUNG (Laufzeit, keine fachliche Abweichung)“ gemeldet. Die größte Prüfschleife (900 Partner-Einheiten) läuft in 9 kleineren Aufrufen. Gesamtlauf mit 5 verschiedenen Seeds ohne Befund.
+
+## Teil 36: Lastverteilung nach tatsächlicher Belastung (18.11.2026)
+
+Grundsatz (Betreiber): **nur eingetragene Anstrengung und Belastungen steuern die Planung** – geplante, fehlende oder nicht bewertete Einheiten zählen nicht; keine neuen Aufgaben für die Anwendenden.
+- **Die letzten 3 Tage entscheiden** (nur mit Lastverteilung): harter Eintrag (≥ 7, eigen oder Verein) gestern oder zwei in den letzten 3 Tagen → höchstens locker; einer vorgestern → höchstens mittel; 3 Tage oder länger her → hart erlaubt. Die Rolle gehört zum Datum: eine verschobene Einheit wird neu bewertet, und eine harte Einheit bleibt beim Verschieben eine harte (der Wochentag ihres Ursprungs zählt als markiert). Eine eigentlich harte Einheit bekommt genau das, was die 3 Tage erlauben (Beispiel Betreiber: harte Tage So + Di → Mi locker, Do mittel, Fr hart). Ersatztermine für ausgefallene harte Tage werden nur auf Tage gelegt, die hart sein dürfen. Hinweis in der Einheit mit Grund.
+- **Tagesform** (freiwillig, nur wenn angegeben): schlechte Form an einem harten Tag → heute locker, die nächste offene Einheit der Woche, die hart sein darf und nicht auf einen harten Tag folgt, wird hart; Zahl der harten Tage bleibt. Wurde trotzdem hart trainiert, wandert nichts. Die Anstrengung wird dabei nur einmal gesenkt (Rolle locker, kein zusätzlicher Tagesform-Abzug).
+- **Harte Reize auf harte Tage:** Kraft, Sparring und Kondition liegen auf den markierten harten Tagen, Technik auf den übrigen; die Woche behält dieselben Arten, Mobilität bleibt. Nicht begonnene Einheiten folgen, begonnene bleiben; verschobene behalten ihre Art.
+- **Vereins-Sparring** zählt nur nach seiner eingetragenen Anstrengung (Entscheidung Betreiber; Vorschlag 4 entfällt).
+- **Fortschritt im Verlauf:** Belastung der letzten 4 Wochen nach eingetragener Anstrengung (hart/mittel/locker) und Kraft je Übung (erster → letzter Eintrag, mit Gewicht als geschätztes Maximum nach Epley, sonst Wiederholungen/Sekunden) seit dem Einschalten der Lastverteilung bzw. der letzten 8 Wochen. Ohne Einträge keine Karte.
+
+## Schalter Lastverteilung immer verfügbar (18.11.2026)
+
+- Der Schalter „Automatische Lastverteilung“ steht für alle ab 18 immer unter Profil → Trainingswoche, unabhängig von der Zahl der Trainingstage. Unter 5 Tagen (Ringzeit und Verein zusammen) steht ein Hinweis darunter, dass es ab 5 Tagen am meisten bringt. Ringzeit fragt weiterhin nur von selbst ab 5 Tagen (einmal je Überschreiten). Unter 18 gesperrt wie bisher.
+- Texte: Frage und Hilfe nennen „Profil → Trainingswoche“; die Hilfe beschreibt jetzt auch die 3-Tage-Regel, die Tagesform und die harten Tagesarten aus Teil 36.
+
+## Wenig-Zeit-Modus: Fehler behoben, leichter zu finden (21.11.2026)
+
+- **Fehler:** Eine Einheit, die schon einmal mit „Start“ geöffnet war (auch ohne jede Eingabe), behielt beim Einschalten ihre alte Länge – genau die Einheit vor dir änderte sich also nicht. Jetzt wird jede geöffnete, aber leere Einheit ab heute sofort in der neuen Länge neu gebaut (gleiche Art, Ort und Ausstattung). Einheiten mit Eingaben (Satzwerte, Haken, Runden, Anstrengung) bleiben unverändert; eingetragene Daten gehen nie verloren. Beim Ausschalten genauso zurück zur üblichen Länge.
+- **Direkt an der Einheit:** Knopf „⏱ Wenig Zeit“ unter der Überschrift der Einheit (nicht an erledigten Tagen); ein Tipp schaltet den Modus dauerhaft an oder aus.
+- **Im Profil:** solange der Modus an ist, steht oben ein Eintrag „Wenig-Zeit-Modus: An (seit …)“ mit „Ausschalten“ – bis er entfernt wird. Der Schalter unter Alltag & Pausen bleibt.
+- Hilfe („Ich habe heute wenig Zeit.“) DE/EN angepasst.
+
+## Wenig-Zeit-Modus: was trainiert wird (21.11.2026, Teil 39)
+
+- **Planart automatisch** (nicht in Turniervorbereitung, Prüfungsphase, Taper/Erholung, nicht für Kinder und Jugendliche – dort nur kürzer): mit Vereinstagen wechseln die eigenen Tage zwischen Kraft erhalten (S) und kurzen Intervallen (K); ohne Verein ist der erste eigene Tag der Woche Kraft, die übrigen Technik mit Intervall-Abschluss. Mobilität bleibt. Begründung: Kraft lässt sich mit wenig Volumen halten, kurze Intervalle sind die zeitsparendste Kondition, Technik und Sparring liefert der Verein.
+- **Ausrüstung:** überall nur Körpergewicht, dazu Sandsack oder Klimmzugstange, falls gewählt – auch in Halle und Fitnessstudio (keine Geräte). **Kein Partner:** Sparring wird Technik, Partnerrunden entfallen; in „Einheit anpassen“ gibt es weder Partner noch Sparring.
+- **Keine Kopfkicks** in allen Sportarten (Kickboxen: auf Körperhöhe, Taekwondo: keine Kopf-Kombinationen; Sicherheitsnetz für eigene Kombis und Vorbereitung).
+- **Aufwärmen in voller Länge:** 12 Minuten vor Kick-Einheiten (inkl. Vorbereitung), sonst 10; Ausklang 4.
+- **Kraft erhalten:** 3 Grundübungen, 2 schwere Sätze (schwerste saubere Variante, 1–2 Wdh. vor Schluss aufhören), kein Sprungblock. **Technik:** statt Kraftteil kurze Intervalle am Ende.
+- Baseline: nur das Testprofil mit Wenig-Zeit-Modus ändert sich (Ausrüstung nur Sandsack, Aufwärmen 6→10 + 2 Vorbereitung, Intervalle statt Kraftteil).
+
+## Update auf Wunsch (21.11.2026, Teil 40)
+
+- **Profil → App & Daten → „App-Version“:** zeigt die installierte Version und „Nach Update suchen“. Ein Tipp fragt den Server (der Browser prüft sw.js an allen Caches vorbei); eine neue Version installiert sich, übernimmt (skipWaiting) und die Seite lädt neu – sonst „Du hast die neueste Version.“ Offline: „Keine Verbindung – später erneut versuchen.“ Sicherheitsnetz: nach 10 s wird neu geladen.
+- **Ohne Tipp:** kommt die App in den Vordergrund (höchstens alle 30 Minuten), prüft sie leise; ist eine neue Version übernommen, steht auf der Startseite „Neue Version verfügbar. – Neu laden“ (kein Neuladen von selbst, eine Einheit könnte laufen). Die allererste Installation zählt nicht als Update.
+- **Daten bleiben:** Verlauf, Plan und Einstellungen liegen im lokalen Speicher, nicht im App-Cache; vor dem Neuladen wird gespeichert und eine laufende Einheit gesichert (Fortsetzen wie gewohnt).
+- **Service Worker:** die App-Seite wird am HTTP-Cache des Browsers vorbei geholt („no-cache“ – GitHub Pages hält Seiten 10 Minuten, sonst kam nach dem Neuladen noch die alte Version); eine neue Version legt ihre Dateien ebenso frisch ab. Geprüft mit echtem Service Worker im Browser (alte → neue Version per Knopf und per Hinweis, Daten erhalten, offline).
+- Hilfe: „Wie bekomme ich die neueste Version?“ (DE/EN).
+
+## Security-Review und Behebung (25.11.2026, Teil 41)
+
+Geprüft: alle HTML-Ausgaben, Import, Service Worker, Netzwerk, externe Ressourcen, Links, Speicher, Build-Werkzeuge, Repos (Secrets). Mit einem manipulierten Datenbestand (je Feld ein eingeschleustes Skript) im echten Browser durch alle Bereiche geklickt.
+- **Befund 1 (mittel) – behoben:** Eine manipulierte Sicherungsdatei konnte in 7 Zahlenfeldern Code ausführen (Anstrengung/Dauer im Verlauf, Wiederholungen, Gewicht, Testpunkte, Gewichtsklasse, Profil-Minuten). Jetzt: `src/app/06b-sanitize.js` prüft jeden geladenen Datenbestand (Import und gespeicherte Daten beim Start): Zahlen bleiben Zahlen im sinnvollen Bereich, Datumsangaben müssen echte Kalendertage sein, Arten/Schlüssel müssen bekannt sein, unreparierbare Einträge werden ausgelassen und gezählt, `__proto__`/`constructor`/`prototype` werden nie übernommen. Gültige Daten bleiben unverändert (geprüft mit der echten Sicherung und 672 erzeugten Einheiten aller Arten). Zusätzlich escaped an den 7 Ausgabestellen; `numF` escaped immer.
+- **Befund 2 (niedrig–mittel) – behoben:** kaputte Dateien ließen Ansichten abstürzen und ersetzten alle Daten ohne Weg zurück. Jetzt: Prüfung vor der Frage (ausgelassene Einträge werden genannt), Sicherheitskopie der bisherigen Daten direkt vor dem Ersetzen, unter App & Daten „Rückgängig“/„Verwerfen“; ist keine Kopie möglich (Speicher voll), wird nochmals gefragt.
+- **Befund 3 (niedrig) – behoben:** Content-Security-Policy in `pwa/index.html` (im Build erzeugt, auch im Release): Skripte nur die zwei eigenen Inline-Skripte per SHA-256, kein `unsafe-inline`/`unsafe-eval` für Skripte, Netzwerk nur zur eigenen Adresse, Bilder/Töne nur eigene und `data:`/`blob:`, `object-src 'none'`, `base-uri 'none'`, `form-action 'none'`. Im Browser geprüft: normale Nutzung ohne Verstoß; eingeschleuste Inline-Handler und Skripte werden blockiert.
+- **Befund 5:** esbuild 0.24.2 → 0.25.12 (Advisory betraf nur den nicht genutzten Entwicklungsserver; `npm audit`: 0); Feedback-Link kodiert die Sprache.
+- **Befund 4 (Architektur, nicht im Code lösbar):** dev, prod und alle GitHub Pages des Kontos teilen den Ursprung `dnsmaur1992.github.io` und damit den Browser-Speicher. Empfehlung: Zwei-Faktor-Anmeldung bei GitHub; langfristig eigene Domain für prod.
+- Positiv: keine externen Skripte/Schriften/Tracker, kein eval, keine URL-Parameter-Auswertung, Links mit `noopener`, Service Worker nur eigene Adresse/eigener Cache, keine Secrets, keine Workflows.
+- Tests: drei neue Tests (manipulierter Datenbestand, Import mit Sicherheitskopie/Rückgängig, CSP passt zu den Skripten).
+
+## Partnerdrills in Blöcken (25.11.2026, Teil 42 – ersetzt durch Teil 43)
+
+Partnerdrills liefen kurz in 3er-Runden je Kombination mit Stufen und rotem Faden; Teil 43 hat das durch Themenblöcke am Stück ersetzt (siehe unten).
+
+## Teil 43: Kombinationen nach Bewegung, Partner-Einheiten in Themenblöcken (25.11.2026)
+
+Ersetzt die Partnerdrills in 3er-Runden aus Teil 42 (Blöcke, Stufen und roter Faden bleiben als Idee, jetzt als Zeitblöcke).
+
+**Kombinationen nach Bewegung (alle drei Sportarten, `src/app/08g-flow.js`).** Keine festen Listen mehr: jede Kombination wird Schritt für Schritt gebaut, und jeder Schritt muss aus der Körperposition der vorigen Technik folgen (Rechtsauslage, V = vorne, H = hinten):
+- Seiten wechseln: eine hintere Technik dreht die Hüfte und lädt die vordere Seite (Cross → Führhand-Haken, -Uppercut, -Roundhouse), der Führhand-Haken dreht zurück und lädt die hintere (→ Cross, hinterer Uppercut, Roundhouse/Low Kick hinten, Knie). Dieselbe Seite zweimal nur als echte Doppelung: Jab–Jab, Jab Körper–Jab, Jab–Führhand-Haken, Körperhaken–Kopfhaken (auch die V/H-Anzeige folgt dieser Regel).
+- Distanz: nach Front-/Side-/Rückwärtstritt (schiebt weg) kein Haken, Uppercut, Knie; aus der Nahdistanz kein Front-, Side-, Rückwärts-, Axt- oder Hakentritt.
+- Gewicht: nach einem hinteren Schlag kein vorderer Stoß-, Axt- oder Hakentritt.
+- Drehtritte nur aus der Gegendrehung davor (Jab, Führhand-Haken, vorderer Side-/Roundhouse-Kick), nie zwei Drehungen; Sprungtechniken nur aus einer Handtechnik.
+- Eröffnung mit einer reichenden Technik (Jab, Kick, selten Cross/Haken; Grundlage nie mit Kopfkick), Abschluss mit einer Wirkungstechnik oder einem Kick – nie mit dem Jab. Kicks hintereinander: Grundlage einer, sonst zwei (Trittketten ab Fortgeschritten).
+- Häufigkeit nach Trainingsalltag (Jab, Cross, Haken, Roundhouse zuerst; Dreh-, Sprung- und Brazilian Kicks selten); „mehr Boxen/mehr Kicks“ verschiebt die Anteile; ITF Hand-Fuß-betont.
+- Taekwondo: Tritte landen vorn, die Beine wechseln von selbst; Drehtritte aus einem drehenden Tritt (oder Drehschritt), Sprungtritte aus Tritt oder Schritt, kein Fauststoß nach einem Schiebetritt, Schritte nur am Anfang, höchstens eine Serie.
+- Der Schwerpunkt der Einheit ist eine Bauregel (Eröffnung, Abschluss, Körper–Kopf …) statt einer nachträglichen Änderung; Abdeckung (Kopfkick, Low Kick, Knie, Körpertreffer) baut eine neue passende Kombination, statt Techniken anzuhängen. Eigene Vereinskombinationen bleiben unverändert.
+
+**Partner-Einheiten in Themenblöcken (`src/app/08h-pblocks.js`).** Mit Partner (Technik und Kondition, alle Sportarten, auch Turniervorbereitung, nicht im Wenig-Zeit-Modus):
+- Ein sichtbares Thema für die ganze Einheit (der Schwerpunkt, z. B. „Körper – Kopf“, „Low Kick nach der Hand“).
+- Hauptteil = Blöcke am Stück von 8–12 Min. (Kinder 5–6, bis 10 Blöcke); ein kurzer Hauptteil bleibt ein Block. Pausen zwischen den Blöcken wie bisher die Rundenpausen.
+- Leicht → schwer: die Blöcke bauen eine Kombination auf (Kern des Themas, je Block eine Technik mehr, zuletzt die ganze Kombination); reicht sie nicht, Kombinationen desselben Anfangs (bzw. desselben Abschlusses), nie schwerer als die letzte.
+- Stufen nach Zeit im Block (ca. 30/35/35 %): langsam und sauber → mit Tempo + Eingang/Ausgang (frühere Distanzrunde) → mit Gegenaktion des Partners (frühere Abwehrrunde). Grundlage und Kinder: Gegenaktion nur im letzten Block, sonst Wettkampftempo (Kinder: zwei Stufen, ohne Wettkampftempo); Taekwondo: keine Gegenaktion, Wettkampftempo. Kondition: Rhythmus finden → hohes Tempo → Gegenaktion.
+- Rollentausch unverändert nach 3–5 Wiederholungen. Einstieg: Stufe 1 des ersten Blocks mit 70 % und Kicks auf Körperhöhe. Full Contact: 6-Kick-Regel in der Tempo-Stufe eines Blocks.
+- Anzeige: Thema über den Blöcken, je Block „Block 1 von 4 · 9,5 Min. am Stück“ mit Stufenplan; Training: aktuelle Stufe, beim Stufenwechsel Doppelglocke und Ansage; A/B-Rahmen erst in der Gegenaktions-Stufe.
+- Progression: längere Pause → Blöcke werden kürzer, keiner fällt weg.
+- **Nachtrag 30.11.2026 – Schritt A: Technik-Einstufung verständlicher, zentrale Schwierigkeitsvorgabe:** Die drei bestehenden Technikstufen (interne Werte 0/1/2, je Sportart bzw. WT/ITF getrennt gespeichert) heißen jetzt „Grundlagen festigen“, „Kurze Kombinationen sicher“, „Längere Kombinationen sicher“ (EN: Building the basics, Short combinations secure, Longer combinations secure) und beschreiben konkret, was dazugehört (2–3 Aktionen / 3–5 Aktionen / längere Abläufe und Partneraufgaben). Die Auswahl steht eine Option pro Zeile (schmale Displays). Neue zentrale Vorgabe techSpec (08g-flow.js): Grundlagen 2–3 Aktionen, Partner Aufbau 2 → 3, eine angesagte Gegenaktion am Ende; Kurze Kombinationen 3–5, Partner groß 4–5 (erster Block 3–4), kurz 3–4; Längere wie bisher (Kickboxen 4–6, Boxen/Taekwondo Partner 6–8). Gezählt werden nur Technikaktionen – Schritt raus, Abwehr und Gegenaktion zählen nicht. Kinder behalten ihre Regel. Die Vorgabe folgt nur der Technikstufe, nie Fitness oder Abschluss-Emojis; nichts stuft automatisch um, bestehende Profile behalten ihre Stufe. Schritt A definiert die Vorgabe; die Generatoren folgen ihr ab Schritt B (bis dahin unverändert).
+- **Nachtrag 30.11.2026 – nur gesichert flüssige Kombinationen; Musik bleibt an:** (1) Kickboxen: Eine Kombination nimmt nur noch Übergänge aus einer festen, mit dem Betreiber abgestimmten Liste (Technik und Seite → Technik und Seite; Körper-Varianten wie die Kopf-Variante): Jab → Cross, Jab → Jab, Jab → Uppercut H, Cross → Haken V (Kopf/Körper), Cross → Uppercut V, Haken V → Cross, Haken V → Uppercut H, Körperhaken V → Haken V, Uppercut H → Haken V, Uppercut V → Cross; Jab → Roundhouse/High Kick H (seltener), Cross → Roundhouse/High Kick V, Cross → Switch-Frontkick (Switch, dann Frontkick mit dem nach hinten gewechselten Bein – ersetzt Cross → Frontkick V), Haken V → Low Kick/Roundhouse/High Kick H, Körperhaken V → High Kick H; Frontkick V → Cross, Sidekick V → Cross, Low Kick H → Haken V, Roundhouse H (Körper) → Haken V, Roundhouse V → Cross, High Kick H → Cross / Drehkicks. Abgeleitet nach derselben Mechanik (zur Bestätigung): Cross → Doppelkick V, Haken V → Doppelkick H / Knie H (K1), Knie H → Haken V, Cross → Fußfeger V, Brazilian H wie High Kick H. Raus: Jab → Haken V. Offen und darum weggelassen: High Kick V → Cross, Sidekick V → Roundhouse H. Eröffnung nur Jab, Frontkick V, Sidekick V, Low Kick H (Cross nur, wo das Thema mit ihm beginnt – Gegner in Gegenauslage). Keine Kick-Ketten mehr. Längen: groß 4–6, kurz 3–4 (Kinder 2–3; Boxen und Taekwondo wie bisher); Light/Full Contact: Schlagpaket und Kraftpaar erst ab 5 Aktionen, Höhenwechsel und Kick immer. Kinder: Gibt ein enges Thema keine flüssige kurze Kombination mehr her, wiederholt ein Block eine – das Thema bleibt. (2) Musik: Öffnen der App, Tippen, Tabwechsel und das Öffnen des freien Rundentimers wecken weder Audio noch Sprache (vorher: der erste Tipp startete Audio, stumme Gong-Wiedergabe und einen stummen Sprachpunkt – das unterbrach auf dem iPhone die Musik). Audio und Sprache werden erst mit dem Tipp geweckt, der einen Timer, ein Training oder eine Entspannung startet. Ohne laufenden Timer steht die iPhone-Audiositzung auf „ambient“ (mischt, unterbricht nie).
+- **Nachtrag 30.11.2026 – nach dem hinteren Kopfkick:** Nach einem hinteren High Kick (oder Brazilian Kick) sind Hüfte und Schulter weit vorne; ein Haken mit der vorderen Seite müsste sie erst zurückholen. Darum geht es danach nur weiter mit: Cross (Schwung aus dem Zurückziehen des Kick-Beins – Hinweis an der Kombination), einem Drehkick aus der Drehung (Spinning Back Kick, Spinning Hook Kick, Tornado Kick, neu: gesprungener Backkick gedreht und gesprungener Spinning Hook Kick – die beiden gesprungenen nur aus dieser Drehung; Hinweis: beim Zurückziehen des Kick-Beins kleiner Schritt nach vorne, dann weiterdrehen) oder raus (Schritt, Ende der Kombination). Kein Haken, Uppercut oder Jab direkt danach. Nebenbei: gegen den Größeren bekommt eine Kombination ohne Körperschlag einen (letzter Cross bzw. Jab zum Körper); Full Contact hat auch nach dem Einstieg der ersten Runde zwei Runden mit Körperschlag; bei Low Kicks wechselt die Abwehr (checken/ausweichen) immer gegen die zuletzt tatsächlich gewählte.
+- **Nachtrag 30.11.2026 – Light Contact und Full Contact spürbar verschieden:** Die 6-Kick-Runde, der Partner-Hinweis „6 Kicks zählen“, der Schwerpunkt „6 Kicks zählen“ und der Tipp dazu sind aus dem Training raus (Betreiber: im Training nicht sinnvoll). Das Regelwissen (Leitfaden, Prüfungstheorie, Steckbrief, Regel-Tipp) bleibt. Jede Kombinations-Runde in LC/FC trägt den Ton der Disziplin (in der Liste und im Trainingsmodus): Light Contact – Kontrolle und Punkte (schnell und sauber treffen, nicht durchschlagen, sofort zurück in die Deckung oder raus; etwa jede dritte Kombination endet mit dem Schritt raus – „treffen und raus“; Jab, Cross und High Kick etwas häufiger). Full Contact – Stärke und Wirkung (volle Drehung durch das Ziel, Kraftpaare, Körpertreffer deutlich häufiger, Roundhouse zum Körper kein seltener Füller mehr; der Partner hält fest dagegen, der Hinweis „kontrollierter Kontakt“ entfällt dort). Neuer FC-Schwerpunkt „Wirkung“ statt „6 Kicks zählen“, neuer FC-Tipp zur Kraft aus der Drehung. Nebenbei: die zweite große Kombination ist nie dieselbe wie die erste; ein Partnerangriff wiederholt sich in einer Einheit erst, wenn alle anderen schon kamen.
+- **Nachtrag 30.11.2026 – Kombinationen in Light und Full Contact:** Ohne den Low Kick als Anker brauchen die Kombinationen einen Zweck. Jede LC/FC-Kombination wechselt mindestens einmal die Höhe (Körper ↔ Kopf, auch per Kick: Roundhouse zum Körper nach einer Serie zum Kopf zählt; der Fußfeger zählt als „unten“), hat ein Schlagpaket (zwei Schläge hintereinander) und mindestens einen Kick – ohne Kick wäre es Boxen. Kick auf Kick nur als Sidekick → Roundhouse oder als Doppelkick mit demselben Bein (eigene Technik „Doppelkick Körper–Kopf“, nur LC/FC, alle Stufen, nicht für Kinder und nicht mit Knie-/Sprunggelenk-Einschränkung); derselbe Kick nie zweimal; der Roundhouse zum Körper deutlich seltener (kein Lückenfüller); keine reinen Kick-Ketten in LC/FC. Light Contact: mindestens so viele Schläge wie Kicks. Full Contact: Kraftentwicklung im Vordergrund – mindestens ein Kraftpaar aus der Drehung (Cross → Haken, Haken → Cross, Haken → High Kick, Cross → Roundhouse …), Krafttechniken gewichtet. Die WAKO-Kickpflicht (6 Kicks pro Runde) gilt im Training ausdrücklich nicht (Betreiber). Kick Light und K1 unverändert.
+- **Nachtrag 29.11.2026 – Kondition, Kombinationen, Entlastung:** (1) Kondition: Frage „Art der Ausdauer“ (Grundausdauer / Intervall, draußen auch Freier Lauf) und „Intervallart“ (Automatisch, 4×4, Schwelle, Laktazid, Alaktazid, Kampfrunden). Protokolle: 4×4 = 4 Min. hart (RPE 8–9, ≈ 90–95 % HFmax) / 3 Min. locker; Schwelle = 8–10 Min. zügig (RPE 7) / 2 Min.; laktazid = 30 s Vollgas / 3 Min.; alaktazid = 8 s / 60 s, 10–20×; Kampfrunden = der Runden-Zirkel wie bisher. Grundausdauer: draußen Lauf Zone 2, drinnen Teile à ≈ 10 Min. mit Seil, Sack, Schattenboxen oder Cardiogerät (Studio), Wechsel in der Pause. Eigene Katalogzeilen „… nach Vorgabe“/„… Vollgas“ (cond.iv_*), nie im normalen Zirkel. Die Pausen der Protokolle werden von der Dichte-Progression nicht verkürzt. Automatisch: Grundlage Schwelle, Aufbau/Prüfung 4×4, Wettkampfphase laktazid, Tapering alaktazid, Erholung Grundausdauer – jede zweite Woche Kampfrunden. Schutz: Kinder kein 4×4/Schwelle/laktazid (alaktazid), unter 16 kein laktazid, kein 4×4/laktazid in Entlastung, Erholung, nach KO oder am Tag nach einem harten Eintrag (RPE ≥ 8) – dann Grundausdauer; vor dem Turnier alaktazid. Der Ersatz steht als Hinweis in der Einheit. (2) Kombinationen: Prüfungskombinationen der Prüfungsordnung (Stufen 1–5) beginnen etwa jede dritte Kombination – nur die, die Seiten und Bewegungsregeln des Baukastens einhalten; der Baukasten führt sie weiter. Gewichtung nach Wettkampfmustern (Romanenko 2025, WAKO-WM 2022/EM 2023 Halbfinals und Finals): mit Low Kicks Hand–Fuß-Paare und „2 Schläge + Kick“ häufiger, LC/FC zwei Schläge und Hand–Fuß. Häufigkeiten, kein Wirksamkeitsnachweis. (3) Entlastungswoche: Knopf „Diese Woche normal trainieren“ – geplante Entlastung sofort, Schutz-Entlastung (Anstrengung, Belastungssprung) erst nach Rückfrage; Rückgängig möglich; offene Einheiten der Woche werden neu geplant.
+- **Nachtrag 28.11.2026 – Gruppe:** Die Frage vor der Einheit heißt „Sandsack, Partner oder Gruppe?“. Gruppe = Partnerblöcke für alle Paare, und die Gruppe ist immer gemischt (mit und ohne Low Kicks). In Kick Light und K1: Eine Kombination mit Low Kick zeigt einmal darunter den Ersatz „Ohne Low Kicks: statt Low Kick ein Rundkick zum Körper, gleiche Seite“ – Kombinationen ohne Low Kick zeigen nichts. Der Baukasten nimmt eine Kombination mit Low Kick nur, wenn sie auch mit dem Rundkick zum Körper alle Bewegungsregeln erfüllt (auch der erste Block der großen Kombination). Das Thema passt für beide (kein „Abschluss Low Kick“, keine Low-Kick-Konter im Thema), der Partner kontert nie mit einem Low Kick. Sparring in der Gruppe: Hinweis, Paare nach einer Regel zu bilden. Light Contact und Full Contact (keine Low Kicks): Gruppe wie Partner. Kurz-Modus und KO-Sperre: keine Gruppe. Mit einem Partner bleibt alles wie bisher.
+- **Nachtrag 28.11.2026 – Abwehr und Körpermechanik:** keine Doppeldeckung mehr als Reaktion auf einen Konter – stattdessen Parieren, Abducken, Beinarbeit oder aktives Blocken. Grundregel Slip: nach außen. Nach dem Slip kommt, was die Drehung hergibt: Slip nach außen gegen den Cross → Haken vorne (Kopf/Körper) oder Kick hinten (auch während des Slips), ein eigener Cross nur als Slip mit Cross zugleich (ab Stufe 2). Slip nach innen nur mit sofortigem Haken über den Jab (halbe Overhand, ab Stufe 2). Aktives Blocken = in den Schlag lehnen: danach kommt die Gegenseite (Block gegen Haken → vordere Hand oder hinteres Bein; Block gegen Rundkick → hintere Hand oder hinteres Bein); Slip nach außen gegen den Jab → hintere Hand. Abducken → Haken/Uppercut/Cross. Beinarbeit → danach keine Nahdistanz-Technik. Kombinationen: nach Jab zum Körper kein Cross zum Körper (zwei Körpertreffer hintereinander nur als Doppel vom gleichen Arm); höchstens zwei Techniken hintereinander von derselben Seite. Kinder: Parade, Schritt, Block. Low Kicks bleiben halb gecheckt, halb ausgewichen.
+- **Nachtrag 28.11.2026 – zwei große Kombinationen:** Der Hauptteil hat zwei große Kombinationen von 6–8 Aktionen; jede wird in zwei Blöcken aufgebaut – Block 1 ihre ersten 3–5 Aktionen (sauberes Ende, Thema drin), Block 2 die ganze Kombination. Die übrigen Blöcke bekommen kurze Kombinationen von 3–5 Aktionen zum Thema. Platz für 2–3 Blöcke: eine große (+ eine kurze), 1 Block: die große ganz. Die zweite große trägt, was der ersten fehlt (Kopfkick, Low Kick, Körpertreffer); keine Kombination wiederholt ein Technikpaar. Gegenaktion im zweiten Block jeder großen Kombination (Grundlage: nur der letzten großen; Abwehr-Schwerpunkt: auch in den kurzen); Full Contact: 6-Kick-Regel im ersten ganzen Block. Kinder: kein Aufbau – jeder Block eine eigene kurze Kombination (2–3), Gegenaktion im letzten Block.
+- **Nachtrag 28.11.2026 (Prüfung Partnertraining, B hält die Handschuhe als Pratzen):** kein Kopfkick direkt aus Uppercut oder Knie (zu nah, der Handschuh ist unter dem Kinn); der Konter des Partners passt zur Distanz (nach Haken/Uppercut kein Front-/Side-/Kopfkick, nach Front-/Sidekick kein Haken/Uppercut); folgt nach dem Konter eine Nahdistanz-Technik, wehrt A im Stand ab (Deckung, Parade, Block, Check) statt rauszugehen – Low Kicks bleiben halb gecheckt, halb ausgewichen; das Thema der Einheit bleibt in jedem Block erhalten (auch „Gegen Größere“: der Körpertreffer in jedem Block), lieber kürzer als ohne Thema.
+- **Nachtrag 26.11.2026:** schon der erste Block hat mindestens 4 Aktionen (Kinder 2–3); bei „Gegen Größere/Kleinere“ endet jede Blockkombination mit dem Schritt raus (Taekwondo: Rückschritt); mit Sandsack zusätzlich 2 Sandsackrunden (3 Min.) nach den Blöcken – die Blöcke werden dafür kürzer, die Steigerung ändert nur die Blocklänge; Kinder höchstens 6 Blöcke (Einheiten 45–60 Min.); die Ansage zu Blockbeginn nennt nur Block und Stufe, die Kombination steht auf dem Bildschirm; der Timer sagt „Block 1 starten“. Die alten festen Kombinationslisten (Kickboxen, Boxen) sind entfernt.
+- **Länge (Nachtrag 26.11.2026):** Kombinationen haben überall 4–7 Aktionen (alle Stufen, auch Leichtkontakt – vorher höchstens 4 –, Sandsack, Schatten, Pratzen, Distanzrunden, Taekwondo); reine Trittketten 4–5; Kinder bleiben bei 2–3. Damit eine lange Kombination sauber bleibt: höchstens eine Spezialtechnik (Dreh-, Sprung-, Axt-, Hakentritt, Feger, Brazilian Kick), in Taekwondo höchstens ein Dreh- und ein Sprungtritt, Drehhaken-/Sprungtritte in etwa jeder fünften Kette. In Partnerblöcken hat die ganze Kombination (letzter Block) mindestens so viele Aktionen, dass jeder Block eine dazunehmen kann.
+- **Gegenaktionen (Nachtrag 25.11.2026):** weniger – etwa 2 von 5 Blöcken (40 %, mindestens 1; Abwehr-Schwerpunkt 3 von 5), die späteren Blöcke. Der Partner kontert mitten in der Kombination (Schlag oder Kick), A reagiert und macht dann weiter; zu kurze Kombination: am Ende. Grundlage und Kinder: eine, im letzten Block. Blöcke ohne Gegenaktion enden im Wettkampftempo (Kinder: mit Tempo).
+- Baseline: neu aufgenommen – alle Kombinationen kommen aus dem Baukasten, Partner-Einheiten bestehen aus Blöcken.
+
+## Teil 57: Abgleich mit Ringwaage (01.12.2026)
+
+Auf Basis App-Version 202611301344 (Teil 56). Ringwaage (eigene App, `dnsmaur1992.github.io/ringwaage/`) und Ringzeit tauschen
+über die Zwischenablage ein kleines Paket aus (`src/app/38c-ringwaage-sync.js`, Format oben in der Datei; Gegenstück
+`src/app/19-abgleich.js` im Repo ringwaage). Ringzeit gibt absolvierte Einheiten (Datum, Minuten, Anstrengung, Typ, Sportart),
+Turniere, Gewichte und Profil (Geburtsdatum, Geschlecht, Größe); Ringzeit nimmt Gewichte (am selben Tag gilt Ringwaage) und
+Profil (neuere Änderung gewinnt, leere Angaben überschreiben nie). Kalorien rechnet nur Ringwaage, Ringzeit zeigt keine an.
+Bedienung: Profil → App & Daten → „Ringwaage“ → „Abgleichen“; nach dem ersten Abgleich bietet ein Hinweis oben beim Öffnen und
+beim Zurückkehren den Abgleich an. Geändert: `src/app/38c-ringwaage-sync.js` (neu), `src/app/15-player.js` (Feld im Profil),
+`src/app/39-boot.js` (Hinweis nach dem Laden). Nichts geht an einen Server; ohne Abgleich bleibt Ringzeit unverändert.
+
+## Teil 58: Hinweis „Mit Ringwaage abgleichen?“ nur für Ringwaage-Nutzer (01.12.2026)
+
+Der Hinweis oben beim Öffnen erscheint nur noch, wenn Ringzeit in den letzten 30 Tagen tatsächlich Daten von Ringwaage
+bekommen hat (`S.profile.rwSync.got`). Ein Abgleich, bei dem nur kopiert wurde, schaltet ihn nicht mehr ein. Wer Ringwaage
+nicht nutzt, sieht nur das Feld unter Profil → App & Daten. Geändert: `src/app/38c-ringwaage-sync.js`.
