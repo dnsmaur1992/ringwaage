@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
 <title>Ringwaage</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-nxZKIwMYGwa6rjL1EQiySrT7RzSvcU0zXjzMsVhepbA='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://world.openfoodfacts.org https://search.openfoodfacts.org; media-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-9PPJALup6o/cYHK3cakGuuiAFIheuAHpYOvcAqJzX5I='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://world.openfoodfacts.org https://search.openfoodfacts.org https://api.upcitemdb.com; media-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'" />
 <meta name="referrer" content="no-referrer" />
 <meta name="description" content="Gewicht, Essen, Trinken und Schlaf – passend zu Ringzeit" />
 <meta name="theme-color" content="#0a0b0d" />
@@ -1676,6 +1676,14 @@ Barcode in den Rahmen, etwa #–# cm Abstand. Mit zwei Fingern oder dem Regler z
 Zoom => Zoom
 Nummer => Number
 Barcode-Nummer eintippen => Type barcode number
+Das ist keine gültige Barcode-Nummer (# bis # Ziffern). => That's not a valid barcode number (# to # digits).
+Gefunden: => Found:
+– aber ohne Nährwerte. => – but without nutrition values.
+Produkt # ist in keiner Datenbank. => Product # isn't in any database.
+Trag die Werte unten einmal ein (von der Packung, pro Portion) – beim nächsten Scan kennt Ringwaage es sofort. => Enter the values below once (from the pack, per serving) – next time Ringwaage knows it right away.
+Bei Open Food Facts ergänzen => Add it on Open Food Facts
+– dann finden es alle. => – then everyone finds it.
+Dafür geht nur dein Suchbegriff bzw. die Barcode-Nummer raus – nichts über dich. Barcodes fragt Ringwaage der Reihe nach bei Open Food Facts, den anderen „Open … Facts“-Datenbanken und zuletzt bei UPCitemdb (USA, nur Produktname) an. Gefundene und selbst eingetragene Produkte merkt sich Ringwaage, sie sind danach auch offline da. => Only your search term or the barcode number is sent – nothing about you. For barcodes Ringwaage asks Open Food Facts, the other “Open … Facts” databases and finally UPCitemdb (USA, product name only). Ringwaage remembers found and self-entered products, so they're available offline too.
 `;
 /* ============ Ringwaage – Aufbau und Regeln: siehe KONZEPT.md ============
    Alle Daten bleiben im Speicher dieses Geräts (localStorage). Keine Konten, keine Server.
@@ -1683,7 +1691,7 @@ Barcode-Nummer eintippen => Type barcode number
    unter 15 keine Gewichtsklassen-Karte, keine Tipps zum Abkochen, Entwässern oder Hungern vor dem Wiegen. */
 const APP_ID = "ringwaage";
 const APP_NAME = "Ringwaage";
-const APP_VER = "01.12.2026 15:22";
+const APP_VER = "01.12.2026 15:38";
 const LS = APP_ID + ".v1";
 
 /* Aktionen: jede Datei hängt ihre Knöpfe hier an – data-act="name" ruft A.name(v, heuteISO, name) */
@@ -2640,7 +2648,7 @@ function addFoodSheet(slot) { openPicker({ kind: "food", slot }); }
 function openPicker(ctx) {
   const nums = showNums(), d = ui.day || iso(today()), food = ctx.kind === "food";
   const edit = ctx.kind === "recipe", er = edit ? recipeOf(ctx.rid) : null;
-  ui.pick = null; ui.basket = er ? er.items.map((it) => ({ ...it })) : []; ui.bName = er ? er.n : "";
+  ui.pick = null; ui.basket = er ? er.items.map((it) => ({ ...it })) : []; ui.bName = er ? er.n : ""; ui.scanCode = null;
   let extra = "";
   if (food) {
     const recent = [], seen = new Set();
@@ -2749,7 +2757,10 @@ A.saveFood = (v, t) => {
   const fromMac = (p || 0) * 4 + (kh || 0) * 4 + (fe || 0) * 9;
   const item = { s: v, n: n.slice(0, 80), k: Math.round(k != null ? k : fromMac), p: r1(p || 0), ...(kh != null || fe != null || p != null ? { kh: r1(kh || 0), fe: r1(fe || 0) } : {}) };
   addFood(ui.day || t, item);
-  if (document.getElementById("fSave").checked) { S.myfoods = (S.myfoods || []).filter((f) => f.n !== item.n); S.myfoods.push({ n: item.n, k: item.k, p: item.p, kh: item.kh, fe: item.fe, unit: true, por: [["Portion", 1]], c: "Eigenes" }); save(); }
+  // gescannter, aber unbekannter Barcode: immer mit Barcode merken, damit der nächste Scan sofort trifft
+  const ean = ui.scanCode || null;
+  if (document.getElementById("fSave").checked || ean) { S.myfoods = (S.myfoods || []).filter((f) => f.n !== item.n && (!ean || f.ean !== ean)); S.myfoods.push({ n: item.n, k: item.k, p: item.p, kh: item.kh, fe: item.fe, unit: true, por: [["Portion", 1]], c: "Eigenes", ...(ean ? { ean } : {}) }); save(); }
+  ui.scanCode = null;
   closePicker("Eingetragen");
 };
 A.pickFood = (v) => showPick(lastHits[+v]);
@@ -3056,7 +3067,7 @@ function meSections() {
     { k: "online", t: "Online-Suche & Barcode", s: p.online ? "An · Open Food Facts" : "Aus", html: () =>
       `<div class="panel"><div class="row sp"><h2 style="margin:0">Online-Suche</h2><button class="btn sm ${p.online ? "" : "sec"}" data-act="onlineToggle" aria-pressed="${!!p.online}">${p.online ? "An" : "Aus"}</button></div>
     <div class="sub" style="margin-top:8px">Sucht zusätzlich bei Open Food Facts, einer freien Datenbank mit Millionen Supermarkt-Produkten, und scannt Barcodes mit der Kamera.</div>
-    <div class="note">Dafür geht nur dein Suchbegriff bzw. die Barcode-Nummer an world.openfoodfacts.org – nichts über dich. Gefundene Produkte merkt sich Ringwaage, sie sind danach auch offline in der Suche.</div></div>` },
+    <div class="note">Dafür geht nur dein Suchbegriff bzw. die Barcode-Nummer raus – nichts über dich. Barcodes fragt Ringwaage der Reihe nach bei Open Food Facts, den anderen „Open … Facts“-Datenbanken und zuletzt bei UPCitemdb (USA, nur Produktname) an. Gefundene und selbst eingetragene Produkte merkt sich Ringwaage, sie sind danach auch offline da.</div></div>` },
     { k: "data", t: "App & Daten", s: "Sprache, Sicherung, Löschen", html: () =>
       `<div class="panel"><h2>Sprache</h2><div class="seg" style="margin:6px 0 0" data-notr>${[["de", "Deutsch"], ["en", "English"]].map(([v, l]) => `<button data-act="lang" data-v="${v}" aria-pressed="${LANG === v}">${l}</button>`).join("")}</div><div class="sub small" style="margin-top:8px">Namen von Lebensmitteln und Gerichten bleiben Deutsch.</div></div>
     <div class="panel"><h2>Daten</h2><div class="sub">Alles bleibt auf diesem Gerät. Sichere regelmäßig, z. B. in iCloud Drive.</div><div class="acts"><button class="btn sec" data-act="export">Exportieren</button><button class="btn sec" data-act="import">Importieren</button></div><button class="btn ghost danger full" style="margin-top:10px" data-act="reset">Alle Daten löschen</button></div>
@@ -3597,14 +3608,45 @@ function scanGestures(vid, track) {
   vid.addEventListener("pointerup", up); vid.addEventListener("pointercancel", (ev) => { pts.delete(ev.pointerId); pinch = null; moved = true; });
 }
 function scanEnd() { if (scanStop) { scanStop(); scanStop = null; } scanTrack = null; }
+/* Barcode nachschlagen – alles ohne Schlüssel, der Reihe nach:
+   1. auf dem Gerät: selbst eingetragene Produkte mit Barcode und schon einmal gefundene (offline, sofort)
+   2. Open Food Facts (Lebensmittel)  3. die anderen „Open … Facts“-Datenbanken (z. B. Nahrungsergänzung, Getränke-Grenzfälle)
+   4. UPCitemdb (nur Name und Marke, 100 Abfragen am Tag) – dann trägst du die Nährwerte einmal selbst ein
+   Nicht gefunden: Werte einmal eintragen, Ringwaage merkt sich den Barcode; Link zum Ergänzen bei Open Food Facts. */
+const UPCDB = "https://api.upcitemdb.com/prod/trial/lookup?upc=";
+function localBarcode(c) {
+  return (S.myfoods || []).find((f) => f.ean === c) || (S.offCache || []).find((f) => f.off === c) || null;
+}
+async function offBarcodeAll(c) {
+  const j = await offFetch(`${OFF}/api/v3/product/${c}?product_type=all&fields=${OFF_FIELDS}`, 9000);
+  return j && j.product && typeof j.product === "object" ? offFood({ ...j.product, code: c }) : null;
+}
+async function upcName(c) {
+  const j = await offFetch(UPCDB + c, 8000), it = j && Array.isArray(j.items) ? j.items[0] : null;
+  if (!it) return null;
+  const t = String(it.title || "").replace(/\s+/g, " ").trim().slice(0, 60), br = String(it.brand || "").trim().slice(0, 30);
+  return t ? (br && !t.toLowerCase().includes(br.toLowerCase()) ? `${br} ${t}` : t).slice(0, 80) : null;
+}
 async function scanLookup(code) {
-  const box = document.getElementById("scanBox");
-  try {
-    const f = await offBarcode(code);
-    if (!f) { if (box) box.innerHTML = `<div class="sub small">Produkt ${esc(code)} nicht gefunden. Trag es unten als freies Lebensmittel ein.</div>`; return; }
-    if (box) box.innerHTML = "";
-    offRemember(f); showPick(f);
-  } catch (e) { if (box) box.innerHTML = `<div class="note">${offErr(e)}</div>`; }
+  const box = document.getElementById("scanBox"), c = String(code).replace(/\D/g, "");
+  if (c.length < 8 || c.length > 14) { if (box) box.innerHTML = `<div class="note">Das ist keine gültige Barcode-Nummer (8 bis 14 Ziffern).</div>`; return; }
+  const local = localBarcode(c);
+  if (local) { if (box) box.innerHTML = ""; return showPick(local); }
+  let f = null, err = null, name = null;
+  try { f = await offBarcode(c); } catch (e) { err = e; }
+  if (!f && !(err && err.kind === "offline")) { try { f = await offBarcodeAll(c); } catch (e) { err = err || e; } }
+  if (f) { if (box) box.innerHTML = ""; offRemember(f); return showPick(f); }
+  if (!(err && err.kind === "offline")) { try { name = await upcName(c); } catch (e) { /* nicht erreichbar oder Tageslimit – egal */ } }
+  if (err && err.kind === "offline") { if (box) box.innerHTML = `<div class="note">${offErr(err)}</div>`; return; }
+  // nicht gefunden (oder nur der Name): freies Lebensmittel öffnen, Barcode wird mitgespeichert
+  ui.scanCode = c;
+  const det = document.querySelector("#sheet details"), fN = document.getElementById("fN"), fS = document.getElementById("fSave");
+  if (det) det.open = true;
+  if (fN && name) fN.value = name;
+  if (fS) fS.checked = true;
+  if (box) box.innerHTML = `<div class="note">${name ? `Gefunden: <b>${esc(name)}</b> – aber ohne Nährwerte.` : `Produkt ${esc(c)} ist in keiner Datenbank.`}<div style="margin-top:4px">Trag die Werte unten einmal ein (von der Packung, pro Portion) – beim nächsten Scan kennt Ringwaage es sofort.</div>
+    <div style="margin-top:6px"><a href="https://world.openfoodfacts.org/product/${c}" target="_blank" rel="noopener noreferrer">Bei Open Food Facts ergänzen</a><span> – dann finden es alle.</span></div></div>`;
+  if (fN) setTimeout(() => (name ? document.getElementById("fK") || fN : fN).focus(), 50);
 }
 
 /* Aktionen */

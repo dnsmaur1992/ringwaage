@@ -246,14 +246,45 @@ function scanGestures(vid, track) {
   vid.addEventListener("pointerup", up); vid.addEventListener("pointercancel", (ev) => { pts.delete(ev.pointerId); pinch = null; moved = true; });
 }
 function scanEnd() { if (scanStop) { scanStop(); scanStop = null; } scanTrack = null; }
+/* Barcode nachschlagen – alles ohne Schlüssel, der Reihe nach:
+   1. auf dem Gerät: selbst eingetragene Produkte mit Barcode und schon einmal gefundene (offline, sofort)
+   2. Open Food Facts (Lebensmittel)  3. die anderen „Open … Facts“-Datenbanken (z. B. Nahrungsergänzung, Getränke-Grenzfälle)
+   4. UPCitemdb (nur Name und Marke, 100 Abfragen am Tag) – dann trägst du die Nährwerte einmal selbst ein
+   Nicht gefunden: Werte einmal eintragen, Ringwaage merkt sich den Barcode; Link zum Ergänzen bei Open Food Facts. */
+const UPCDB = "https://api.upcitemdb.com/prod/trial/lookup?upc=";
+function localBarcode(c) {
+  return (S.myfoods || []).find((f) => f.ean === c) || (S.offCache || []).find((f) => f.off === c) || null;
+}
+async function offBarcodeAll(c) {
+  const j = await offFetch(`${OFF}/api/v3/product/${c}?product_type=all&fields=${OFF_FIELDS}`, 9000);
+  return j && j.product && typeof j.product === "object" ? offFood({ ...j.product, code: c }) : null;
+}
+async function upcName(c) {
+  const j = await offFetch(UPCDB + c, 8000), it = j && Array.isArray(j.items) ? j.items[0] : null;
+  if (!it) return null;
+  const t = String(it.title || "").replace(/\s+/g, " ").trim().slice(0, 60), br = String(it.brand || "").trim().slice(0, 30);
+  return t ? (br && !t.toLowerCase().includes(br.toLowerCase()) ? `${br} ${t}` : t).slice(0, 80) : null;
+}
 async function scanLookup(code) {
-  const box = document.getElementById("scanBox");
-  try {
-    const f = await offBarcode(code);
-    if (!f) { if (box) box.innerHTML = `<div class="sub small">Produkt ${esc(code)} nicht gefunden. Trag es unten als freies Lebensmittel ein.</div>`; return; }
-    if (box) box.innerHTML = "";
-    offRemember(f); showPick(f);
-  } catch (e) { if (box) box.innerHTML = `<div class="note">${offErr(e)}</div>`; }
+  const box = document.getElementById("scanBox"), c = String(code).replace(/\D/g, "");
+  if (c.length < 8 || c.length > 14) { if (box) box.innerHTML = `<div class="note">Das ist keine gültige Barcode-Nummer (8 bis 14 Ziffern).</div>`; return; }
+  const local = localBarcode(c);
+  if (local) { if (box) box.innerHTML = ""; return showPick(local); }
+  let f = null, err = null, name = null;
+  try { f = await offBarcode(c); } catch (e) { err = e; }
+  if (!f && !(err && err.kind === "offline")) { try { f = await offBarcodeAll(c); } catch (e) { err = err || e; } }
+  if (f) { if (box) box.innerHTML = ""; offRemember(f); return showPick(f); }
+  if (!(err && err.kind === "offline")) { try { name = await upcName(c); } catch (e) { /* nicht erreichbar oder Tageslimit – egal */ } }
+  if (err && err.kind === "offline") { if (box) box.innerHTML = `<div class="note">${offErr(err)}</div>`; return; }
+  // nicht gefunden (oder nur der Name): freies Lebensmittel öffnen, Barcode wird mitgespeichert
+  ui.scanCode = c;
+  const det = document.querySelector("#sheet details"), fN = document.getElementById("fN"), fS = document.getElementById("fSave");
+  if (det) det.open = true;
+  if (fN && name) fN.value = name;
+  if (fS) fS.checked = true;
+  if (box) box.innerHTML = `<div class="note">${name ? `Gefunden: <b>${esc(name)}</b> – aber ohne Nährwerte.` : `Produkt ${esc(c)} ist in keiner Datenbank.`}<div style="margin-top:4px">Trag die Werte unten einmal ein (von der Packung, pro Portion) – beim nächsten Scan kennt Ringwaage es sofort.</div>
+    <div style="margin-top:6px"><a href="https://world.openfoodfacts.org/product/${c}" target="_blank" rel="noopener noreferrer">Bei Open Food Facts ergänzen</a><span> – dann finden es alle.</span></div></div>`;
+  if (fN) setTimeout(() => (name ? document.getElementById("fK") || fN : fN).focus(), 50);
 }
 
 /* Aktionen */

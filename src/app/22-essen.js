@@ -29,7 +29,7 @@ function addFoodSheet(slot) { openPicker({ kind: "food", slot }); }
 function openPicker(ctx) {
   const nums = showNums(), d = ui.day || iso(today()), food = ctx.kind === "food";
   const edit = ctx.kind === "recipe", er = edit ? recipeOf(ctx.rid) : null;
-  ui.pick = null; ui.basket = er ? er.items.map((it) => ({ ...it })) : []; ui.bName = er ? er.n : "";
+  ui.pick = null; ui.basket = er ? er.items.map((it) => ({ ...it })) : []; ui.bName = er ? er.n : ""; ui.scanCode = null;
   let extra = "";
   if (food) {
     const recent = [], seen = new Set();
@@ -138,7 +138,10 @@ A.saveFood = (v, t) => {
   const fromMac = (p || 0) * 4 + (kh || 0) * 4 + (fe || 0) * 9;
   const item = { s: v, n: n.slice(0, 80), k: Math.round(k != null ? k : fromMac), p: r1(p || 0), ...(kh != null || fe != null || p != null ? { kh: r1(kh || 0), fe: r1(fe || 0) } : {}) };
   addFood(ui.day || t, item);
-  if (document.getElementById("fSave").checked) { S.myfoods = (S.myfoods || []).filter((f) => f.n !== item.n); S.myfoods.push({ n: item.n, k: item.k, p: item.p, kh: item.kh, fe: item.fe, unit: true, por: [["Portion", 1]], c: "Eigenes" }); save(); }
+  // gescannter, aber unbekannter Barcode: immer mit Barcode merken, damit der nächste Scan sofort trifft
+  const ean = ui.scanCode || null;
+  if (document.getElementById("fSave").checked || ean) { S.myfoods = (S.myfoods || []).filter((f) => f.n !== item.n && (!ean || f.ean !== ean)); S.myfoods.push({ n: item.n, k: item.k, p: item.p, kh: item.kh, fe: item.fe, unit: true, por: [["Portion", 1]], c: "Eigenes", ...(ean ? { ean } : {}) }); save(); }
+  ui.scanCode = null;
   closePicker("Eingetragen");
 };
 A.pickFood = (v) => showPick(lastHits[+v]);

@@ -609,4 +609,12 @@ Barcode in den Rahmen, etwa #–# cm Abstand. Mit zwei Fingern oder dem Regler z
 Zoom => Zoom
 Nummer => Number
 Barcode-Nummer eintippen => Type barcode number
+Das ist keine gültige Barcode-Nummer (# bis # Ziffern). => That's not a valid barcode number (# to # digits).
+Gefunden: => Found:
+– aber ohne Nährwerte. => – but without nutrition values.
+Produkt # ist in keiner Datenbank. => Product # isn't in any database.
+Trag die Werte unten einmal ein (von der Packung, pro Portion) – beim nächsten Scan kennt Ringwaage es sofort. => Enter the values below once (from the pack, per serving) – next time Ringwaage knows it right away.
+Bei Open Food Facts ergänzen => Add it on Open Food Facts
+– dann finden es alle. => – then everyone finds it.
+Dafür geht nur dein Suchbegriff bzw. die Barcode-Nummer raus – nichts über dich. Barcodes fragt Ringwaage der Reihe nach bei Open Food Facts, den anderen „Open … Facts“-Datenbanken und zuletzt bei UPCitemdb (USA, nur Produktname) an. Gefundene und selbst eingetragene Produkte merkt sich Ringwaage, sie sind danach auch offline da. => Only your search term or the barcode number is sent – nothing about you. For barcodes Ringwaage asks Open Food Facts, the other “Open … Facts” databases and finally UPCitemdb (USA, product name only). Ringwaage remembers found and self-entered products, so they're available offline too.
 `;

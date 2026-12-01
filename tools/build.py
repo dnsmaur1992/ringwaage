@@ -32,7 +32,7 @@ import hashlib
 sha = base64.b64encode(hashlib.sha256(('\n' + js + '\n').encode()).digest()).decode()
 assert '<script>\n/*@@JS@@*/\n</script>' in sh
 CSP = ("default-src 'self'; script-src 'self' 'sha256-" + sha + "'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; "
-       "font-src 'self' data:; connect-src 'self' https://world.openfoodfacts.org https://search.openfoodfacts.org; media-src 'self' blob:; worker-src 'self'; "
+       "font-src 'self' data:; connect-src 'self' https://world.openfoodfacts.org https://search.openfoodfacts.org https://api.upcitemdb.com; media-src 'self' blob:; worker-src 'self'; "
        "manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'")
 head = '<meta http-equiv="Content-Security-Policy" content="' + CSP + '" />\n<meta name="referrer" content="no-referrer" />\n' + head
 open('index.html', 'w').write(page(head))
