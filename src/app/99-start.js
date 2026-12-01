@@ -1,5 +1,6 @@
 /* ---------- Start ---------- */
 load();
+setLang(langStart());
 ui.planDay = Math.min(6, Math.max(0, wdi(today())));
 render();
 setTimeout(syncBanner, 800);

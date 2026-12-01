@@ -1,7 +1,7 @@
 """Klicktest im Handy-Format:  python3 tests/e2e.py   (vorher python3 tools/build.py)
 Fragebogen mit Ringzeit-Import, alle Tabs, Essen suchen/eintragen, Plan tauschen, Rückfrage-Dialog,
 Profile Jugendlich/Essstörung/Ramadan. Bildschirmfotos landen in build/shots/. Endet mit Fehlercode bei JS-Fehlern."""
-import asyncio, os, sys
+import os, asyncio, sys
 from playwright.async_api import async_playwright
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 URL = 'file://' + R + '/build/vorschau.html'; OUT = R + '/build/shots/'; os.makedirs(OUT, exist_ok=True)
@@ -9,7 +9,7 @@ CHROME = next((p for p in ['/usr/bin/google-chrome', '/usr/bin/chromium'] if os.
 async def main():
   async with async_playwright() as p:
     b = await p.chromium.launch(executable_path=CHROME) if CHROME else await p.chromium.launch()
-    ctx = await b.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, permissions=['clipboard-read', 'clipboard-write'])
+    ctx = await b.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, locale='en-US' if os.environ.get('RW_EN') else 'de-DE', permissions=['clipboard-read', 'clipboard-write'])
     pg = await ctx.new_page()
     errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
     shot = lambda n: pg.screenshot(path=OUT + n + '.png', full_page=True)
@@ -66,6 +66,50 @@ async def main():
     assert await pg.evaluate('S.profile.done'), 'Abbrechen hat gelöscht'
     st = await pg.evaluate('[S.weights.length, S.rz.log.length, S.food[iso(today())].length, S.myfoods.length]')
     assert st[0] >= 9 and st[1] == 5 and st[2] == 5 and st[3] == 1, st
+    # Gericht bearbeiten: Menge ändern, speichern → gleiche id, neue Werte
+    rid = await pg.evaluate('S.recipes[0].id'); k0 = await pg.evaluate('recipeMac(S.recipes[0]).k')
+    await pg.click('[data-tab=me]'); await pg.click(f'[data-act=editRecipe][data-v="{rid}"]')
+    await pg.fill('[data-bamt="0"]', '300'); await pg.dispatch_event('[data-bamt="0"]', 'change'); await shot('09-gericht-bearbeiten')
+    await pg.click('[data-act=bEdit]')
+    r = await pg.evaluate('[S.recipes.length, S.recipes[0].id, recipeMac(S.recipes[0]).k]'); assert r[0] == 1 and r[1] == rid and r[2] > k0, (r, k0)
+    # eigenes Lebensmittel bearbeiten
+    await pg.click('[data-act=editOwn][data-v="0"]'); await pg.fill('#oN', 'Meine Suppe'); await pg.fill('#oK', '400'); await pg.click('[data-act=saveOwn]')
+    assert await pg.evaluate('[S.myfoods[0].n, S.myfoods[0].k]') == ['Meine Suppe', 400]
+    # Sprache umschalten und zurück (nur im deutschen Lauf)
+    if not os.environ.get('RW_EN'):
+      await pg.click('[data-tab=me]'); await pg.click('[data-act=lang][data-v=en]'); await pg.wait_for_timeout(100)
+      t = await pg.inner_text('#app'); assert 'Your details' in t and 'Deine Angaben' not in t, t[:200]
+      assert await pg.evaluate('nf(1234.5)') == '1,234.5' and await pg.evaluate('num("1,200")') == 1200
+      await shot('12-englisch'); await pg.click('[data-act=lang][data-v=de]'); await pg.wait_for_timeout(100)
+      assert 'Deine Angaben' in await pg.inner_text('#app')
+    # Bericht
+    await pg.click('[data-tab=stats]'); await pg.click('[data-act=report][data-v="7"]'); await shot('10-bericht')
+    assert ('Avg. calories' if os.environ.get('RW_EN') else 'Ø Kalorien') in await pg.evaluate('reportText(reportData(7))') or os.environ.get('RW_SAMMELN')
+    blob = await pg.evaluate('reportImage(reportData(30)).then(b=>b.size)'); assert blob > 20000, blob
+    await pg.click('.sheet .x')
+    # Online-Suche (Open Food Facts gemockt): aus → kein Knopf; an → Treffer, übernommen → offline im Cache
+    async def off(route):
+        await route.fulfill(json={'products': [{'code': '4000000000001', 'product_name': 'Testjoghurt <img src=x onerror=alert(1)>', 'brands': 'Testmarke', 'nutriments': {'energy-kcal_100g': 60, 'proteins_100g': 10, 'carbohydrates_100g': 4, 'fat_100g': 0.2}},
+                                               {'code': '2', 'product_name': 'Kaputt', 'nutriments': {'energy-kcal_100g': 'viel'}}]})
+    await pg.route('https://world.openfoodfacts.org/**', off)
+    await pg.click('[data-tab=food]'); await pg.click('[data-act=addFood] >> nth=0'); await pg.fill('#fS', 'testjoghurt xyz'); await pg.wait_for_timeout(250)
+    assert await pg.locator('[data-act=offSearch]').count() == 0 and await pg.locator('[data-act=scan]').count() == 0
+    await pg.click('.sheet .x'); await pg.evaluate('P().online=true;save()')
+    await pg.click('[data-act=addFood] >> nth=0'); await pg.fill('#fS', 'testjoghurt xyz'); await pg.wait_for_timeout(250)
+    await pg.click('[data-act=offSearch]'); await pg.wait_for_selector('[data-act=pickOff]'); await shot('11-online')
+    assert await pg.locator('[data-act=pickOff]').count() == 1, 'kaputter Eintrag hätte rausfallen müssen'
+    assert await pg.locator('#fOnline img').count() == 0, 'HTML aus Online-Daten wurde nicht maskiert'
+    await pg.click('[data-act=pickOff]'); assert await pg.evaluate('S.offCache.length') == 1
+    await pg.click('.sheet .x')
+    # Sicherung → hydrate (Prüfung beim Laden/Import) verliert nichts
+    a, h = await pg.evaluate("[JSON.parse(JSON.stringify(S)), JSON.parse(JSON.stringify(hydrate(JSON.parse(JSON.stringify(S)))))]")
+    def diff(x, y, path=''):
+      if isinstance(x, dict) and isinstance(y, dict):
+        return [d for k in set(x) | set(y) for d in diff(x.get(k), y.get(k), path + '.' + k)]
+      if isinstance(x, list) and isinstance(y, list) and len(x) == len(y):
+        return [d for i, (u, v) in enumerate(zip(x, y)) for d in diff(u, v, path + f'[{i}]')]
+      return [] if x == y or (x in (None, '', False) and y in (None, '', False)) else [f'{path}: {str(x)[:60]} → {str(y)[:60]}']
+    dd = diff(a, h); assert not dd, dd[:10]
     # Abgleich über die Zwischenablage: Paket von Ringzeit → übernehmen → eigenes Paket liegt danach in der Zwischenablage
     pkt = '{"sync":"ringwaage-sync","v":1,"from":"ringzeit","at":"2026-12-01T06:00:00Z","profile":{"birth":"1992-05-10","sex":"m","height":182,"at":9999999999999},"weights":[{"date":"2026-11-01","kg":81}],"log":[{"date":"' + await pg.evaluate('iso(today())') + '","minutes":60,"rpe":7,"type":"T","src":"own"}],"comps":[]}'
     await pg.evaluate(f"navigator.clipboard.writeText({pkt!r})")
@@ -73,6 +117,8 @@ async def main():
     r = await pg.evaluate("[S.rz.sync, P().height, S.weights.some(w=>w.date==='2026-11-01'), Math.round(dayTrainKcal(iso(today())))]")
     assert r[0] and r[1] == '182' and r[2] and r[3] > 300, r
     back = await pg.evaluate('navigator.clipboard.readText()'); assert '"from":"ringwaage"' in back, back[:80]
+    a, h = await pg.evaluate("[JSON.parse(JSON.stringify(S)), JSON.parse(JSON.stringify(hydrate(JSON.parse(JSON.stringify(S)))))]")
+    dd = diff(a, h); assert not dd, dd[:10]
     await pg.click('.sheet .x')
     await pg.evaluate("S=hydrate({profile:{...DEFAULT_PROFILE,birth:'1990-01-01',sex:'m',height:'180',done:true},weights:[{date:iso(today()),kg:80}]});ui.onb=null;ui.tab='plan';render()")
     assert await pg.evaluate('planEmpty()'), 'ohne autoPlan sollte der Plan leer starten'
@@ -84,6 +130,11 @@ async def main():
       for tab in ['today', 'food', 'plan', 'stats', 'me']: await pg.click(f'[data-tab={tab}]')
       await shot('07-' + name)
       if name != 'ramadan': assert not await pg.evaluate('showNums()'), name + ' zeigt Zahlen'
+    if os.environ.get('RW_EN'):
+      miss = await pg.evaluate("""(() => { const names = [...FOODS.map(f=>f.n), ...MEALS.map(m=>m.n), ...Object.values(ING).map(i=>i.n)].filter(n=>n && n.length>3);
+        return [...tr.miss].filter(t => !names.some(n => t.includes(n))); })()""")
+      open('build/fehlende-uebersetzungen.txt', 'w').write('\n'.join(sorted(set(miss))))
+      print('fehlende Übersetzungen:', len(miss))
     await b.close()
     print('JS-Fehler:', errs) if errs else print('e2e ok – Bilder in build/shots/')
     sys.exit(1 if errs else 0)

@@ -199,3 +199,8 @@ table.wk th { color: var(--mist); font-weight: 600; font-size: 11px; text-transf
 .wk-day[aria-pressed=true] b { color: #17130b; }
 .wk-day[aria-pressed=true] i.on { background: #17130b; }
 .wk-day:active { transform: scale(.94); }
+.bamt { width: 64px !important; min-height: 38px !important; padding: 6px 8px !important; text-align: right; flex: none; }
+/* Barcode-Scanner */
+.scan { position: relative; margin-top: 10px; border-radius: 18px; overflow: hidden; background: #000; aspect-ratio: 4 / 3; }
+.scan video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.scan .scanline { position: absolute; left: 12%; right: 12%; top: 50%; height: 2px; background: var(--ember); box-shadow: 0 0 12px var(--ember); }

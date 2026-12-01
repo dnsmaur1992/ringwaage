@@ -51,6 +51,10 @@
 | ⚖️ **Gewicht** | 7-Tage-Schnitt statt Tagesschwankung, Trend pro Woche, Ziel mit Fortschritt. Gewichtsklasse fürs nächste Turnier mit Abstand und Tempo – Warnung ab 1 % pro Woche. |
 | 💧 **Trinken, Schlaf, Maße** | Gläser antippen, Schlaf eintragen, Bauch/Hüfte/Arm messen – mit Taille-zu-Größe statt BMI. |
 | 📈 **Verlauf** | Diagramme für Gewicht, Kalorien, Trinken, Schlaf, Training; Wochentabelle; Erhaltungsbedarf aus deinen eigenen Daten. |
+| 🔎 **Online-Suche & Barcode (freiwillig)** | Unter Profil einschaltbar: Suche bei Open Food Facts mit Millionen Supermarkt-Produkten und Barcode-Scan mit der Kamera. Es geht nur der Suchbegriff bzw. die Barcode-Nummer raus; gewählte Produkte bleiben offline in der Suche. |
+| ✏️ **Eigenes bearbeiten** | Eigene Gerichte (Mengen, Zutaten, Name) und eigene Lebensmittel (Name, kcal, Nährstoffe) unter Profil ändern. |
+| 🧾 **Bericht** | 7 oder 30 Tage zusammengefasst – Kalorien, Nährstoffe, Gewicht, Training, Schlaf – zum Teilen als Text oder Bild, z. B. für den Trainer. |
+| 🌍 **Deutsch & English** | Sprache unter Profil (oder beim Start) umschalten. Namen von Lebensmitteln und Gerichten bleiben Deutsch. |
 | 📅 **Wochenplan (freiwillig)** | Eigene Gerichte einplanen, Wochen als Vorlage speichern, Einkaufsliste. Auf Wunsch Vorschläge nach Ernährungsform (vegetarisch, vegan …), Glaube (halal mit Ramadan, koscher, hinduistisch …), Unverträglichkeiten und Kochzeiten. |
 
 ## Abgleich mit Ringzeit
@@ -78,7 +82,7 @@ Updates kommen von selbst: Ist eine neue Version da, erscheint oben **„Jetzt l
 
 ## Grundsätze
 
-- **Daten nur auf dem Gerät.** Kein Konto, kein Server, keine Werbung. Sicherung über Profil → Exportieren (z. B. in iCloud Drive).
+- **Daten nur auf dem Gerät.** Kein Konto, kein Server, keine Werbung. Einzige Ausnahme: die Online-Suche, wenn du sie einschaltest (nur Suchbegriff/Barcode an Open Food Facts). Sicherung über Profil → Exportieren (z. B. in iCloud Drive).
 - **Selbst bestimmt.** Du entscheidest, was du isst. Der Plan ist ein Angebot, keine Pflicht.
 - **Gesund statt schnell.** Energie nur als Spanne, nie unter dem Grundumsatz. Unter 18 kein Kalorienzählen und kein Abnehmen, unter 15 keine Gewichtsziele. Wer eine Essstörung angibt, sieht keine Zahlen.
 - **Kein Abkochen.** Keine Tipps zum Entwässern, Saunieren oder Hungern vor dem Wiegen – die Gewichtsklasse wird über Wochen mit dem Trainer geplant.
@@ -93,6 +97,7 @@ Updates kommen von selbst: Ist eine neue Version da, erscheint oben **„Jetzt l
 - Ziel: Halten ±5 %, Abnehmen −250 bis −500 kcal, Aufbauen +200 bis +300 kcal – nie unter dem Grundumsatz
 - Eiweiß 1,6–2,2 g/kg (Morton et al. 2018, ISSN); Fett 25–35 % der Energie (mind. 0,8 g/kg); Kohlenhydrate: der Rest der Zielspanne; Energieverfügbarkeit: IOC-Konsens REDs 2023
 - Fastfood: Nährwertangaben von McDonald's Deutschland und Burger King Deutschland; PrepMyMeal: kcal laut Packung, Eiweiß teils geschätzt
+- Online-Daten: Open Food Facts (openfoodfacts.org, Open Database License) – von der Community gepflegt, Werte je 100 g; Barcode-Scan auf dem iPhone mit ZXing (MIT-Lizenz)
 - Proteinshakes: Pulver je 100 g nach Herstellerangaben einer typischen Sorte – je nach Geschmack ±5 %
 </details>
 

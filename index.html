@@ -4,6 +4,8 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
 <title>Ringwaage</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-3IqpFcdtwY/O5KFkbJ1M15sRRLU5JtqaclYMRzeIMSg='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://world.openfoodfacts.org; media-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'" />
+<meta name="referrer" content="no-referrer" />
 <meta name="description" content="Gewicht, Essen, Trinken und Schlaf – passend zu Ringzeit" />
 <meta name="theme-color" content="#0a0b0d" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -215,6 +217,11 @@ table.wk th { color: var(--mist); font-weight: 600; font-size: 11px; text-transf
 .wk-day[aria-pressed=true] b { color: #17130b; }
 .wk-day[aria-pressed=true] i.on { background: #17130b; }
 .wk-day:active { transform: scale(.94); }
+.bamt { width: 64px !important; min-height: 38px !important; padding: 6px 8px !important; text-align: right; flex: none; }
+/* Barcode-Scanner */
+.scan { position: relative; margin-top: 10px; border-radius: 18px; overflow: hidden; background: #000; aspect-ratio: 4 / 3; }
+.scan video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.scan .scanline { position: absolute; left: 12%; right: 12%; top: 50%; height: 2px; background: var(--ember); box-shadow: 0 0 12px var(--ember); }
 
 </style>
 </head>
@@ -373,6 +380,8 @@ const INTOL = {
 };
 const SLOT_NAMES = { b: "Frühstück", l: "Mittagessen", d: "Abendessen", s: "Snack" };
 const RAMADAN_NAMES = { b: "Suhur", d: "Iftar", s: "Snack nach Iftar" };
+/* Sportarten (Fragebogen, Profil, Ringzeit-Import) */
+const SPORTS = { kickboxing: "Kickboxen", boxing: "Boxen", taekwondo: "Taekwondo", other: "Anderer Sport", none: "Kein Kampfsport" };
 
 /* ============ Lebensmittel-Liste für die Suche ============
    Je Zeile: Name | kcal | Eiweiß g | Kohlenhydrate g | Fett g (je 100 g bzw. 100 ml) | Portionen (Name:Gramm, durch Komma) | Suchwörter
@@ -928,13 +937,546 @@ function foodSearch(q, own = []) {
   return hits.sort((a, b) => a[0] - b[0]).slice(0, 14).map((h) => h[1]);
 }
 
+/* Englisch für die Oberfläche: „Deutsch => English“, je Zeile. # steht für eine Zahl oder ein Datum (in derselben Reihenfolge).
+   Kurze Mengen-Texte („16 Jahre“, „3 g E“) übersetzt 29-sprache.js Wort für Wort (EN_WORDS).
+   Lebensmittel- und Gerichtsnamen sowie Zubereitungstipps werden nicht übersetzt. */
+const EN_TXT = `
+# = Frühstück, Mittag, Abend · # = plus Snack · # = plus zwei Snacks => # = breakfast, lunch, dinner · # = plus a snack · # = plus two snacks
+# Zutaten eingetragen => # ingredients logged
+#-Tage-Schnitt => #-day average
++ Hinzufügen => + Add
++ Messen => + Measure
++ Selbst wählen => + Choose
++ Weitere Zutat => + Another ingredient
+Abbrechen => Cancel
+Abend => Dinner
+Abendessen => Dinner
+Abendessen hinzufügen => Add dinner
+Abendessen am # => Dinner on #
+Abgleich mit Ringzeit => Sync with Ringzeit
+Abgleichen => Sync
+Abnehmen => Lose weight
+Abstand => Gap
+Aktuelles Gewicht in kg => Current weight in kg
+Alle Daten löschen => Delete all data
+Alle Mahlzeiten dieser Woche aus dem Plan entfernen? Eingetragenes Essen bleibt. => Remove all meals of this week from the plan? Logged food stays.
+Alle Messungen ▾ => All measurements ▾
+Alle eintragen => Log all
+Alles => Everything
+Alles bleibt auf diesem Gerät. Sichere regelmäßig, z. B. in iCloud Drive. => Everything stays on this device. Back up regularly, e.g. to iCloud Drive.
+Alles löschen => Delete everything
+Als Bild teilen => Share as image
+Als Text teilen => Share as text
+Alter => Age
+Am besten morgens nach dem Aufstehen wiegen. Einzelne Tage schwanken um #–# kg – zählen tut der Schnitt. => Weigh yourself in the morning after getting up. Single days vary by #–# kg – the average is what counts.
+An => On
+Andere Auswahl => Another choice
+Andere Wege ▾ => Other ways ▾
+Anderer Sport => Other sport
+Arbeit, Schule, Studium => Work, school, university
+Aufbauen => Build up
+Aus => Off
+Aus deinem Plan => From your plan
+Barcode scannen => Scan barcode
+Bau, Handwerk, Lager => Construction, trades, warehouse
+Bauch (Nabelhöhe) => Waist (at navel)
+Bearbeiten => Edit
+Bedarf => Needs
+Bedarf mit Alltag & Training => Needs incl. daily life & training
+Bei Allergien prüfe trotzdem immer die Zutatenliste der Produkte. => With allergies, always check the ingredient list of products anyway.
+Bericht => Report
+Bis # stellt Ringwaage keine Gewichtsziele ein. Du kannst dein Gewicht trotzdem festhalten – und Trinken, Schlaf und Essen im Blick behalten. => Under # Ringwaage sets no weight goals. You can still track your weight – and keep an eye on drinking, sleep and food.
+Bis # zählt Ringwaage keine Kalorien: Hier hältst du nur fest, was und wann du isst. Regelmäßig und genug essen ist das Ziel. => Under # Ringwaage doesn't count calories: here you just note what and when you eat. Eating regularly and enough is the goal.
+Bis zum Limit fehlen # kg in # Tagen (rund # kg pro Woche). Plane das früh mit deinem Trainer. => # kg to go to the limit in # days (about # kg per week). Plan it early with your coach.
+Bis zum Limit fehlen # kg in # Tagen – das wären mehr als # % deines Gewichts pro Woche. Sprich mit deinem Trainer, ob die Klasse passt. => # kg to go to the limit in # days – that would be more than # % of your weight per week. Talk to your coach about whether the class fits.
+Bitte Datum und Gewichtsklasse eintragen. => Please enter date and weight class.
+Bitte dein Geburtsdatum eintragen. => Please enter your date of birth.
+Bitte dein aktuelles Gewicht eintragen. => Please enter your current weight.
+Bitte die Gewichtsklasse eintragen – oder das Datum leeren. => Please enter the weight class – or clear the date.
+Bitte ein Gewicht zwischen # und # kg eingeben. => Please enter a weight between # and # kg.
+Bitte ein Trinkziel zwischen # und # Litern – oder leer lassen. => Please enter a drinking goal between # and # litres – or leave it empty.
+Bitte eine Angabe zum Geschlecht wählen (oder „Keine Angabe“). => Please choose a sex (or “Not specified”).
+Bitte eine Größe zwischen # und # cm eintragen. => Please enter a height between # and # cm.
+Bitte eine Menge eingeben. => Please enter an amount.
+Bitte einen Namen für das Gericht eingeben. => Please enter a name for the meal.
+Bitte einen Namen und mindestens eine Zutat angeben. => Please enter a name and at least one ingredient.
+Bitte einen Namen eingeben. => Please enter a name.
+Bitte mindestens 3 Buchstaben eingeben. => Please enter at least 3 letters.
+Bitte eintragen, was du gegessen hast. => Please enter what you ate.
+Bitte mindestens ein Maß eintragen. => Please enter at least one measurement.
+Bitte nur Zahlen eingeben. => Please enter numbers only.
+Bleibt es so, erreichst du dein Ziel in etwa # Wochen. => At this pace you'll reach your goal in about # weeks.
+Boxen => Boxing
+Büro, Schule, Studium => Office, school, university
+Christlich: freitags fleischlos => Christian: meat-free Fridays
+Dafür geht nur dein Suchbegriff bzw. die Barcode-Nummer an world.openfoodfacts.org – nichts über dich. Gefundene Produkte merkt sich Ringwaage, sie sind danach auch offline in der Suche. => Only your search term or the barcode number is sent to world.openfoodfacts.org – nothing about you. Ringwaage remembers products you pick, so they show up in search offline too.
+Danach richtet sich dein Ernährungsplan. => Your meal plan follows this.
+Danke, dass du das angibst. Ringwaage zeigt dir dann keine Kalorien und keine Abnehmziele, nur Trinken, Schlaf und einen Plan mit normalen Portionen. Wenn es dir gerade nicht gut geht: Die Beratung der BZgA erreichst du unter # #. => Thank you for telling us. Ringwaage then shows no calories and no weight-loss goals, only drinking, sleep and a plan with normal portions. If you're not doing well right now, please reach out to a doctor or a local eating-disorder helpline (in Germany: BZgA, # #).
+Dann kochst du am Kochtag die doppelte Menge und isst am nächsten Tag mittags davon. => Then you cook a double portion on cooking days and have the rest for lunch the next day.
+Dann übernimm Geburtsdatum, Größe, Gewichte, Einheiten und Turniere – das spart Tipparbeit. => Then take over date of birth, height, weights, sessions and tournaments – saves typing.
+Das Zielgewicht sieht nicht richtig aus. => The goal weight doesn't look right.
+Das ist eine Ringwaage-Sicherung – die lädst du unter Profil → Importieren. => That's a Ringwaage backup – load it under Profile → Import.
+Das ist erst später dran. => That's still to come.
+Das ist kein Abgleich-Text aus Ringzeit. => That's not a sync text from Ringzeit.
+Das ist keine Ringzeit-Sicherung. => That's not a Ringzeit backup.
+Das ist keine lesbare Sicherungsdatei (.json). => That's not a readable backup file (.json).
+Daten => Data
+Datum => Date
+Dein Alltag => Your daily life
+Dein Gericht => Your meal
+Dein Gewicht ist in den letzten drei Wochen stabil. => Your weight has been stable over the last three weeks.
+Dein Ziel => Your goal
+dein Start => your start
+Deine Angaben => Your details
+Deine Gerichte => Your meals
+Deine Gewichte und dein Profil liegen jetzt in der Zwischenablage. Öffne Ringzeit und tippe dort auf „Abgleichen“. => Your weights and profile are now on the clipboard. Open Ringzeit and tap “Sync” there.
+Deine Mahlzeit => Your meal
+Deine Sportart => Your sport
+Der Plan ist dein Werkzeug, keine Pflicht: Was du wirklich isst, trägst du unter „Essen“ ein. Vorschläge der App sind an deine Zielspanne angepasst, eigene Gerichte behalten ihre Mengen. => The plan is a tool, not a duty: what you actually eat goes under “Food”. Suggestions match your target range, your own meals keep their amounts.
+Der Plan ist dein Werkzeug, keine Pflicht: Was du wirklich isst, trägst du unter „Essen“ ein. => The plan is a tool, not a duty: what you actually eat goes under “Food”.
+Der Plan richtet sich danach. An Tagen ohne Kochen gibt es Gerichte ohne Herd oder Reste vom Vortag. => The plan follows this. On days without cooking you get no-cook meals or leftovers.
+Diabetes => Diabetes
+Die Datei ließ sich nicht lesen. Versuch „Text einfügen“. => The file couldn't be read. Try “Paste text”.
+Die Kamera ist hier nicht verfügbar. => The camera isn't available here.
+Diese Datei kann Ringwaage nicht lesen. => Ringwaage can't read this file.
+Diese Messung löschen? => Delete this measurement?
+Diese Vorlage löschen? => Delete this template?
+Diese Woche => This week
+Diese Woche als Vorlage speichern => Save this week as a template
+Dieser Tag liegt in der Zukunft. => This day is in the future.
+Dieses Gericht löschen? Im Plan wird es dann entfernt, Eingetragenes bleibt. => Delete this meal? It will be removed from the plan, logged food stays.
+Dieses Zielgewicht liegt im Untergewicht. Bitte wähle ein höheres Ziel. => This goal weight is underweight. Please choose a higher goal.
+Du hast „ohne Zahlen“ gewählt: Hier hältst du nur fest, was und wann du isst. Regelmäßig und genug essen ist das Ziel. => You chose “without numbers”: here you just note what and when you eat. Eating regularly and enough is the goal.
+Du liegst # kg unter dem Limit. Bleib bei deinem normalen Essen – mehr braucht es nicht. => You are # kg under the limit. Stick to your normal eating – nothing more is needed.
+Du schläfst im Schnitt # h – weniger als dein Ziel. Wenig Schlaf macht hungriger und bremst die Erholung. => You sleep # h on average – less than your goal. Little sleep makes you hungrier and slows recovery.
+Eigene Einheiten/Woche => Own sessions/week
+Eigene Gerichte => Your meals
+Eigene Lebensmittel => Your foods
+Eigenes Gericht => Own meal
+Eingesetzt => Added
+Eingetragen => Logged
+Eingetragen und als Gericht gespeichert => Logged and saved as a meal
+Einkaufsliste => Shopping list
+Einkaufsliste für die Woche => Shopping list for the week
+Eintragen => Log
+Energie => Energy
+Entfernen => Remove
+Erdnüsse => Peanuts
+Ernährung => Nutrition
+Ernährungsplan? => Meal plan?
+Erstellt mit Ringwaage · Schätzwerte, keine ärztliche Beratung => Made with Ringwaage · estimates, not medical advice
+Es geht nur das raus, was hier steht – nichts davon wird ohne dich verschickt. => Only what's shown here is shared – nothing is sent without you.
+Essen => Food
+Essen # => Food #
+Essen heute => Food today
+Essstörung (jetzt oder früher) => Eating disorder (now or in the past)
+Exportieren => Export
+Feld leeren => Clear slot
+Fett => Fat
+Fisch => Fish
+Fisch ja, Fleisch nein => Fish yes, meat no
+Fit bleiben, Klasse halten => Stay fit, keep my class
+Fleisch höchstens #× pro Woche => Meat at most #× a week
+Fleisch nicht mit Milchprodukten in einer Mahlzeit – das berücksichtigt der Plan. Fleisch, Käse und Fertigprodukte mit Hechscher kaufen. => No meat with dairy in one meal – the plan takes care of that. Buy meat, cheese and ready-made products with a hechsher.
+Fleisch und Geflügel halal-zertifiziert kaufen. Gerichte ohne Alkohol und ohne Gelatine. => Buy halal-certified meat and poultry. Meals without alcohol and gelatine.
+Fleisch, Fisch, Milch, Ei => Meat, fish, dairy, eggs
+Folgetag => Next day
+Fragebogen bearbeiten => Edit questionnaire
+Freitags plant die App kein Fleisch (Fisch ist möglich). => On Fridays the app plans no meat (fish is fine).
+Frühstück => Breakfast
+Frühstück am # => Breakfast on #
+Frühstück hinzufügen => Add breakfast
+Frühstück ✓ => Breakfast ✓
+Mittagessen ✓ => Lunch ✓
+Abendessen ✓ => Dinner ✓
+Snack ✓ => Snack ✓
+Für Ringzeit kopieren => Copy for Ringzeit
+Für deine Zielspanne fehlen an diesem Tag ca. # kcal. => About # kcal short of your target range on this day.
+Für die Berechnung deines Bedarfs. => To calculate your needs.
+Geburtsdatum => Date of birth
+Gegessen => Eaten
+Gericht bearbeiten => Edit meal
+Gericht gespeichert => Meal saved
+Geschlecht (für die Formel) => Sex (for the formula)
+Gespeichert => Saved
+Gesundheit => Health
+Getreideprodukte werden durch glutenfreie ersetzt. Bei Zöliakie auf das Symbol „glutenfrei“ achten. => Grain products are replaced by gluten-free ones. With coeliac disease, look for the “gluten-free” label.
+Gewicht => Weight
+Gewicht & Ziel => Weight & goal
+Gewicht (#-Tage-Schnitt) => Weight (#-day average)
+Gewicht am # in kg => Weight on # in kg
+Gewicht gespeichert => Weight saved
+Gewicht halten => Keep weight
+Gewicht heute in kg => Weight today in kg
+Gewicht, Essen und Erholung – passend zu deinem Training => Weight, food and recovery – matched to your training
+Gewichtsklasse => Weight class
+Gewichtsklasse bis kg => Weight class up to kg
+Glaube & Kultur => Faith & culture
+Glaube/Kultur => Faith/culture
+Gluten / Zöliakie => Gluten / coeliac
+Grundumsatz => Basal metabolic rate
+Größe => Height
+Größe in cm => Height in cm
+Guten Morgen => Good morning
+Guten Abend => Good evening
+Hallo => Hello
+Hallo. => Hello.
+Halal (Islam) => Halal (Islam)
+Halten => Maintain
+Handel, Pflege, Gastro => Retail, care, hospitality
+Heute => Today
+heute => today
+Heute gewogen => Weighed today
+Hinduistisch => Hindu
+Holt die Einheiten aus Ringzeit (für deinen Trainings-Verbrauch) und schickt Gewicht, Geburtsdatum und Größe dorthin. => Gets your sessions from Ringzeit (for your training burn) and sends weight, date of birth and height there.
+Hüfte => Hips
+Im Ramadan: Training möglichst nach dem Iftar oder kurz davor, zwischen Iftar und Suhur gut trinken. Unter # und mit Erkrankungen gelten oft Ausnahmen – frag deine Gemeinde oder Ärztin. => During Ramadan: train after iftar or shortly before, drink well between iftar and suhur. Under # and with illnesses there are often exemptions – ask your community or doctor.
+Importieren => Import
+In Ringzeit Profil → Exportieren. Kommt ein Textfeld, alles kopieren. Sonst die gesicherte Datei in der Dateien-App öffnen, Text markieren und kopieren. Dann hier einfügen: => In Ringzeit go to Profile → Export. If a text box appears, copy everything. Otherwise open the saved file in the Files app, select the text and copy it. Then paste it here:
+In Ringzeit unter Profil → Ringwaage auf „Abgleichen“ tippen, dann hier: => In Ringzeit tap “Sync” under Profile → Ringwaage, then here:
+In Schwangerschaft und Stillzeit plant Ringwaage kein Defizit. Sprich Ernährung und Training mit deiner Ärztin oder Hebamme ab. => During pregnancy and breastfeeding Ringwaage plans no deficit. Discuss nutrition and training with your doctor or midwife.
+In den letzten drei Wochen hast du ca. # kg pro Woche abgenommen. => Over the last three weeks you lost about # kg per week.
+In den letzten drei Wochen hast du ca. # kg pro Woche zugenommen. => Over the last three weeks you gained about # kg per week.
+Ist gerade Ramadan? => Is it Ramadan right now?
+Ja – Plan für Suhur & Iftar => Yes – plan for suhur & iftar
+Ja, doppelt kochen => Yes, cook double
+Ja, mach mir Vorschläge => Yes, make suggestions
+Jede Woche => Every week
+Kalorien mitzählen? => Count calories?
+Kalorien · # Tage => Calories · # days
+Kamera nicht freigegeben. Du kannst die Nummer unter dem Barcode auch eintippen. => Camera not allowed. You can also type the number under the barcode.
+Kein Abkochen, keine Sauna, kein Hungern oder Entwässern vor dem Wiegen – das macht langsamer, schwächer und anfälliger für Treffer. => No weight cutting, no sauna, no starving or dehydrating before weigh-in – it makes you slower, weaker and more vulnerable to hits.
+Kein Fleisch, kein Fisch => No meat, no fish
+Kein Kampfsport => No combat sport
+Kein Kochen => No cooking
+Kein automatischer Plan. Du kannst später jederzeit um einen Vorschlag bitten. => No automatic plan. You can ask for a suggestion any time later.
+Keine Angabe => Not specified
+Keine Ringzeit-Daten in der Zwischenablage – erst in Ringzeit „Abgleichen“ tippen. => No Ringzeit data on the clipboard – tap “Sync” in Ringzeit first.
+Keine Verbindung zu Open Food Facts. => No connection to Open Food Facts.
+Keine Verbindung zu Open Food Facts. Ohne Internet funktioniert nur die eingebaute Liste. => No connection to Open Food Facts. Without internet only the built-in list works.
+Keine Vorgaben => No rules
+Keine andere passende Mahlzeit gefunden. => No other matching meal found.
+Kichererbsen => Chickpeas
+Kickboxen => Kickboxing
+Kidneybohnen => Kidney beans
+Klappt nicht? Text einfügen ▾ => Not working? Paste text ▾
+Klasse bis kg => Class up to kg
+Kochen => Cooking
+Kopieren und z. B. in Notizen sichern: => Copy and save it e.g. in Notes:
+Koscher (Judentum) => Kosher (Judaism)
+Körperfett (Waage) => Body fat (scale)
+Körperlich schwer => Physically demanding
+Körpermaße => Body measurements
+Laden => Load
+Laktose => Lactose
+Lammfleisch => Lamb
+Langsam und ohne Leistungsverlust => Slowly, without losing performance
+Lebensmittel bearbeiten => Edit food
+Lebensmittel suchen => Search food
+Los geht's => Let's go
+Löschen => Delete
+Mahlzeiten => Meals
+Maßband reicht: alle #–# Wochen morgens messen. Maße zeigen oft Fortschritt, wenn die Waage stillsteht. => A tape measure is enough: measure in the morning every #–# weeks. Measurements often show progress when the scale stands still.
+Maße gespeichert => Measurements saved
+Medikamente, die das Gewicht beeinflussen => Medication that affects weight
+Meeresfrüchte => Seafood
+Mehr Produkte und Barcode-Scan: Online-Suche unter Profil einschalten. => More products and barcode scanning: turn on online search under Profile.
+Menge => Amount
+Mengen für die geplanten Mahlzeiten der Woche, gerundet. => Amounts for the planned meals of the week, rounded.
+Mengen ändern, Zutaten entfernen oder weitere suchen und hinzufügen. => Change amounts, remove ingredients or search and add more.
+Milcheiweiß (Allergie) => Milk protein (allergy)
+Milchprodukte werden durch laktosefreie ersetzt; gereifter Käse ist von Natur aus nahezu laktosefrei. => Dairy is replaced by lactose-free products; aged cheese is naturally almost lactose-free.
+Minuten Verein => Minutes club
+Minuten je Einheit => Minutes per session
+Mit Ringzeit abgleichen => Sync with Ringzeit
+Mit Zahlen => With numbers
+Mittag => Lunch
+Mittagessen => Lunch
+Mittagessen hinzufügen => Add lunch
+Mittagessen am # => Lunch on #
+Morgens, entspannt, Maßband waagerecht. Nur ausfüllen, was du messen willst. => In the morning, relaxed, tape level. Only fill in what you want to measure.
+Muskeln und Kraft zulegen => Gain muscle and strength
+Männlich => Male
+Nach Trainingstagen schläfst du Ø # h Schlaf, sonst Ø # h. => After training days you sleep avg. # h, otherwise avg. # h.
+Name => Name
+Name des Gerichts => Name of the meal
+Namen von Lebensmitteln und Gerichten bleiben Deutsch. => Names of foods and meals stay in German.
+Nein => No
+Nein, ich bestimme selbst => No, I decide myself
+Neu mischen => Reshuffle
+Neue Einheiten kommen über einen frischen Ringzeit-Export (Profil → Ringzeit). => New sessions come with a fresh Ringzeit export (Profile → Ringzeit).
+Neue Version von Ringwaage ist da. => A new version of Ringwaage is available.
+Jetzt laden => Load now
+Nicht => No
+Nicht gefunden? Freies Lebensmittel eintragen ▾ => Not found? Enter a custom food ▾
+Nichts gefunden – unten frei eintragen. => Nothing found – enter it freely below.
+Nichts gefunden. => Nothing found.
+Nichts vom Tier => Nothing from animals
+Nierenerkrankung => Kidney disease
+Noch keine Daten. => No data yet.
+Noch keine Vorlagen. => No templates yet.
+Noch nichts eingetragen. => Nothing logged yet.
+Nur festhalten, was du isst – Plan ohne Kalorienangaben => Just note what you eat – plan without calories
+Nährstoffe => Nutrients
+Nüsse => Nuts
+Oder neues Gericht zusammenstellen => Or put together a new meal
+Ohne Kochen => No cooking
+Ohne Rind. Viele Hindus essen vegetarisch – das kannst du oben bei der Ernährungsform zusätzlich wählen. => No beef. Many Hindus eat vegetarian – you can also choose that above under diet.
+Ohne Schwein => No pork
+Ohne Zahlen => Without numbers
+Online suchen (Open Food Facts) => Search online (Open Food Facts)
+Online-Suche => Online search
+Online nichts gefunden. => Nothing found online.
+Pescetarisch => Pescatarian
+Plan => Plan
+Plan # => Plan #
+Plan erstellen & loslegen => Create plan & start
+Plan für heute => Plan for today
+Plane deine Woche selbst: Tippe bei einer Mahlzeit auf „+ Selbst wählen“ und setz eigene Gerichte ein. Wenn du magst, macht dir die App auch einen Vorschlag. => Plan your week yourself: tap “+ Choose” on a meal and add your own meals. If you like, the app can also make a suggestion.
+Produkt # nicht gefunden. Trag es unten als freies Lebensmittel ein. => Product # not found. Enter it below as a custom food.
+Profil => Profile
+Reste vom Vortag einplanen? => Plan leftovers from the day before?
+Ringwaage ergänzt Ringzeit. In ein paar Fragen stellen wir dein Ziel, deine Ernährungsform und deinen Alltag ein. Daraus entstehen deine Zielwerte und ein Wochenplan mit Einkaufsliste. Alles bleibt auf deinem Handy. => Ringwaage complements Ringzeit. A few questions set up your goal, your diet and your daily life. From that come your targets and a weekly plan with a shopping list. Everything stays on your phone.
+Ringwaage ist vor allem zum Kalorienzählen da: Du trägst ein, was du isst – frei und selbst bestimmt. Einen Wochenplan kannst du jederzeit selbst zusammenstellen. => Ringwaage is mainly for counting calories: you log what you eat – freely and your way. You can put together a weekly plan yourself at any time.
+Ringwaage – Woche # bis # => Ringwaage – week # to #
+Ringwaage – # Tage # bis # => Ringwaage – # days # to #
+Ringwaage-Sicherung laden => Load Ringwaage backup
+Ringzeit übernommen: # Einheiten => Taken from Ringzeit: # sessions
+Ringzeit übernommen: # neue Gewichte, # Einheiten => Taken from Ringzeit: # new weights, # sessions
+Ringzeit-Sicherung wählen => Choose Ringzeit backup
+Ringzeit-Text einfügen => Paste Ringzeit text
+Rote Linsen => Red lentils
+Schilddrüse => Thyroid
+Schlaf => Sleep
+Schlaf · # Tage => Sleep · # days
+Schlafziel => Sleep goal
+Schließen => Close
+Schnitt der letzten # Tage => Average of the last # days
+Schnitt der letzten # Tage, −# kg pro Woche => Average of the last # days, −# kg per week
+Schnitt der letzten # Tage, +# kg pro Woche => Average of the last # days, +# kg per week
+Schon Ringzeit-Nutzer? => Already using Ringzeit?
+Schwanger oder in der Stillzeit => Pregnant or breastfeeding
+Schätzwerte (±#–# %). Weniger als den Grundumsatz zeigt Ringwaage nie an. Den echten Bedarf zeigt dein Gewichtsverlauf nach #–# Wochen. => Estimates (±#–# %). Ringwaage never shows less than your basal metabolic rate. Your weight trend shows your real needs after #–# weeks.
+Schätzwerte. Nach #–# Wochen zeigt dein Gewichtsverlauf, ob die Menge passt – Ringwaage rechnet das unter „Verlauf“ für dich nach. => Estimates. After #–# weeks your weight trend shows whether the amount fits – Ringwaage checks this for you under “Progress”.
+Selbst wählen => Choose
+Sicher? => Sure?
+Sicherung wählen => Choose backup
+Snack => Snack
+Snack hinzufügen => Add snack
+Snack am # => Snack on #
+Snack nach Iftar => Snack after iftar
+Suhur => Suhur
+Iftar => Iftar
+Suhur hinzufügen => Add suhur
+Iftar hinzufügen => Add iftar
+Snack nach Iftar hinzufügen => Add snack after iftar
+Suhur am # => Suhur on #
+Iftar am # => Iftar on #
+Snack nach Iftar am # => Snack after iftar on #
+So geht's: In Ringzeit unter Profil → Ringwaage auf „Abgleichen“ tippen, dann hier auf „Abgleichen“. Danach in Ringzeit noch einmal, damit dein Gewicht dort ankommt. => How it works: in Ringzeit tap “Sync” under Profile → Ringwaage, then tap “Sync” here. Then once more in Ringzeit so your weight arrives there.
+Soja => Soy
+Speicher voll – bitte eine Sicherung exportieren. => Storage full – please export a backup.
+Speichern => Save
+Speisevorschriften berücksichtigt der Plan automatisch. => The plan takes dietary rules into account automatically.
+Sport => Sport
+Sport & Wettkampf => Sport & competition
+Sprache => Language
+Stand # => As of #
+Start # kg => Start # kg
+Suche bei Open Food Facts … => Searching Open Food Facts …
+Suche … => Searching …
+Sucht zusätzlich bei Open Food Facts, einer freien Datenbank mit Millionen Supermarkt-Produkten, und scannt Barcodes mit der Kamera. => Also searches Open Food Facts, a free database with millions of supermarket products, and scans barcodes with the camera.
+Barcode in den Rahmen halten => Hold the barcode inside the frame
+Suchen: z. B. Frischkäse, Maiswaffel => Search: e.g. cottage cheese, corn cake
+Taekwondo => Taekwondo
+Tage in der Zielspanne => Days in target range
+Tage mit Essen eingetragen => Days with food logged
+Tage ohne Einträge bleiben leer => Days without entries stay empty
+Tagebuch => Diary
+Tauschen => Swap
+Tempo => Pace
+Testwoche => Test week
+Text einfügen => Paste text
+Thunfisch => Tuna
+Training => Training
+Training & Gewicht · # Wochen => Training & weight · # weeks
+Training (Ringzeit) => Training (Ringzeit)
+Training aus Ringzeit => Training from Ringzeit
+Training heute => Training today
+Trifft etwas davon zu? Die Angaben bleiben auf deinem Gerät und ändern nur, was die App dir anzeigt. => Does any of this apply? Your answers stay on your device and only change what the app shows you.
+Trinken => Drinking
+Trinken · # Tage => Drinking · # days
+Turniere aus Ringzeit sind schon übernommen. => Tournaments from Ringzeit are already included.
+Turniere aus Ringzeit werden automatisch berücksichtigt. => Tournaments from Ringzeit are included automatically.
+Turnier => Tournament
+aus Ringzeit => from Ringzeit
+Unter # bietet Ringwaage kein Abnehmen an – im Wachstum braucht dein Körper genug Energie. Sprich mit Trainer und Eltern, wenn es um Gewicht geht. => Under # Ringwaage doesn't offer weight loss – while growing your body needs enough energy. Talk to your coach and parents about weight.
+Unter # zeigt Ringwaage keine Kalorien. Du bekommst einen Plan mit normalen Portionen und hältst fest, was du isst. => Under # Ringwaage shows no calories. You get a plan with normal portions and note what you eat.
+Unverträglichkeiten & Abneigungen => Intolerances & dislikes
+Vegan => Vegan
+Vegan im Sport: Vitamin B# ergänzen, auf Eisen, Jod, Kalzium und Omega-# achten. Am besten einmal Blutwerte checken lassen. => Vegan in sport: supplement vitamin B#, watch iron, iodine, calcium and omega-#. Best get your blood values checked once.
+Vegetarisch => Vegetarian
+Verlauf => Progress
+Viel stehend oder unterwegs => Mostly standing or on the move
+Von Ringzeit übernommen => Taken from Ringzeit
+Profil (Geburtsdatum/Größe). Heute => Profile (date of birth/height). Today
+Vorlage gespeichert => Template saved
+Vorlagen => Templates
+Vorschlag erstellen => Create suggestion
+Vorschlag erstellt – tausche oder ersetze, was du willst => Suggestion created – swap or replace whatever you like
+Vortag => Previous day
+Wann kannst du kochen? => When can you cook?
+Was deine Daten zeigen => What your data shows
+Was magst du nicht? => What don't you like?
+Was verträgst du nicht? => What can't you tolerate?
+Was willst du erreichen? => What do you want to achieve?
+Was? => What?
+Weiblich => Female
+Weiter => Next
+Wenig Fleisch => Little meat
+Wenig Zeit => Little time
+Werte für die Menge, die du gegessen hast. Ohne kcal rechnet Ringwaage sie aus Eiweiß × # + Kohlenhydrate × # + Fett × #. => Values for the amount you ate. Without kcal Ringwaage calculates them from protein × # + carbs × # + fat × #.
+Werte pro Portion. => Values per serving.
+Wettkampf => Competition
+Wettkampf mit Gewichtsklasse geplant? (freiwillig) => Competition with a weight class planned? (optional)
+Wie isst du? => How do you eat?
+Wie oft isst du am Tag? => How many meals a day?
+Wiegung => Weigh-in
+Wirklich alle Daten in Ringwaage löschen? Das lässt sich nicht rückgängig machen. => Really delete all data in Ringwaage? This can't be undone.
+Woche => Week
+Woche ab => Week from
+Woche danach => Next week
+Woche davor => Previous week
+Woche leeren => Clear week
+Wochen im Überblick => Weeks at a glance
+Wochenplan => Weekly plan
+Wochenplan nach Ernährungsform, Glaube, Unverträglichkeiten und Kochzeiten – mit Einkaufsliste. => Weekly plan by diet, faith, intolerances and cooking times – with a shopping list.
+Wochenvorlagen => Week templates
+Ziel => Goal
+Ziel # h => Goal # h
+Ziel # kg => Goal # kg
+Zielspanne => Target range
+Zu heute => To today
+Zuletzt # => Last #
+Zuletzt abgeglichen am #: # Einheiten, # Termine. => Last synced on #: # sessions, # dates.
+Zuletzt gegessen => Recently eaten
+Zum Abnehmen sollte das Ziel unter deinem Gewicht liegen. => To lose weight the goal should be below your weight.
+Zurück => Back
+Zutaten suchen, Menge wählen, „+ Zum Gericht“ – so entsteht dein eigenes Gericht. => Search ingredients, choose an amount, “+ Add to meal” – that's how you build your own meal.
++ Zum Gericht => + Add to meal
+Zutaten ▾ => Ingredients ▾
+automatisch ca. # ml pro kg => automatic, about # ml per kg
+doppelte Menge kochen => cook a double portion
+kcal am # gegessen => kcal eaten on #
+kcal heute gegessen => kcal eaten today
+kcal und Eiweiß pro Mahlzeit, Zielspanne pro Tag => kcal and protein per meal, target range per day
+laktosefreier Joghurt => lactose-free yoghurt
+leer = aus Nährstoffen => empty = from nutrients
+mehr => more
+mit Vorschlägen => with suggestions
+noch offen => still open
+selbst bestimmt => self-planned
+und dann hier noch einmal. => and then here once more.
+weniger => less
+z. B. # => e.g. #
+z. B. Normale Woche => e.g. Normal week
+z. B. Frischkäse mit Maiswaffeln => e.g. cottage cheese with corn cakes
+Änderungen speichern => Save changes
+Ø Gewicht => Avg. weight
+Ø Kalorien pro Tag => Avg. calories per day
+Ø Eiweiß · Kohlenhydrate · Fett => Avg. protein · carbs · fat
+Ø Schlaf => Avg. sleep
+Ø Trinken => Avg. drinking
+Über dich => About you
+Übernehmen => Apply
+Überwiegend sitzend => Mostly sitting
+– der Rest ist morgen dein Mittagessen => – the rest is your lunch tomorrow
+♻︎ Reste von gestern – am Vortag doppelt kochen => ♻︎ Leftovers from yesterday – cook double the day before
+✓ Ringzeit-Daten übernommen. => ✓ Ringzeit data applied.
+Als Gericht speichern (freiwillig) => Save as meal (optional)
+Speichern & einsetzen => Save & add
+Gericht aus Zutaten zusammenstellen => Build a meal from ingredients
+Deine Gerichte => Your meals
+Online-Suche unter Profil einschalten => Turn on online search under Profile
+Bericht kopiert => Report copied
+Datei gespeichert => File saved
+Woche => Week
+# Tage => # days
+Tage => days
+Kohlenhydrate => Carbs
+Eiweiß => Protein
+Eiweiß g => Protein g
+Kohlenhydrate g => Carbs g
+Fett g => Fat g
+Ringwaage ersetzt keine ärztliche oder Ernährungsberatung. Berechnungen: Mifflin-St Jeor (#), PAL-Werte der DGE, Compendium of Physical Activities (Training # MET netto), Eiweiß #–# g/kg (Morton et al. #, ISSN), IOC-Konsens zu REDs (#). Nährwerte gerundete Richtwerte. Version # #:#. => Ringwaage doesn't replace medical or nutrition advice. Calculations: Mifflin-St Jeor (#), PAL values of the DGE, Compendium of Physical Activities (training # MET net), protein #–# g/kg (Morton et al. #, ISSN), IOC consensus on REDs (#). Nutrition values are rounded guide values. Version # #:#.
+ohne Laktose => lactose-free
+ohne Gluten / Zöliakie => gluten-free
+ohne Milcheiweiß (Allergie) => no milk protein
+ohne Ei => no eggs
+ohne Nüsse => no nuts
+ohne Erdnüsse => no peanuts
+ohne Soja => no soy
+ohne Fisch => no fish
+ohne Meeresfrüchte => no seafood
+Couscous => Couscous
+Quinoa => Quinoa
+Open Food Facts => Open Food Facts
+Wasser => Water
+Name (freiwillig) => Name (optional)
+Trainingsminuten (Ringzeit) => Training minutes (Ringzeit)
+Aktuell (Schnitt) => Current (average)
+# neue Gewichte => # new weights
++ # kcal Training. => + # kcal training.
+Bauch => Waist
+Bauch (Nabelhöhe) (cm) => Waist (at navel) (cm)
+Brust (cm) => Chest (cm)
+Hüfte (cm) => Hips (cm)
+Oberarm (cm) => Upper arm (cm)
+Oberschenkel (cm) => Thigh (cm)
+Brust => Chest
+Oberarm => Upper arm
+Oberschenkel => Thigh
+Körperfett (Waage) (%) => Body fat (scale) (%)
+Taille-zu-Größe => Waist-to-height
+im günstigen Bereich (unter #). => in the healthy range (below #).
+über #. Das ist ein besserer Gesundheitshinweis als der BMI, besonders mit viel Muskeln. => above #. That's a better health indicator than BMI, especially with a lot of muscle.
+Training (Schnitt) => Training (average)
+Trinkziel in Litern (leer = automatisch) => Drinking goal in litres (empty = automatic)
+Vorname (freiwillig) => First name (optional)
+Zielgewicht in kg (freiwillig) => Goal weight in kg (optional)
+Sanft (~# kg/Woche) => Gentle (~# kg/week)
+Moderat (~# kg/Woche) => Moderate (~# kg/week)
+Als eigenes Lebensmittel merken (pro Portion) => Remember as my own food (per serving)
+Brot & Backwaren => Bread & bakery
+Getreide, Nudeln, Reis, Kartoffeln => Grains, pasta, rice, potatoes
+Milch & Milchprodukte => Milk & dairy
+Pflanzliche Alternativen => Plant-based alternatives
+Eier => Eggs
+Fleisch & Geflügel => Meat & poultry
+Wurst & Aufschnitt => Sausage & cold cuts
+Fisch & Meeresfrüchte => Fish & seafood
+Hülsenfrüchte & Nüsse => Legumes & nuts
+Gemüse => Vegetables
+Obst => Fruit
+Fertiggerichte & Imbiss => Ready meals & takeaway
+Soßen, Öle & Aufstriche => Sauces, oils & spreads
+Süßes & Snacks => Sweets & snacks
+Getränke => Drinks
+Proteinshakes (Pulver) => Protein shakes (powder)
+Alkohol => Alcohol
+McDonald's => McDonald's
+Burger King => Burger King
+PrepMyMeal (kcal von der Packung, Eiweiß teils geschätzt) => PrepMyMeal (kcal from the pack, protein partly estimated)
+Eigene => Own
+Diese Datei ist zu groß für eine Sicherung. => This file is too big for a backup.
+`;
 /* ============ Ringwaage – Aufbau und Regeln: siehe KONZEPT.md ============
    Alle Daten bleiben im Speicher dieses Geräts (localStorage). Keine Konten, keine Server.
    Grundsätze wie in Ringzeit: Energie nur als Spanne und nie unter dem Grundumsatz, unter 18 kein Kalorienzählen,
    unter 15 keine Gewichtsklassen-Karte, keine Tipps zum Abkochen, Entwässern oder Hungern vor dem Wiegen. */
 const APP_ID = "ringwaage";
 const APP_NAME = "Ringwaage";
-const APP_VER = "01.12.2026 09:18";
+const APP_VER = "01.12.2026 11:56";
 const LS = APP_ID + ".v1";
 
 /* Aktionen: jede Datei hängt ihre Knöpfe hier an – data-act="name" ruft A.name(v, heuteISO, name) */
@@ -948,15 +1490,28 @@ const today = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; };
 const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
 const monday = (d) => addDays(d, -((d.getDay() + 6) % 7));
 const daysBetween = (a, b) => Math.round((b - a) / 864e5);
+/* Sprache: "de" oder "en". Die Oberfläche wird auf Deutsch gebaut; auf Englisch übersetzt 29-sprache.js die fertigen
+   Texte (Wörterbuch src/data/90-englisch.js). Hier nur, was Zahlen und Datum betrifft. */
+let LANG = "de";
 const WD = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"];
 const WDL = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"];
+const WD_ = { de: WD.slice(), en: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] };
+const WDL_ = { de: WDL.slice(), en: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"] };
+const MON_EN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+function setLangCore(l) { LANG = l === "en" ? "en" : "de"; WD.splice(0, 7, ...WD_[LANG]); WDL.splice(0, 7, ...WDL_[LANG]); }
 const wdi = (d) => (d.getDay() + 6) % 7;
-const fmtD = (s) => { const d = parse(s); return `${WD[wdi(d)]} ${d.getDate()}.${d.getMonth() + 1}.`; };
-const fmtDL = (s) => { const d = parse(s); return `${WDL[wdi(d)]}, ${d.getDate()}.${d.getMonth() + 1}.${d.getFullYear()}`; };
-const nf = (v, dec = 1) => (v == null || !isFinite(v) ? "–" : Number(v).toLocaleString("de-DE", { minimumFractionDigits: dec, maximumFractionDigits: dec }));
+const fmtD = (s) => { const d = parse(s); return LANG === "en" ? `${WD[wdi(d)]} ${d.getDate()} ${MON_EN[d.getMonth()]}` : `${WD[wdi(d)]} ${d.getDate()}.${d.getMonth() + 1}.`; };
+const fmtDL = (s) => { const d = parse(s); return LANG === "en" ? `${WDL[wdi(d)]}, ${d.getDate()} ${MON_EN[d.getMonth()]} ${d.getFullYear()}` : `${WDL[wdi(d)]}, ${d.getDate()}.${d.getMonth() + 1}.${d.getFullYear()}`; };
+const fmtDM = (s) => { const d = parse(s); return LANG === "en" ? `${d.getDate()} ${MON_EN[d.getMonth()]}` : `${d.getDate()}.${d.getMonth() + 1}.`; };
+const nf = (v, dec = 1) => (v == null || !isFinite(v) ? "–" : Number(v).toLocaleString(LANG === "en" ? "en-GB" : "de-DE", { minimumFractionDigits: dec, maximumFractionDigits: dec }));
 const n0 = (v) => nf(v, 0);
 const r50 = (v) => Math.round(v / 50) * 50;
-const num = (raw) => { const v = parseFloat(String(raw ?? "").replace(",", ".")); return isFinite(v) ? v : null; };
+/* Eingaben: "78,5" und "78.5" gehen immer; auf Englisch ist "1,200" eintausendzweihundert */
+const num = (raw) => {
+  let t = String(raw ?? "").trim();
+  t = LANG === "en" && /^\d{1,3}(,\d{3})+(\.\d+)?$/.test(t) ? t.replace(/,/g, "") : t.replace(",", ".");
+  const v = parseFloat(t); return isFinite(v) ? v : null;
+};
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 function seeded(str) {
@@ -973,13 +1528,13 @@ function toast(msg) {
   el.textContent = msg; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => (el.hidden = true), 2400);
 }
 const isStandalone = () => { try { return matchMedia("(display-mode: standalone)").matches || navigator.standalone === true; } catch (e) { return false; } };
-async function offerFile(filename, data) {
+async function offerFile(filename, data, type = "application/json") {
   try {
     const dl = window.claude && window.claude.use ? await window.claude.use("downloads") : null;
     if (dl) { await dl.save({ filename, data }); toast("Datei gespeichert"); return true; }
   } catch (e) { if (e && (e.code === "declined" || e.code === "rate_limited")) return false; }
   try {
-    const file = new File([data], filename, { type: "application/json" });
+    const file = new File([data], filename, { type });
     if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: filename }); return true; }
     if (!isStandalone()) {
       const a = document.createElement("a"); a.href = URL.createObjectURL(file); a.download = filename;
@@ -987,7 +1542,8 @@ async function offerFile(filename, data) {
       toast("Datei gespeichert"); return true;
     }
   } catch (e) { if (e && e.name === "AbortError") return false; }
-  ui.sheet = { kind: "text", title: filename, text: data }; render(); return false;
+  if (typeof data === "string") { ui.sheet = { kind: "text", title: filename, text: data }; render(); }
+  return false;
 }
 function ringSvg(frac, color = "var(--ice)", over = false) {
   const r = 46, c = 2 * Math.PI * r, f = Math.max(0, Math.min(1, frac || 0));
@@ -1010,16 +1566,88 @@ function load() {
     if (raw) { const o = JSON.parse(raw); if (o && o.profile) S = hydrate(o); }
   } catch (e) { /* leer starten */ }
 }
+/* Gespeicherte oder importierte Daten prüfen (Security-Review 01.12.2026): Eine Sicherung kann von woanders kommen.
+   Alles wird auf die erwarteten Typen, Wertebereiche und Längen gebracht; Unbekanntes fällt weg. So kann eine präparierte
+   Datei weder HTML einschleusen noch die App mit kaputten Werten lahmlegen. */
+const isDate = (x) => typeof x === "string" && /^\d{4}-\d\d-\d\d$/.test(x);
+const cStr = (x, max = 80) => (typeof x === "string" ? x.slice(0, max) : typeof x === "number" && isFinite(x) ? String(x) : "");
+const cNum = (x, lo, hi, dflt = null) => { const v = Number(x); return x !== "" && x != null && isFinite(v) && v >= lo && v <= hi ? v : dflt; };
+const cKey = (x, keys, dflt) => (typeof x === "string" && Object.prototype.hasOwnProperty.call(keys, x) ? x : dflt);
+const cTok = (x, dflt = "") => (typeof x === "string" && /^[a-z0-9_-]{0,20}$/i.test(x) ? x : dflt);
+const cNumStr = (x, lo, hi) => { const v = cNum(typeof x === "string" ? x.replace(",", ".") : x, lo, hi); return v == null ? "" : String(v); };
+const cArr = (x, max = 5000) => (Array.isArray(x) ? x.slice(0, max) : []);
+const cObj = (x) => (x && typeof x === "object" && !Array.isArray(x) ? x : {});
+const cDays = (o, f) => { const r = {}; for (const [k, v] of Object.entries(cObj(o))) if (isDate(k)) { const c = f(v); if (c != null) r[k] = c; } return r; };
+function cFood(f) {
+  if (!f || typeof f !== "object") return null;
+  const o = { n: cStr(f.n, 120), k: cNum(f.k, 0, 20000, 0), p: cNum(f.p, 0, 2000, 0) };
+  if (f.kh != null) o.kh = cNum(f.kh, 0, 3000, null);
+  if (f.fe != null) o.fe = cNum(f.fe, 0, 2000, null);
+  if (f.id != null) o.id = cTok(String(f.id).slice(0, 20), uid());
+  if (f.s != null) o.s = cTok(f.s);
+  for (const k of ["unit", "ml", "own"]) if (f[k]) o[k] = true;
+  if (f.a != null) o.a = cNum(f.a, 0, 100000, 0);
+  if (f.cnt != null) o.cnt = cNum(f.cnt, 0, 10000, 1);
+  if (f.pn != null) o.pn = cStr(f.pn, 40);
+  if (f.c != null) o.c = cStr(f.c, 80);
+  if (f.off != null) o.off = String(f.off).replace(/\D/g, "").slice(0, 14);
+  if (f.r != null) o.r = cTok(f.r);
+  if (Array.isArray(f.por)) o.por = f.por.slice(0, 10).filter((x) => Array.isArray(x)).map(([n, g]) => [cStr(n, 40), cNum(g, 0, 5000, 0)]);
+  return cExtra(f, o);
+}
+/* weitere kurze Felder behalten (true/false, Zahl, Kennung) – Texte darin nur als einfache Kennung */
+function cExtra(src, o) {
+  for (const [k, v] of Object.entries(src)) {
+    if (k in o || !/^[a-z]{1,8}$/i.test(k)) continue;
+    if (typeof v === "boolean") o[k] = v; else if (typeof v === "number" && isFinite(v)) o[k] = v; else if (typeof v === "string" && /^[\w-]{0,24}$/.test(v)) o[k] = v;
+  }
+  return o;
+}
+function cProfile(q) {
+  q = cObj(q); const d = DEFAULT_PROFILE;
+  const p = {
+    name: cStr(q.name, 40), birth: isDate(q.birth) ? q.birth : "", sex: ["m", "f", "x"].includes(q.sex) ? q.sex : "",
+    height: cNumStr(q.height, 100, 250), goal: ["keep", "lose", "gain"].includes(q.goal) ? q.goal : d.goal, target: cNumStr(q.target, 25, 250),
+    pace: q.pace === "mid" ? "mid" : "slow", sport: cKey(q.sport, SPORTS, d.sport), days: cNum(q.days, 0, 14, d.days), minutes: cNum(q.minutes, 0, 600, d.minutes),
+    club: cNum(q.club, 0, 14, d.club), clubMin: cNum(q.clubMin, 0, 600, d.clubMin), work: ["sit", "stand", "phys"].includes(q.work) ? q.work : d.work,
+    sleepGoal: cNum(q.sleepGoal, 4, 12, d.sleepGoal), waterGoal: cNumStr(q.waterGoal, 1, 6), diet: cKey(q.diet, DIETS, d.diet), faith: cKey(q.faith, FAITH, d.faith),
+    ramadan: !!q.ramadan, meals: [3, 4, 5].includes(+q.meals) ? +q.meals : d.meals, autoPlan: !!q.autoPlan, leftover: q.leftover !== false, nums: q.nums !== false,
+    done: !!q.done, online: !!q.online, lang: q.lang === "en" || q.lang === "de" ? q.lang : undefined,
+    intol: cArr(q.intol, 20).filter((k) => cKey(k, INTOL, null)), dislike: cArr(q.dislike, 40).filter((k) => cKey(k, ING, null)),
+    health: cArr(q.health, 20).map((k) => cTok(k, null)).filter(Boolean),
+    cook: Array.isArray(q.cook) && q.cook.length === 7 ? q.cook.map((x) => cNum(x, 0, 2, 2)) : d.cook.slice(),
+    comp: q.comp && isDate(q.comp.date) ? { date: q.comp.date, wc: cNum(q.comp.wc, 20, 200, null), name: cStr(q.comp.name, 60) } : null,
+  };
+  if (q.startKg != null) p.startKg = cNum(q.startKg, 25, 250, null);
+  if (q.syncP && typeof q.syncP === "object") p.syncP = { birth: isDate(q.syncP.birth) ? q.syncP.birth : "", sex: cTok(q.syncP.sex), height: cNumStr(q.syncP.height, 100, 250), at: cNum(q.syncP.at, 0, 1e14, 0) };
+  return p;
+}
+function cRz(r) {
+  if (!r || typeof r !== "object") return null;
+  return { at: isDate(r.at) ? r.at : iso(today()), sync: !!r.sync,
+    log: cArr(r.log).filter((e) => e && isDate(e.date)).map((e) => ({ date: e.date, minutes: cNum(e.minutes, 0, 600, 0), rpe: cNum(e.rpe, 1, 10, null), type: cTok(e.type), src: cTok(e.src), sport: cTok(e.sport) })),
+    comps: cArr(r.comps, 200).filter((c) => c && isDate(c.date)).map((c) => ({ date: c.date, name: cStr(c.name, 60), wc: cNum(c.wc, 20, 200, null), kind: cTok(c.kind, "comp") })) };
+}
+const cWeek = (days) => (Array.isArray(days) && days.length === 7 ? days.map((d) => cArr(d, 8).filter((x) => x && typeof x === "object").map((x) => cExtra(x, { s: cTok(x.s, "l") }))) : null);
 function hydrate(o) {
-  const s = { v: 1, weights: [], food: {}, water: {}, sleep: {}, body: [], plan: null, shop: {}, rz: null, myfoods: [], recipes: [], templates: [], autoTpl: null, ...o };
-  for (const k of ["recipes", "templates"]) if (!Array.isArray(s[k])) s[k] = [];
-  if (!Array.isArray(s.myfoods)) s.myfoods = [];
-  s.profile = { ...DEFAULT_PROFILE, ...(o.profile || {}) };
-  s.weights = (Array.isArray(s.weights) ? s.weights : []).filter((w) => w && /^\d{4}-\d\d-\d\d$/.test(w.date) && w.kg >= 25 && w.kg <= 250).sort((a, b) => a.date.localeCompare(b.date));
-  for (const k of ["food", "water", "sleep", "shop"]) if (!s[k] || typeof s[k] !== "object" || Array.isArray(s[k])) s[k] = {};
-  if (!Array.isArray(s.body)) s.body = [];
-  if (!Array.isArray(s.profile.cook) || s.profile.cook.length !== 7) s.profile.cook = [2, 2, 2, 2, 2, 2, 2];
-  ["intol", "dislike", "health"].forEach((k) => { if (!Array.isArray(s.profile[k])) s.profile[k] = []; });
+  o = cObj(o);
+  const s = { v: 1 };
+  s.profile = cProfile(o.profile);
+  s.weights = cArr(o.weights).filter((w) => w && isDate(w.date) && cNum(w.kg, 25, 250) != null).map((w) => ({ date: w.date, kg: +w.kg })).sort((a, b) => a.date.localeCompare(b.date));
+  s.food = cDays(o.food, (v) => cArr(v, 60).map(cFood).filter(Boolean));
+  s.water = cDays(o.water, (v) => cNum(v, 0, 40, null));
+  s.sleep = cDays(o.sleep, (v) => cNum(v, 0, 24, null));
+  s.shop = Object.fromEntries(Object.entries(cObj(o.shop)).slice(0, 500).filter(([k]) => k.length < 80).map(([k, v]) => [k, !!v]));
+  s.body = cArr(o.body, 1000).filter((b) => b && isDate(b.date)).map((b) => { const e = { date: b.date }; for (const k of ["waist", "hip", "chest", "arm", "thigh", "bf"]) if (b[k] != null) { const v = cNum(b[k], 1, 300, null); if (v != null) e[k] = v; } return e; });
+  s.rz = cRz(o.rz);
+  s.myfoods = cArr(o.myfoods, 500).map(cFood).filter((f) => f && f.n);
+  s.offCache = cArr(o.offCache, 200).map(cFood).filter((f) => f && f.n && f.off);
+  s.recipes = cArr(o.recipes, 300).filter((r) => r && typeof r === "object").map((r) => ({ id: cTok(String(r.id || ""), "r" + uid()) || "r" + uid(), n: cStr(r.n, 60), items: cArr(r.items, 40).map(cFood).filter(Boolean) })).filter((r) => r.n && r.items.length);
+  s.templates = cArr(o.templates, 50).filter((t) => t && typeof t === "object").map((t) => ({ id: cTok(String(t.id || ""), "t" + uid()) || "t" + uid(), n: cStr(t.n, 60), days: cWeek(t.days) })).filter((t) => t.n && t.days);
+  if (o.syncAt != null) s.syncAt = cNum(o.syncAt, 0, 1e14, 0);
+  s.autoTpl = typeof o.autoTpl === "string" ? cTok(o.autoTpl, null) : null;
+  const pl = cObj(o.plan), wk = cWeek(pl.days);
+  s.plan = wk && isDate(pl.start) ? { start: pl.start, days: wk, made: isDate(pl.made) ? pl.made : pl.start, sig: cStr(pl.sig, 400), ...(pl.custom ? { custom: true } : {}), ...(pl.tpl ? { tpl: cTok(pl.tpl, "") } : {}) } : null;
   return s;
 }
 let saveWarned = false;
@@ -1155,22 +1783,22 @@ function rzApply(d, prefill) {
   if (!d || typeof d !== "object" || !d.profile) return false;
   const rp = d.profile, p = P();
   let nw = 0;
-  for (const w of Array.isArray(d.weights) ? d.weights : []) {
+  for (const w of Array.isArray(d.weights) ? d.weights.slice(-3000) : []) {
     if (!w || !/^\d{4}-\d\d-\d\d$/.test(w.date) || !(w.kg >= 25 && w.kg <= 250)) continue;
     if (!S.weights.some((x) => x.date === w.date)) { S.weights.push({ date: w.date, kg: Math.round(w.kg * 10) / 10 }); nw++; }
   }
   S.weights.sort((a, b) => a.date.localeCompare(b.date));
-  const log = (Array.isArray(d.log) ? d.log : []).filter((e) => e && /^\d{4}-\d\d-\d\d$/.test(e.date)).map((e) => ({ date: e.date, minutes: Math.max(0, Math.min(600, +e.minutes || 0)), rpe: +e.rpe || null, type: String(e.type || "").slice(0, 2), src: e.src === "club" ? "club" : "own", sport: ["kickboxing", "boxing", "taekwondo"].includes(e.sport) ? e.sport : d.profile.sport || "kickboxing" })).slice(-500);
-  const comps = (Array.isArray(rp.comps) ? rp.comps : []).filter((c) => c && /^\d{4}-\d\d-\d\d$/.test(c.date)).map((c) => ({ date: c.date, name: String(c.name || "").slice(0, 60), wc: num(c.wc), kind: c.kind || "comp" }));
+  const log = (Array.isArray(d.log) ? d.log.slice(-5000) : []).filter((e) => e && /^\d{4}-\d\d-\d\d$/.test(e.date)).map((e) => ({ date: e.date, minutes: Math.max(0, Math.min(600, +e.minutes || 0)), rpe: +e.rpe || null, type: String(e.type || "").slice(0, 2), src: e.src === "club" ? "club" : "own", sport: ["kickboxing", "boxing", "taekwondo"].includes(e.sport) ? e.sport : d.profile.sport || "kickboxing" })).slice(-500);
+  const comps = (Array.isArray(rp.comps) ? rp.comps : []).filter((c) => c && /^\d{4}-\d\d-\d\d$/.test(c.date)).map((c) => ({ date: c.date, name: String(c.name || "").slice(0, 60), wc: num(c.wc), kind: /^[a-z]{1,12}$/.test(c.kind) ? c.kind : "comp" }));
   S.rz = { at: iso(today()), log, comps };
   if (prefill) {
     if (!p.birth && /^\d{4}-\d\d-\d\d$/.test(rp.birth || "")) p.birth = rp.birth;
     if (!p.sex && ["m", "f"].includes(rp.sex)) p.sex = rp.sex;
-    if (!p.height && +rp.height >= 120 && +rp.height <= 230) p.height = String(rp.height);
-    if (SPORTS[rp.sport]) p.sport = rp.sport;
-    if (Array.isArray(rp.days)) p.days = rp.days.length;
-    if (+rp.minutes) p.minutes = +rp.minutes;
-    if (rp.club && Array.isArray(rp.club.days)) { p.club = rp.club.days.length; if (+rp.club.minutes) p.clubMin = +rp.club.minutes; }
+    if (!p.height && +rp.height >= 120 && +rp.height <= 230) p.height = String(+rp.height);
+    if (typeof rp.sport === "string" && Object.prototype.hasOwnProperty.call(SPORTS, rp.sport)) p.sport = rp.sport;
+    if (Array.isArray(rp.days)) p.days = Math.min(14, rp.days.length);
+    if (+rp.minutes > 0 && +rp.minutes <= 600) p.minutes = +rp.minutes;
+    if (rp.club && Array.isArray(rp.club.days)) { p.club = Math.min(14, rp.club.days.length); if (+rp.club.minutes > 0 && +rp.club.minutes <= 600) p.clubMin = +rp.club.minutes; }
     if (["sit", "stand", "phys"].includes(rp.work)) p.work = rp.work;
   }
   save();
@@ -1186,6 +1814,7 @@ function pickFile(cb) {
   inp.onchange = () => {
     const f = inp.files && inp.files[0];
     if (!f) return;
+    if (f.size > 20 * 1024 * 1024) return toast("Diese Datei ist zu groß für eine Sicherung.");
     const r = new FileReader();
     r.onload = () => cb(parseBackup(String(r.result || "")));
     r.onerror = () => toast("Die Datei ließ sich nicht lesen. Versuch „Text einfügen“.");
@@ -1193,7 +1822,7 @@ function pickFile(cb) {
   };
   inp.click();
 }
-const parseBackup = (txt) => { try { return JSON.parse(txt.trim().replace(/^\uFEFF/, "")); } catch (e) { return { bad: true }; } };
+const parseBackup = (txt) => { if (txt.length > 20e6) return { bad: true }; try { return JSON.parse(txt.trim().replace(/^\uFEFF/, "")); } catch (e) { return { bad: true }; } };
 /* Ringzeit-Sicherung anwenden, mit verständlicher Meldung */
 function rzTake(o, prefill) {
   if (!o || o.bad) return toast("Das ist keine lesbare Sicherungsdatei (.json).");
@@ -1444,11 +2073,12 @@ const recipeP = (r) => r.items.reduce((a, it) => a + itemP(it), 0);
 const recipeMac = (r) => sumMac(r.items.map(itemMac));
 /* eigene Gerichte erscheinen in der Suche wie ein Markenartikel: 1 Portion = das ganze Gericht */
 const recipeFoods = () => (S.recipes || []).map((r) => ({ n: r.n, k: Math.round(recipeK(r)), p: Math.round(recipeP(r)), kh: recipeMac(r).kh, fe: recipeMac(r).fe, unit: true, por: [["Portion", 1]], c: "Eigenes Gericht", rid: r.id }));
-function saveRecipe(name, items) {
+/* neues Gericht speichern oder – mit id – ein vorhandenes ändern (Plan-Felder mit dieser id zeigen dann die neue Fassung) */
+function saveRecipe(name, items, id) {
   const n = String(name || "").trim().slice(0, 60);
   if (!n || !items.length) return null;
-  S.recipes = (S.recipes || []).filter((r) => r.n !== n);
-  const r = { id: "r" + uid(), n, items: items.map((it) => ({ ...it })) };
+  const r = { id: id || "r" + uid(), n, items: items.map((it) => ({ ...it })) };
+  S.recipes = (S.recipes || []).filter((x) => x.id !== r.id && x.n !== n);
   S.recipes.push(r); save();
   return r;
 }
@@ -1503,17 +2133,18 @@ function syncStamp() {
 }
 const syncPacket = () => JSON.stringify({ sync: SYNC_TAG, v: 1, from: "ringwaage", at: new Date().toISOString(), profile: syncStamp(), weights: S.weights.slice(-400) });
 function syncParse(txt) {
+  if (String(txt || "").length > 5e6) return null;
   try { const o = JSON.parse(String(txt || "").trim()); return o && o.sync === SYNC_TAG && o.v === 1 ? o : null; } catch (e) { return null; }
 }
 const okDate = (d) => typeof d === "string" && /^\d{4}-\d\d-\d\d$/.test(d);
 /* Paket von Ringzeit übernehmen; gibt eine kurze Zusammenfassung zurück */
 function syncMerge(o) {
   if (o.from !== "ringzeit") return null;
-  const log = (Array.isArray(o.log) ? o.log : []).filter((e) => e && okDate(e.date)).map((e) => ({ date: e.date, minutes: Math.max(0, Math.min(600, +e.minutes || 0)), rpe: +e.rpe >= 1 && +e.rpe <= 10 ? +e.rpe : null, type: String(e.type || "").slice(0, 2), src: e.src === "club" ? "club" : "own", sport: ["kickboxing", "boxing", "taekwondo"].includes(e.sport) ? e.sport : "kickboxing" })).slice(-500);
-  const comps = (Array.isArray(o.comps) ? o.comps : []).filter((c) => c && okDate(c.date)).map((c) => ({ date: c.date, name: String(c.name || "").slice(0, 60), wc: num(c.wc), kind: c.kind || "comp" }));
+  const log = (Array.isArray(o.log) ? o.log.slice(-5000) : []).filter((e) => e && okDate(e.date)).map((e) => ({ date: e.date, minutes: Math.max(0, Math.min(600, +e.minutes || 0)), rpe: +e.rpe >= 1 && +e.rpe <= 10 ? +e.rpe : null, type: String(e.type || "").slice(0, 2), src: e.src === "club" ? "club" : "own", sport: ["kickboxing", "boxing", "taekwondo"].includes(e.sport) ? e.sport : "kickboxing" })).slice(-500);
+  const comps = (Array.isArray(o.comps) ? o.comps : []).filter((c) => c && okDate(c.date)).map((c) => ({ date: c.date, name: String(c.name || "").slice(0, 60), wc: num(c.wc), kind: /^[a-z]{1,12}$/.test(c.kind) ? c.kind : "comp" }));
   S.rz = { at: iso(today()), log, comps, sync: true };
   let nw = 0;
-  for (const w of Array.isArray(o.weights) ? o.weights : []) {
+  for (const w of Array.isArray(o.weights) ? o.weights.slice(-3000) : []) {
     if (!w || !okDate(w.date) || !(w.kg >= 25 && w.kg <= 250) || S.weights.some((x) => x.date === w.date)) continue;
     S.weights.push({ date: w.date, kg: Math.round(w.kg * 10) / 10 }); nw++;
   }
@@ -1631,7 +2262,7 @@ function ask(text, yes, cb) { askCb = cb; ui.sheet = { kind: "html", title: "Sic
 /* ---------- Sheet ---------- */
 function renderSheet() {
   let el = document.getElementById("sheet");
-  if (!ui.sheet) { if (el) el.remove(); return; }
+  if (!ui.sheet) { if (typeof scanEnd === "function") scanEnd(); if (el) el.remove(); return; }
   if (!el) { el = document.createElement("div"); el.id = "sheet"; document.body.appendChild(el); }
   const s = ui.sheet;
   const body = s.kind === "text" ? `<div class="sub small">Kopieren und z. B. in Notizen sichern:</div><textarea readonly style="min-height:200px;margin-top:8px">${esc(s.text)}</textarea>` : s.html;
@@ -1780,7 +2411,8 @@ function macroPanel(mc, e) {
 function addFoodSheet(slot) { openPicker({ kind: "food", slot }); }
 function openPicker(ctx) {
   const nums = showNums(), d = ui.day || iso(today()), food = ctx.kind === "food";
-  ui.pick = null; ui.basket = [];
+  const edit = ctx.kind === "recipe", er = edit ? recipeOf(ctx.rid) : null;
+  ui.pick = null; ui.basket = er ? er.items.map((it) => ({ ...it })) : []; ui.bName = er ? er.n : "";
   let extra = "";
   if (food) {
     const recent = [], seen = new Set();
@@ -1796,10 +2428,10 @@ function openPicker(ctx) {
   const recChips = recs.length ? `<span class="lab">Deine Gerichte</span><div class="chips">${recs.map((r) => `<button class="chip" data-act="${food ? "logRecipe" : "setOwn"}" data-v="${r.id}">${esc(r.n)}${nums ? ` · ${n0(recipeK(r))} kcal` : ""}</button>`).join("")}</div>` : "";
   ui.sheet = {
     kind: "html", ctx, slot: ctx.slot,
-    title: food ? `${slotName(ctx.slot)} hinzufügen` : `${slotName(S.plan.days[ctx.di][ctx.j].s)} am ${WDL[ctx.di]}`,
-    html: `${food ? "" : recChips + `<span class="lab">${recs.length ? "Oder neues Gericht zusammenstellen" : "Gericht aus Zutaten zusammenstellen"}</span>`}
-    <input id="fS" type="search" placeholder="Zutat suchen: z. B. Frischkäse, Maiswaffel" autocomplete="off" aria-label="Lebensmittel suchen">
-    <div id="fPick"></div><div id="fRes" style="margin-top:6px"></div><div id="fBasket"></div>
+    title: edit ? "Gericht bearbeiten" : food ? `${slotName(ctx.slot)} hinzufügen` : `${slotName(S.plan.days[ctx.di][ctx.j].s)} am ${WDL[ctx.di]}`,
+    html: `${food || edit ? "" : recChips + `<span class="lab">${recs.length ? "Oder neues Gericht zusammenstellen" : "Gericht aus Zutaten zusammenstellen"}</span>`}${edit ? `<div class="sub small">Mengen ändern, Zutaten entfernen oder weitere suchen und hinzufügen.</div>` : ""}
+    <div class="row"><input id="fS" type="search" placeholder="Suchen: z. B. Frischkäse, Maiswaffel" autocomplete="off" aria-label="Lebensmittel suchen">${onlineOn() ? `<button class="btn sec" data-act="scan" aria-label="Barcode scannen" title="Barcode scannen">${SCAN_ICO}</button>` : ""}</div>
+    <div id="scanBox"></div><div id="fPick"></div><div id="fRes" style="margin-top:6px"></div><div id="fOnline"></div><div id="fBasket"></div>
     ${food ? recChips + extra + `
     <details style="margin-top:14px"><summary>Nicht gefunden? Freies Lebensmittel eintragen ▾</summary>
     <label class="lab" for="fN">Was?</label><input id="fN" type="text" placeholder="z. B. Mamas Linsensuppe" maxlength="80">
@@ -1813,9 +2445,11 @@ let lastHits = [];
 function foodResults() {
   const el = document.getElementById("fRes"), q = (document.getElementById("fS") || {}).value || "";
   if (!el) return;
-  lastHits = foodSearch(q, [...recipeFoods(), ...(S.myfoods || [])]);
+  lastHits = foodSearch(q, [...recipeFoods(), ...(S.myfoods || []), ...(S.offCache || [])]);
   const nums = showNums();
-  el.innerHTML = !q.trim() ? "" : lastHits.length ? `<ul class="list">${lastHits.map((f, i) => `<li data-act="pickFood" data-v="${i}" style="cursor:pointer"><div class="grow"><div>${esc(f.n)}</div><div class="sub small">${f.own != null ? esc(f.c || "Eigenes") : esc(f.c)}${nums ? ` · ${f.unit ? `${n0(f.k)} kcal pro ${f.rid ? "Gericht" : "Stück"}` : `${n0(f.k)} kcal / 100 ${f.ml ? "ml" : "g"}`}` : ""}</div></div><span class="sub">›</span></li>`).join("")}</ul>` : `<div class="sub small">Nichts gefunden${ui.sheet.ctx.kind === "food" ? " – unten „Selbst eintragen“" : ""}.</div>`;
+  el.innerHTML = !q.trim() ? "" : lastHits.length ? `<ul class="list">${lastHits.map((f, i) => `<li data-act="pickFood" data-v="${i}" style="cursor:pointer"><div class="grow"><div>${esc(f.n)}</div><div class="sub small">${f.own != null ? esc(f.c || "Eigenes") : esc(f.c)}${nums ? ` · ${f.unit ? `${n0(f.k)} kcal pro ${f.rid ? "Gericht" : "Stück"}` : `${n0(f.k)} kcal / 100 ${f.ml ? "ml" : "g"}`}` : ""}</div></div><span class="sub">›</span></li>`).join("")}</ul>` : `<div class="sub small">Nichts gefunden${ui.sheet.ctx.kind === "food" ? " – unten frei eintragen" : ""}.</div>`;
+  if (q.trim().length >= 3) el.innerHTML += onlineOn() ? `<button class="btn sm sec" style="margin-top:8px" data-act="offSearch">Online suchen (Open Food Facts)</button>` : `<div class="sub small" style="margin-top:8px">Mehr Produkte und Barcode-Scan: Online-Suche unter Profil einschalten.</div>`;
+  const on = document.getElementById("fOnline"); if (on) on.innerHTML = "";
 }
 /* gewählte Zutat: Menge (g/ml oder Stück) mit Portions-Knöpfen und Live-Vorschau */
 function showPick(f) {
@@ -1850,13 +2484,24 @@ function pickPreview() { const el = document.getElementById("fPrev"), c = pickCa
 function renderBasket() {
   const el = document.getElementById("fBasket");
   if (!el || !ui.sheet) return;
-  const b = ui.basket || [], nums = showNums(), food = ui.sheet.ctx.kind === "food";
+  const b = ui.basket || [], nums = showNums(), kind = ui.sheet.ctx.kind, food = kind === "food";
   if (!b.length) { el.innerHTML = food ? "" : `<div class="sub small" style="margin-top:8px">Zutaten suchen, Menge wählen, „+ Zum Gericht“ – so entsteht dein eigenes Gericht.</div>`; return; }
   const sm = sumMac(b.map(itemMac)), K = sm.k;
-  el.innerHTML = `<div class="panel" style="margin-top:10px"><div class="row sp"><h3 style="margin:0">${food ? "Deine Mahlzeit" : "Dein Gericht"}</h3>${nums ? `<span class="mono sub small">${n0(K)} kcal · ${macroTxt(sm)}</span>` : ""}</div>
-    <ul class="list">${b.map((it, i) => `<li><div class="grow">${esc(itemLabel(it))}${nums ? `<div class="sub small">${n0(itemK(it))} kcal · ${macroTxt(itemMac(it))}</div>` : ""}</div><button class="x" data-act="bDel" data-v="${i}" aria-label="Entfernen">×</button></li>`).join("")}</ul>
-    <label class="lab" for="bName">${food ? "Als Gericht speichern (freiwillig)" : "Name des Gerichts"}</label><input id="bName" type="text" maxlength="60" placeholder="z. B. Frischkäse mit Maiswaffeln">
-    <button class="btn full" style="margin-top:10px" data-act="${food ? "bLog" : "bPlan"}">${food ? "Alle eintragen" : "Speichern & einsetzen"}</button></div>`;
+  const unitOf = (it) => (it.unit ? "×" : it.pn ? it.pn.replace(/ \(.*\)/, "") : it.ml ? "ml" : "g");
+  el.innerHTML = `<div class="panel" style="margin-top:10px"><div class="row sp"><h3 style="margin:0">${food ? "Deine Mahlzeit" : "Dein Gericht"}</h3>${nums ? `<span class="mono sub small" id="bSum">${n0(K)} kcal · ${macroTxt(sm)}</span>` : ""}</div>
+    <ul class="list">${b.map((it, i) => `<li><div class="grow">${esc(it.n)}${nums ? `<div class="sub small" id="bK${i}">${n0(itemK(it))} kcal · ${macroTxt(itemMac(it))}</div>` : ""}</div><input class="bamt" data-bamt="${i}" type="text" inputmode="decimal" value="${fmtAmt(it.pn ? it.cnt : it.a)}" aria-label="Menge ${esc(it.n)}"><span class="sub small" style="min-width:34px">${esc(unitOf(it))}</span><button class="x" data-act="bDel" data-v="${i}" aria-label="Entfernen">×</button></li>`).join("")}</ul>
+    <label class="lab" for="bName">${food ? "Als Gericht speichern (freiwillig)" : "Name des Gerichts"}</label><input id="bName" type="text" maxlength="60" placeholder="z. B. Frischkäse mit Maiswaffeln" value="${esc(ui.bName || "")}">
+    <button class="btn full" style="margin-top:10px" data-act="${food ? "bLog" : kind === "recipe" ? "bEdit" : "bPlan"}">${food ? "Alle eintragen" : kind === "recipe" ? "Änderungen speichern" : "Speichern & einsetzen"}</button></div>`;
+}
+/* Menge einer Zutat im Korb ändern (bei Stück/Scheibe die Anzahl) */
+function basketAmount(i, raw) {
+  const it = ui.basket[i], v = num(raw);
+  if (!it || !(v > 0) || v > 5000) return;
+  if (it.pn) { const w = it.a / it.cnt; it.cnt = v; it.a = v * w; } else it.a = v;
+  /* nur die Zahlen neu schreiben – ein komplettes Neuzeichnen würde den gerade angetippten Knopf ersetzen */
+  const set = (id, t) => { const e = document.getElementById(id); if (e) e.textContent = t; };
+  const sm = sumMac(ui.basket.map(itemMac));
+  set("bK" + i, `${n0(itemK(it))} kcal · ${macroTxt(itemMac(it))}`); set("bSum", `${n0(sm.k)} kcal · ${macroTxt(sm)}`);
 }
 function logItems(items, slot, d) {
   const nums = showNums();
@@ -1924,6 +2569,12 @@ A.quickPlan = (v, t) => {
 A.delFood = (v, t) => {
   const d = ui.day || t; S.food[d] = foodOf(d).filter((f) => f.id !== v); if (!S.food[d].length) delete S.food[d]; save(); render();
 };
+A.bEdit = () => {
+  const r = saveRecipe((document.getElementById("bName") || {}).value, ui.basket, ui.sheet.ctx.rid);
+  if (!r) return toast("Bitte einen Namen und mindestens eine Zutat angeben.");
+  closePicker("Gericht gespeichert");
+};
+const SCAN_ICO = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 8V5h3M17 5h3v3M20 16v3h-3M7 19H4v-3"/><path d="M8 9v6M11 9v6M14 9v6M17 9v6"/></svg>';
 
 /* ----- Plan -----
    Standard: Du planst selbst (Felder mit eigenen Gerichten belegen, Wochen als Vorlage speichern).
@@ -2036,11 +2687,11 @@ A.cookDay = (v) => {
 function viewStats() {
   const p = P(), N = ui.range, t0 = addDays(today(), -(N - 1)), days = Array.from({ length: N }, (_, i) => iso(addDays(t0, i)));
   const nums = showNums(), e = nums ? energy() : null, cp = classPath();
-  let h = `<h1>Verlauf</h1><div class="seg" style="margin-bottom:12px">${[[30, "30 Tage"], [90, "90 Tage"], [365, "1 Jahr"]].map(([v, l]) => `<button data-act="range" data-v="${v}" aria-pressed="${N === v}">${l}</button>`).join("")}</div>`;
+  let h = `<div class="row sp"><h1>Verlauf</h1><button class="btn sm sec" data-act="report" data-v="7">Bericht</button></div><div class="seg" style="margin-bottom:12px">${[[30, "30 Tage"], [90, "90 Tage"], [365, "1 Jahr"]].map(([v, l]) => `<button data-act="range" data-v="${v}" aria-pressed="${N === v}">${l}</button>`).join("")}</div>`;
   // Gewicht
   const dots = [], trend = [];
   days.forEach((d, i) => { const w = S.weights.find((x) => x.date === d); if (w) dots.push([i, w.kg]); const tr = S.weights.some((x) => x.date <= d && x.date >= iso(addDays(parse(d), -6))) ? trendAt(d) : null; if (tr != null && (w || i === N - 1 || i % 2 === 0)) trend.push([i, tr]); });
-  const lbl = [[0, fmtD(days[0]).slice(3)], [Math.floor((N - 1) / 2), fmtD(days[Math.floor((N - 1) / 2)]).slice(3)], [N - 1, fmtD(days[N - 1]).slice(3)]];
+  const lbl = [[0, fmtDM(days[0])], [Math.floor((N - 1) / 2), fmtDM(days[Math.floor((N - 1) / 2)])], [N - 1, fmtDM(days[N - 1])]];
   const hl = [];
   if (num(p.target) && !under15()) hl.push({ y: num(p.target), color: "var(--done)" });
   if (cp) hl.push({ y: cp.wc, color: "var(--ember)" });
@@ -2155,14 +2806,18 @@ function viewMe() {
     <div class="note">So geht's: In Ringzeit unter Profil → Ringwaage auf „Abgleichen“ tippen, dann hier auf „Abgleichen“. Danach in Ringzeit noch einmal, damit dein Gewicht dort ankommt.</div>
     <button class="btn full" style="margin-top:10px" data-act="syncRun">Abgleichen</button>
     <details style="margin-top:10px"><summary>Andere Wege ▾</summary><div class="acts"><button class="btn sec" data-act="rzFile">Ringzeit-Sicherung wählen</button><button class="btn sec" data-act="rzPaste">Text einfügen</button></div></details></div>`;
-  if ((S.recipes || []).length) h += `<div class="panel"><h2>Eigene Gerichte</h2><ul class="list">${S.recipes.map((r) => `<li><div class="grow">${esc(r.n)}<div class="sub small">${r.items.map((it) => esc(itemLabel(it))).join(", ")}${showNums() ? ` · ${n0(recipeK(r))} kcal · ${n0(recipeP(r))} g Eiweiß` : ""}</div></div><button class="x" data-act="delRecipe" data-v="${r.id}" aria-label="Löschen">×</button></li>`).join("")}</ul></div>`;
-  if ((S.myfoods || []).length) h += `<div class="panel"><h2>Eigene Lebensmittel</h2><ul class="list">${S.myfoods.map((f, i) => `<li><div class="grow">${esc(f.n)}${showNums() ? `<div class="sub small">${n0(f.k)} kcal · ${n0(f.p)} g Eiweiß pro Portion</div>` : ""}</div><button class="x" data-act="delOwn" data-v="${i}" aria-label="Löschen">×</button></li>`).join("")}</ul></div>`;
+  if ((S.recipes || []).length) h += `<div class="panel"><h2>Eigene Gerichte</h2><ul class="list">${S.recipes.map((r) => `<li><div class="grow">${esc(r.n)}<div class="sub small">${r.items.map((it) => esc(itemLabel(it))).join(", ")}${showNums() ? ` · ${n0(recipeK(r))} kcal · ${n0(recipeP(r))} g Eiweiß` : ""}</div></div><button class="btn sm sec" data-act="editRecipe" data-v="${r.id}">Bearbeiten</button><button class="x" data-act="delRecipe" data-v="${r.id}" aria-label="Löschen">×</button></li>`).join("")}</ul></div>`;
+  if ((S.myfoods || []).length) h += `<div class="panel"><h2>Eigene Lebensmittel</h2><ul class="list">${S.myfoods.map((f, i) => `<li><div class="grow">${esc(f.n)}${showNums() ? `<div class="sub small">${n0(f.k)} kcal · ${macroTxt(f)} pro Portion</div>` : ""}</div><button class="btn sm sec" data-act="editOwn" data-v="${i}">Bearbeiten</button><button class="x" data-act="delOwn" data-v="${i}" aria-label="Löschen">×</button></li>`).join("")}</ul></div>`;
+  // Online-Suche
+  h += `<div class="panel"><div class="row sp"><h2>Online-Suche</h2><button class="btn sm ${P().online ? "" : "sec"}" data-act="onlineToggle" aria-pressed="${!!P().online}">${P().online ? "An" : "Aus"}</button></div>
+    <div class="sub">Sucht zusätzlich bei Open Food Facts, einer freien Datenbank mit Millionen Supermarkt-Produkten, und scannt Barcodes mit der Kamera.</div>
+    <div class="note">Dafür geht nur dein Suchbegriff bzw. die Barcode-Nummer an world.openfoodfacts.org – nichts über dich. Gefundene Produkte merkt sich Ringwaage, sie sind danach auch offline in der Suche.</div></div>`;
   // Daten
+  h += `<div class="panel"><h2>Sprache</h2><div class="seg" style="margin:6px 0 0" data-notr>${[["de", "Deutsch"], ["en", "English"]].map(([v, l]) => `<button data-act="lang" data-v="${v}" aria-pressed="${LANG === v}">${l}</button>`).join("")}</div><div class="sub small" style="margin-top:8px">Namen von Lebensmitteln und Gerichten bleiben Deutsch.</div></div>`;
   h += `<div class="panel"><h2>Daten</h2><div class="sub">Alles bleibt auf diesem Gerät. Sichere regelmäßig, z. B. in iCloud Drive.</div><div class="acts"><button class="btn sec" data-act="export">Exportieren</button><button class="btn sec" data-act="import">Importieren</button></div><button class="btn ghost danger full" style="margin-top:10px" data-act="reset">Alle Daten löschen</button></div>`;
   h += `<div class="note">Ringwaage ersetzt keine ärztliche oder Ernährungsberatung. Berechnungen: Mifflin-St Jeor (1990), PAL-Werte der DGE, Compendium of Physical Activities (Training 5 MET netto), Eiweiß 1,6–2,2 g/kg (Morton et al. 2018, ISSN), IOC-Konsens zu REDs (2023). Nährwerte gerundete Richtwerte. Version ${esc(APP_VER)}.</div>`;
   return h;
 }
-const SPORTS = { kickboxing: "Kickboxen", boxing: "Boxen", taekwondo: "Taekwondo", other: "Anderer Sport", none: "Kein Kampfsport" };
 
 /* Aktionen */
 A.saveComp = (v, t, a) => {
@@ -2190,6 +2845,25 @@ A.reset = (v, t, a) => {
   ask("Wirklich alle Daten in Ringwaage löschen? Das lässt sich nicht rückgängig machen.", "Alles löschen", () => { try { localStorage.removeItem(LS); } catch (e) {} S = hydrate({ profile: { ...DEFAULT_PROFILE } }); ui = { tab: "today", day: null, planDay: 0, range: 30, onb: null, sheet: null }; });
 };
 A.delRecipe = (v) => ask("Dieses Gericht löschen? Im Plan wird es dann entfernt, Eingetragenes bleibt.", "Löschen", () => { S.recipes = S.recipes.filter((r) => r.id !== v); save(); });
+A.editRecipe = (v) => openPicker({ kind: "recipe", rid: v });
+/* eigenes Lebensmittel ändern: Name und Werte pro Portion */
+A.editOwn = (v) => {
+  const f = S.myfoods[+v]; if (!f) return;
+  const fld = (id, l, val) => `<div><label class="lab" for="${id}">${l}</label><input id="${id}" type="text" inputmode="decimal" value="${val == null ? "" : esc(nf(val, val % 1 ? 1 : 0))}"></div>`;
+  ui.sheet = { kind: "html", title: "Lebensmittel bearbeiten", html: `<label class="lab" for="oN">Name</label><input id="oN" type="text" maxlength="80" value="${esc(f.n)}">
+    <div class="two">${fld("oK", "kcal", f.k)}${fld("oP", "Eiweiß g", f.p)}${fld("oKH", "Kohlenhydrate g", f.kh)}${fld("oF", "Fett g", f.fe)}</div><div class="sub small" style="margin-top:6px">Werte pro Portion.</div>
+    <button class="btn full" style="margin-top:12px" data-act="saveOwn" data-v="${v}">Speichern</button>` };
+  render();
+};
+A.saveOwn = (v) => {
+  const f = S.myfoods[+v], n = (document.getElementById("oN").value || "").trim();
+  if (!f || !n) return toast("Bitte einen Namen eingeben.");
+  const g = (id, max) => { const x = num(document.getElementById(id).value); return x == null ? null : Math.max(0, Math.min(max, x)); };
+  const k = g("oK", 5000), p = g("oP", 400), kh = g("oKH", 800), fe = g("oF", 400);
+  Object.assign(f, { n: n.slice(0, 80), p: r1(p || 0), kh: kh == null ? f.kh : r1(kh), fe: fe == null ? f.fe : r1(fe) });
+  f.k = Math.round(k != null ? k : (f.p || 0) * 4 + (f.kh || 0) * 4 + (f.fe || 0) * 9);
+  save(); ui.sheet = null; toast("Gespeichert"); render();
+};
 
 /* ---------- Fragebogen ---------- */
 /* diese Schritte gibt es nur, wenn ein automatischer Plan gewünscht ist */
@@ -2207,7 +2881,7 @@ function viewOnb() {
   let h = `<div class="onb"><div class="prog">${ONB_STEPS.map((_, i) => `<i class="${i <= o.step ? "on" : ""}"></i>`).join("")}</div>`;
   if (st === "hello") {
     const loc = rzLocal();
-    h += `<div class="brand" style="font-size:34px">Ring<i>waage</i></div><h1>Gewicht, Essen und Erholung – passend zu deinem Training</h1>
+    h += `<div class="seg" style="margin:0 0 14px" data-notr>${[["de", "Deutsch"], ["en", "English"]].map(([v, l]) => `<button data-act="lang" data-v="${v}" aria-pressed="${LANG === v}">${l}</button>`).join("")}</div><div class="brand" style="font-size:34px">Ring<i>waage</i></div><h1>Gewicht, Essen und Erholung – passend zu deinem Training</h1>
       <div class="sub">Ringwaage ergänzt Ringzeit. In ein paar Fragen stellen wir dein Ziel, deine Ernährungsform und deinen Alltag ein. Daraus entstehen deine Zielwerte und ein Wochenplan mit Einkaufsliste. Alles bleibt auf deinem Handy.</div>
       <div class="panel gold" style="margin-top:16px"><h3>Schon Ringzeit-Nutzer?</h3><div class="sub small">Dann übernimm Geburtsdatum, Größe, Gewichte, Einheiten und Turniere – das spart Tipparbeit.</div>
       <div class="note">In Ringzeit unter Profil → Ringwaage auf „Abgleichen“ tippen, dann hier:</div><div class="acts">${loc ? '<button class="btn" data-act="rzLocalOnb">Aus Ringzeit übernehmen</button>' : ""}<button class="btn" data-act="syncOnb">Mit Ringzeit abgleichen</button></div><details style="margin-top:8px"><summary>Andere Wege ▾</summary><div class="acts"><button class="btn sec" data-act="rzFileOnb">Sicherung wählen</button><button class="btn sec" data-act="rzPasteOnb">Text einfügen</button></div></details>${S.rz ? `<div class="note gold">✓ Ringzeit-Daten übernommen.</div>` : ""}</div>
@@ -2348,6 +3022,272 @@ A.onbNext = (v, t, a) => {
   onbMove(1);
 };
 
+/* ----- Bericht: 7 oder 30 Tage zusammengefasst, zum Teilen als Text oder Bild (z. B. für den Trainer) ----- */
+function reportData(N) {
+  const days = Array.from({ length: N }, (_, i) => iso(addDays(today(), i - N + 1)));
+  const fd = days.filter((d) => foodOf(d).length), md = fd.filter((d) => !macrosOf(d).miss);
+  const avg = (arr, f) => (arr.length ? arr.reduce((a, d) => a + f(d), 0) / arr.length : null);
+  const ws = S.weights.filter((w) => w.date >= days[0] && w.date <= days[N - 1]);
+  const inRange = fd.filter((d) => { const e = energy(P(), d); return e && kcalOf(d) >= e.tgt[0] && kcalOf(d) <= e.tgt[1]; }).length;
+  const log = rzLog().filter((e) => e.date >= days[0] && e.date <= days[N - 1]);
+  const sl = days.filter((d) => S.sleep[d] != null), wa = days.filter((d) => S.water[d]);
+  return {
+    N, from: days[0], to: days[N - 1], fd: fd.length,
+    kcal: avg(fd, kcalOf), p: avg(md, (d) => macrosOf(d).p), kh: avg(md, (d) => macrosOf(d).kh), fe: avg(md, (d) => macrosOf(d).fe), inRange,
+    w0: ws.length ? trendAt(ws[0].date) : null, w1: ws.length ? trendAt(ws[ws.length - 1].date) : null, wn: ws.length,
+    sess: log.length, min: log.reduce((a, e) => a + (+e.minutes || 0), 0), tk: days.reduce((a, d) => a + dayTrainKcal(d), 0),
+    sleep: avg(sl, (d) => S.sleep[d]), water: avg(wa, (d) => S.water[d] * 0.25),
+  };
+}
+/* Zeilen des Berichts – dieselben für Text, Bild und Ansicht; ohne Zahlenfreigabe (unter 18, Essstörung) keine kcal */
+function reportRows(r) {
+  const nums = showNums(), rows = [];
+  rows.push(["Tage mit Essen eingetragen", `${r.fd} von ${r.N}`]);
+  if (nums && r.kcal != null) rows.push(["Ø Kalorien pro Tag", `${n0(r.kcal)} kcal`], ["Tage in der Zielspanne", `${r.inRange} von ${r.fd}`]);
+  if (nums && r.p != null) rows.push(["Ø Eiweiß · Kohlenhydrate · Fett", `${n0(r.p)} · ${n0(r.kh)} · ${n0(r.fe)} g`]);
+  if (!under15() && r.wn) rows.push(["Gewicht (7-Tage-Schnitt)", r.wn > 1 ? `${nf(r.w0)} → ${nf(r.w1)} kg (${r.w1 - r.w0 > 0 ? "+" : ""}${nf(r.w1 - r.w0)})` : `${nf(r.w1)} kg`]);
+  if (S.rz) rows.push(["Training (Ringzeit)", `${r.sess} Einheiten, ${r.min} Min.${nums && r.tk ? `, ca. ${n0(r.tk)} kcal` : ""}`]);
+  if (r.sleep != null) rows.push(["Ø Schlaf", `${nf(r.sleep)} h`]);
+  if (r.water != null) rows.push(["Ø Trinken", `${nf(r.water)} l`]);
+  return rows;
+}
+const reportTitle = (r) => `Ringwaage – ${r.N === 7 ? "Woche" : "30 Tage"} ${fmtD(r.from)} bis ${fmtD(r.to)}`;
+function reportText(r) {
+  return `${tr(reportTitle(r))}${P().name ? ` (${P().name})` : ""}\n\n${reportRows(r).map(([l, v]) => `${tr(l)}: ${tr(v)}`).join("\n")}\n`;
+}
+function reportSheet(N) {
+  const r = reportData(N);
+  ui.sheet = { kind: "html", title: "Bericht", rep: N, html: `<div class="seg" style="margin-bottom:12px">${[[7, "7 Tage"], [30, "30 Tage"]].map(([v, l]) => `<button data-act="report" data-v="${v}" aria-pressed="${N === v}">${l}</button>`).join("")}</div>
+    <div class="sub small">${fmtDL(r.from)} bis ${fmtDL(r.to)}</div><div class="kv" style="margin-top:10px">${reportRows(r).map(([l, v]) => `<span>${esc(l)}</span><span class="mono">${esc(v)}</span>`).join("")}</div>
+    <div class="acts"><button class="btn sec" data-act="repText">Als Text teilen</button><button class="btn" data-act="repImg">Als Bild teilen</button></div>
+    <div class="note">Es geht nur das raus, was hier steht – nichts davon wird ohne dich verschickt.</div>` };
+  render();
+}
+/* Bild 1080 × 1350 im Stil der App */
+async function reportImage(r) {
+  const W = 1080, H = 1350, c = document.createElement("canvas"); c.width = W; c.height = H;
+  const g = c.getContext("2d");
+  try { await document.fonts.ready; } catch (e) { /* Standardschrift */ }
+  const bg = g.createRadialGradient(W * 0.6, 0, 50, W * 0.6, 0, H); bg.addColorStop(0, "#22201a"); bg.addColorStop(0.6, "#0a0b0d"); g.fillStyle = bg; g.fillRect(0, 0, W, H);
+  g.fillStyle = "#c8404a"; g.fillRect(80, 110, 120, 8);
+  g.font = '700 96px "Saira Condensed", sans-serif'; g.fillStyle = "#ece8e1"; g.fillText("RING", 80, 230); const w1 = g.measureText("RING").width; g.fillStyle = "#c9a86a"; g.fillText("WAAGE", 80 + w1, 230);
+  g.font = '500 38px Manrope, sans-serif'; g.fillStyle = "#8c9099";
+  g.fillText(`${tr(r.N === 7 ? "Woche" : "30 Tage")} · ${fmtDL(r.from)} – ${fmtDL(r.to)}`, 80, 300);
+  if (P().name) g.fillText(P().name, 80, 352);
+  let y = 450;
+  for (const [l, v] of reportRows(r)) {
+    g.fillStyle = "rgba(255,255,255,.05)"; g.beginPath(); g.roundRect ? g.roundRect(60, y - 62, W - 120, 104, 24) : g.rect(60, y - 62, W - 120, 104); g.fill();
+    g.font = '500 32px Manrope, sans-serif'; g.fillStyle = "#8c9099"; g.fillText(tr(l), 96, y - 14);
+    g.font = '700 44px "Saira Condensed", sans-serif'; g.fillStyle = "#ece8e1"; g.fillText(tr(v), 96, y + 30);
+    y += 124;
+  }
+  g.font = '500 26px Manrope, sans-serif'; g.fillStyle = "#5d616a"; g.fillText(tr("Erstellt mit Ringwaage · Schätzwerte, keine ärztliche Beratung"), 80, H - 70);
+  return new Promise((res) => c.toBlob(res, "image/png"));
+}
+
+/* Aktionen */
+A.report = (v) => reportSheet(+v);
+A.repText = async () => {
+  const txt = reportText(reportData(ui.sheet.rep));
+  try { if (navigator.share) { await navigator.share({ text: txt }); return; } } catch (e) { if (e && e.name === "AbortError") return; }
+  try { await navigator.clipboard.writeText(txt); toast("Bericht kopiert"); } catch (e) { ui.sheet = { kind: "text", title: "Bericht", text: txt }; render(); }
+};
+A.repImg = async () => {
+  const r = reportData(ui.sheet.rep), blob = await reportImage(r);
+  if (blob) offerFile(`ringwaage-bericht-${r.to}.png`, blob, "image/png");
+};
+
+/* ----- Online: Open Food Facts (Textsuche und Barcode) – nur wenn im Profil eingeschaltet (profile.online) -----
+   Was rausgeht: nur der Suchbegriff bzw. die Barcode-Nummer an world.openfoodfacts.org. Keine Daten über dich.
+   Antworten sind fremde Daten: Zahlen werden geprüft, Texte gekürzt und beim Anzeigen immer mit esc() maskiert.
+   Gewählte Produkte merkt sich die App (S.offCache), damit sie danach offline in der Suche auftauchen. */
+const OFF = "https://world.openfoodfacts.org";
+const OFF_FIELDS = "code,product_name,product_name_de,brands,nutriments,serving_quantity,quantity";
+const onlineOn = () => !!P().online;
+async function offFetch(url) {
+  const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 9000);
+  try {
+    const r = await fetch(url, { signal: ac.signal, credentials: "omit", referrerPolicy: "no-referrer" });
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    return await r.json();
+  } finally { clearTimeout(tm); }
+}
+/* Open-Food-Facts-Produkt → Eintrag wie in der Lebensmittel-Liste (je 100 g/ml); null, wenn Werte fehlen oder unplausibel sind */
+function offFood(pr) {
+  if (!pr || typeof pr !== "object") return null;
+  const nm = pr.nutriments || {}, g = (k) => { const v = Number(nm[k]); return Number.isFinite(v) && v >= 0 ? v : null; };
+  let k = g("energy-kcal_100g"); if (k == null && g("energy_100g") != null) k = g("energy_100g") / 4.184;
+  const p = g("proteins_100g"), kh = g("carbohydrates_100g"), fe = g("fat_100g");
+  if (k == null || k > 950 || p == null || p > 100 || (kh != null && kh > 100) || (fe != null && fe > 100)) return null;
+  const name = String(pr.product_name_de || pr.product_name || "").replace(/\s+/g, " ").trim().slice(0, 60);
+  if (!name) return null;
+  const brand = String(pr.brands || "").split(",")[0].trim().slice(0, 30);
+  const ml = /\bml\b|\bl\b/i.test(String(pr.quantity || "")), sq = Number(pr.serving_quantity);
+  const code = String(pr.code || "").replace(/\D/g, "").slice(0, 14);
+  return { n: brand && !name.toLowerCase().includes(brand.toLowerCase()) ? `${name} (${brand})` : name, k: Math.round(k), p: r1(p), kh: r1(kh || 0), fe: r1(fe || 0), ml,
+    por: sq > 0 && sq < 2000 ? [["Portion", Math.round(sq)]] : [], c: "Open Food Facts", off: code };
+}
+function offRemember(f) {
+  if (!f || !f.off) return;
+  S.offCache = [f, ...(S.offCache || []).filter((x) => x.off !== f.off)].slice(0, 200);
+  save();
+}
+async function offSearch(q) {
+  const u = `${OFF}/cgi/search.pl?search_terms=${encodeURIComponent(q)}&search_simple=1&action=process&json=1&page_size=20&cc=de&lc=de&fields=${OFF_FIELDS}`;
+  const j = await offFetch(u);
+  return (Array.isArray(j && j.products) ? j.products : []).map(offFood).filter(Boolean).slice(0, 15);
+}
+async function offBarcode(code) {
+  const c = String(code).replace(/\D/g, "");
+  if (c.length < 8 || c.length > 14) return null;
+  const j = await offFetch(`${OFF}/api/v2/product/${c}.json?fields=${OFF_FIELDS}`);
+  return j && j.status === 1 ? offFood({ ...j.product, code: c }) : null;
+}
+let offHits = [];
+async function offSearchUi() {
+  const q = ((document.getElementById("fS") || {}).value || "").trim(), el = document.getElementById("fOnline");
+  if (!el || q.length < 3) return toast("Bitte mindestens 3 Buchstaben eingeben.");
+  el.innerHTML = `<div class="sub small">Suche bei Open Food Facts …</div>`;
+  try {
+    offHits = await offSearch(q);
+    el.innerHTML = offHits.length ? `<span class="lab">Open Food Facts</span><ul class="list">${offHits.map((f, i) => `<li data-act="pickOff" data-v="${i}" style="cursor:pointer"><div class="grow"><div>${esc(f.n)}</div><div class="sub small">${n0(f.k)} kcal / 100 ${f.ml ? "ml" : "g"} · ${esc(macroTxt(f))}</div></div><span class="sub">›</span></li>`).join("")}</ul>` : `<div class="sub small">Online nichts gefunden.</div>`;
+  } catch (e) { el.innerHTML = `<div class="sub small">Keine Verbindung zu Open Food Facts. Ohne Internet funktioniert nur die eingebaute Liste.</div>`; }
+}
+
+/* ----- Barcode-Scanner: eingebauter BarcodeDetector (Android/Chrome) oder ZXing (iPhone), Kamera nur während des Scans ----- */
+let scanStop = null;
+function loadZxing() {
+  if (window.ZXing) return Promise.resolve(window.ZXing);
+  return new Promise((res, rej) => { const s = document.createElement("script"); s.src = "vendor/zxing.min.js"; s.onload = () => res(window.ZXing); s.onerror = rej; document.head.appendChild(s); });
+}
+async function scanStart() {
+  const box = document.getElementById("scanBox");
+  if (!box) return;
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return toast("Die Kamera ist hier nicht verfügbar.");
+  box.innerHTML = `<div class="scan"><video id="scanVid" playsinline muted></video><i class="scanline"></i></div><div class="row sp" style="margin-top:8px"><span class="sub small">Barcode in den Rahmen halten</span><button class="btn sm sec" data-act="scanStop">Abbrechen</button></div>`;
+  const vid = document.getElementById("scanVid");
+  const done = async (code) => { scanEnd(); box.innerHTML = `<div class="sub small">Barcode ${esc(code)} – suche …</div>`; await scanLookup(code); };
+  try {
+    if ("BarcodeDetector" in window) {
+      const st = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false });
+      vid.srcObject = st; await vid.play();
+      const det = new window.BarcodeDetector({ formats: ["ean_13", "ean_8", "upc_a", "upc_e"] });
+      let live = true;
+      scanStop = () => { live = false; st.getTracks().forEach((t) => t.stop()); };
+      const loop = async () => { if (!live) return; try { const r = await det.detect(vid); if (r && r[0]) return done(r[0].rawValue); } catch (e) {} requestAnimationFrame(loop); };
+      loop();
+    } else {
+      const Z = await loadZxing(), hints = new Map();
+      hints.set(Z.DecodeHintType.POSSIBLE_FORMATS, [Z.BarcodeFormat.EAN_13, Z.BarcodeFormat.EAN_8, Z.BarcodeFormat.UPC_A, Z.BarcodeFormat.UPC_E]);
+      const reader = new Z.BrowserMultiFormatReader(hints);
+      scanStop = () => { try { reader.reset(); } catch (e) {} };
+      reader.decodeFromConstraints({ video: { facingMode: "environment" } }, vid, (res) => { if (res) done(res.getText()); });
+    }
+  } catch (e) { scanEnd(); box.innerHTML = `<div class="sub small">Kamera nicht freigegeben. Du kannst die Nummer unter dem Barcode auch eintippen.</div>`; }
+}
+function scanEnd() { if (scanStop) { scanStop(); scanStop = null; } }
+async function scanLookup(code) {
+  const box = document.getElementById("scanBox");
+  try {
+    const f = await offBarcode(code);
+    if (!f) { if (box) box.innerHTML = `<div class="sub small">Produkt ${esc(code)} nicht gefunden. Trag es unten als freies Lebensmittel ein.</div>`; return; }
+    if (box) box.innerHTML = "";
+    offRemember(f); showPick(f);
+  } catch (e) { if (box) box.innerHTML = `<div class="sub small">Keine Verbindung zu Open Food Facts.</div>`; }
+}
+
+/* Aktionen */
+A.offSearch = () => offSearchUi();
+A.pickOff = (v) => { const f = offHits[+v]; if (f) { offRemember(f); showPick(f); document.getElementById("fOnline").innerHTML = ""; } };
+A.scan = () => scanStart();
+A.scanStop = () => { scanEnd(); const b = document.getElementById("scanBox"); if (b) b.innerHTML = ""; };
+A.scanCode = () => { const v = ((document.getElementById("scanNr") || {}).value || "").trim(); if (v) { const b = document.getElementById("scanBox"); if (b) b.innerHTML = `<div class="sub small">Suche …</div>`; scanLookup(v); } };
+A.onlineToggle = () => { P().online = !P().online; save(); render(); };
+
+/* ----- Englisch: übersetzt die fertig gebaute Oberfläche ----- 
+   Die App schreibt alle Texte auf Deutsch. Ist Englisch gewählt, ersetzt ein MutationObserver jeden neuen Text
+   (und placeholder/aria-label/title) über das Wörterbuch EN_TXT (src/data/90-englisch.js). Zahlen und Datumsangaben
+   werden dabei zu „#“: „Noch 1.200 kcal“ und „Noch 900 kcal“ teilen sich einen Eintrag. Fehlt ein Text, bleibt er
+   Deutsch und landet in tr.miss – tests/e2e.py meldet dann, was nachzutragen ist. Lebensmittel- und Gerichtsnamen
+   bleiben bewusst Deutsch. Neue Texte: Deutsch schreiben wie immer, Englisch unten in EN_TXT ergänzen. */
+const EN = new Map();
+(function () {
+  for (const line of EN_TXT.split("\n")) { const i = line.indexOf(" => "); if (i > 0) EN.set(line.slice(0, i).trim(), line.slice(i + 4).trim()); }
+})();
+const DATE_RE = new RegExp(`(?:(?:${[...WDL_.en, ...WD_.en].join("|")}),? )?\\d{1,2} (?:${MON_EN.join("|")})(?: \\d{4})?|\\b(?:${[...WDL_.en, ...WD_.en].join("|")})\\b|\\d+(?:[.,]\\d+)*`, "g");
+/* kurze Einheiten-Texte („16 Jahre“, „0 von 2.100 bis 2.200 kcal“, „3 g E · 30 g KH“) Wort für Wort */
+const EN_WORDS = { von: "of", bis: "to", "Stück": "pc", Jahre: "years", Jahr: "year", pro: "per", Tag: "day", Tage: "days", Woche: "week", Wochen: "weeks",
+  Einheiten: "sessions", Einheit: "session", "Min.": "min", "ca.": "approx.", eigen: "own", Verein: "club", "Eiweiß": "Protein", Fett: "Fat",
+  Kohlenhydrate: "Carbs", E: "P", KH: "C", EL: "tbsp", TL: "tsp", Becher: "tub", Scheibe: "slice", Scheiben: "slices", Portion: "serving",
+  Glas: "glass", Flasche: "bottle", Dose: "can", Packung: "pack", Riegel: "bar", Handvoll: "handful", "Messlöffel": "scoop", Tasse: "cup",
+  Kugel: "scoop", Stange: "stick", Ei: "egg", "Std.": "h", heute: "today", gestern: "yesterday", Mal: "times", Tagen: "days", "Schüssel": "bowl" };
+const EN_NEUTRAL = new Set(["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su", "Ringwaage", "Ringzeit", "Ring", "waage", "kcal", "g", "kg", "cm", "l", "ml", "h", "k", "F", "min", "x", ...MON_EN]);
+function trOne(t) {
+  if (EN.has(t)) return EN.get(t);
+  const nums = [], k = t.replace(DATE_RE, (m) => (nums.push(m), "#"));
+  const put = (s) => { let i = 0; return s.replace(/#/g, () => nums[i++] ?? ""); };
+  if (nums.length && EN.has(k)) return put(EN.get(k));
+  const words = k.match(/[A-Za-zÄÖÜäöüß]+\.?/g) || [];
+  const W = (w) => EN_WORDS[w] || (/^[A-ZÄÖÜ]/.test(w) && EN.get(w)) || null;
+  if (words.every((w) => EN_NEUTRAL.has(w) || EN_NEUTRAL.has(w.replace(/\.$/, "")) || W(w) || W(w.replace(/\.$/, ""))))
+    return put(k.replace(/[A-Za-zÄÖÜäöüß]+\.?/g, (w) => W(w) || (W(w.replace(/\.$/, "")) ? W(w.replace(/\.$/, "")) + "." : w)));
+  return null;
+}
+function tr(s) {
+  if (LANG !== "en" || !s) return s;
+  const t = s.trim();
+  if (!t || !/[A-Za-zÄÖÜäöüß]/.test(t)) return s;
+  if (EN_DONE.has(t)) return s;
+  let r = trOne(t);
+  if (r == null) {
+    /* Teile einzeln: „Guten Morgen, Dennis.“ → „Good morning, Dennis.“ */
+    const parts = t.split(/( · | – |, |: | \/ )/);
+    if (parts.length > 1) {
+      let hit = false;
+      r = parts.map((p, i) => { if (i % 2) return p; const q = p.trim(), x = q && trOne(q); if (x != null) { hit = true; return p.replace(q, x); } if (/[a-zäöüß]{3}/.test(q) && !EN_DONE.has(q)) tr.miss.add(q); return p; }).join("");
+      if (!hit) r = null;
+    }
+  }
+  if (r == null) { tr.miss.add(t); return s; }
+  return s.replace(t, r);
+}
+tr.miss = new Set();
+const EN_DONE = new Set(EN.values()); // schon englisch (z. B. ein Attribut, das zweimal durchläuft)
+const TR_SKIP = new Set(["SCRIPT", "STYLE", "TEXTAREA", "INPUT", "PRE", "CODE"]);
+const TR_DONE = new WeakMap(); // Textknoten → zuletzt gesetzter Text (damit die eigene Änderung nicht noch einmal übersetzt wird)
+function trNode(root) {
+  if (LANG !== "en" || !root) return;
+  if (root.nodeType === 3) { trText(root); return; }
+  if (root.nodeType !== 1 || TR_SKIP.has(root.nodeName) || root.closest("[data-notr]")) return;
+  trAttrs(root);
+  for (const el of root.querySelectorAll("[placeholder],[aria-label],[title]")) trAttrs(el);
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  for (let n = w.nextNode(); n; n = w.nextNode()) trText(n);
+}
+function trText(n) {
+  if (TR_DONE.get(n) === n.data) return;
+  const p = n.parentElement;
+  if (p && (TR_SKIP.has(p.nodeName) || p.closest("[data-notr]"))) return;
+  const v = tr(n.data);
+  TR_DONE.set(n, v);
+  if (v !== n.data) n.data = v;
+}
+function trAttrs(el) { for (const a of ["placeholder", "aria-label", "title"]) { const v = el.getAttribute(a); if (v) { const x = tr(v); if (x !== v) el.setAttribute(a, x); } } }
+let trObs = null;
+function setLang(l) {
+  setLangCore(l);
+  document.documentElement.lang = LANG;
+  if (LANG === "en" && !trObs) {
+    trObs = new MutationObserver((ms) => { for (const m of ms) { if (m.type === "characterData") trText(m.target); else m.addedNodes.forEach(trNode); } });
+    trObs.observe(document.body, { childList: true, subtree: true, characterData: true });
+  }
+  if (LANG === "de" && trObs) { trObs.disconnect(); trObs = null; }
+}
+/* Startsprache: gespeichert, sonst Deutsch wenn das Gerät Deutsch spricht, sonst Englisch */
+const langStart = () => P().lang || ((navigator.languages || [navigator.language || ""]).some((x) => /^de\b/i.test(x)) ? "de" : "en");
+
+A.lang = (v) => { P().lang = v === "en" ? "en" : "de"; save(); setLang(P().lang); render(); };
+
 /* ---------- Ereignisse ---------- */
 document.addEventListener("click", (ev) => {
   const t = ev.target.closest("[data-tab],[data-act],[data-o],[data-om],[data-ocook]");
@@ -2374,12 +3314,14 @@ document.addEventListener("click", (ev) => {
 });
 document.addEventListener("change", (ev) => {
   if (ev.target.id === "fUnit") return pickPreview();
+  if (ev.target.dataset && ev.target.dataset.bamt != null) return basketAmount(+ev.target.dataset.bamt, ev.target.value);
   const k = ev.target.dataset && ev.target.dataset.shop;
   if (k) { const st = (S.shop[S.plan.start] = S.shop[S.plan.start] || {}); st[k] = ev.target.checked; ev.target.closest("label").classList.toggle("done", ev.target.checked); save(); }
 });
 document.addEventListener("input", (ev) => {
   if (ev.target.id === "fS") { ui.pick = null; const p = document.getElementById("fPick"); if (p) p.innerHTML = ""; foodResults(); }
   if (ev.target.id === "fAmt") pickPreview();
+  if (ev.target.id === "bName") ui.bName = ev.target.value;
 });
 document.addEventListener("keydown", (ev) => { if (ev.key === "Enter" && ev.target.id === "wIn") act("saveW"); });
 
@@ -2390,6 +3332,7 @@ function act(a, v) {
 
 /* ---------- Start ---------- */
 load();
+setLang(langStart());
 ui.planDay = Math.min(6, Math.max(0, wdi(today())));
 render();
 setTimeout(syncBanner, 800);

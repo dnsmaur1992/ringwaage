@@ -28,7 +28,8 @@ function macroPanel(mc, e) {
 function addFoodSheet(slot) { openPicker({ kind: "food", slot }); }
 function openPicker(ctx) {
   const nums = showNums(), d = ui.day || iso(today()), food = ctx.kind === "food";
-  ui.pick = null; ui.basket = [];
+  const edit = ctx.kind === "recipe", er = edit ? recipeOf(ctx.rid) : null;
+  ui.pick = null; ui.basket = er ? er.items.map((it) => ({ ...it })) : []; ui.bName = er ? er.n : "";
   let extra = "";
   if (food) {
     const recent = [], seen = new Set();
@@ -44,10 +45,10 @@ function openPicker(ctx) {
   const recChips = recs.length ? `<span class="lab">Deine Gerichte</span><div class="chips">${recs.map((r) => `<button class="chip" data-act="${food ? "logRecipe" : "setOwn"}" data-v="${r.id}">${esc(r.n)}${nums ? ` · ${n0(recipeK(r))} kcal` : ""}</button>`).join("")}</div>` : "";
   ui.sheet = {
     kind: "html", ctx, slot: ctx.slot,
-    title: food ? `${slotName(ctx.slot)} hinzufügen` : `${slotName(S.plan.days[ctx.di][ctx.j].s)} am ${WDL[ctx.di]}`,
-    html: `${food ? "" : recChips + `<span class="lab">${recs.length ? "Oder neues Gericht zusammenstellen" : "Gericht aus Zutaten zusammenstellen"}</span>`}
-    <input id="fS" type="search" placeholder="Zutat suchen: z. B. Frischkäse, Maiswaffel" autocomplete="off" aria-label="Lebensmittel suchen">
-    <div id="fPick"></div><div id="fRes" style="margin-top:6px"></div><div id="fBasket"></div>
+    title: edit ? "Gericht bearbeiten" : food ? `${slotName(ctx.slot)} hinzufügen` : `${slotName(S.plan.days[ctx.di][ctx.j].s)} am ${WDL[ctx.di]}`,
+    html: `${food || edit ? "" : recChips + `<span class="lab">${recs.length ? "Oder neues Gericht zusammenstellen" : "Gericht aus Zutaten zusammenstellen"}</span>`}${edit ? `<div class="sub small">Mengen ändern, Zutaten entfernen oder weitere suchen und hinzufügen.</div>` : ""}
+    <div class="row"><input id="fS" type="search" placeholder="Suchen: z. B. Frischkäse, Maiswaffel" autocomplete="off" aria-label="Lebensmittel suchen">${onlineOn() ? `<button class="btn sec" data-act="scan" aria-label="Barcode scannen" title="Barcode scannen">${SCAN_ICO}</button>` : ""}</div>
+    <div id="scanBox"></div><div id="fPick"></div><div id="fRes" style="margin-top:6px"></div><div id="fOnline"></div><div id="fBasket"></div>
     ${food ? recChips + extra + `
     <details style="margin-top:14px"><summary>Nicht gefunden? Freies Lebensmittel eintragen ▾</summary>
     <label class="lab" for="fN">Was?</label><input id="fN" type="text" placeholder="z. B. Mamas Linsensuppe" maxlength="80">
@@ -61,9 +62,11 @@ let lastHits = [];
 function foodResults() {
   const el = document.getElementById("fRes"), q = (document.getElementById("fS") || {}).value || "";
   if (!el) return;
-  lastHits = foodSearch(q, [...recipeFoods(), ...(S.myfoods || [])]);
+  lastHits = foodSearch(q, [...recipeFoods(), ...(S.myfoods || []), ...(S.offCache || [])]);
   const nums = showNums();
-  el.innerHTML = !q.trim() ? "" : lastHits.length ? `<ul class="list">${lastHits.map((f, i) => `<li data-act="pickFood" data-v="${i}" style="cursor:pointer"><div class="grow"><div>${esc(f.n)}</div><div class="sub small">${f.own != null ? esc(f.c || "Eigenes") : esc(f.c)}${nums ? ` · ${f.unit ? `${n0(f.k)} kcal pro ${f.rid ? "Gericht" : "Stück"}` : `${n0(f.k)} kcal / 100 ${f.ml ? "ml" : "g"}`}` : ""}</div></div><span class="sub">›</span></li>`).join("")}</ul>` : `<div class="sub small">Nichts gefunden${ui.sheet.ctx.kind === "food" ? " – unten „Selbst eintragen“" : ""}.</div>`;
+  el.innerHTML = !q.trim() ? "" : lastHits.length ? `<ul class="list">${lastHits.map((f, i) => `<li data-act="pickFood" data-v="${i}" style="cursor:pointer"><div class="grow"><div>${esc(f.n)}</div><div class="sub small">${f.own != null ? esc(f.c || "Eigenes") : esc(f.c)}${nums ? ` · ${f.unit ? `${n0(f.k)} kcal pro ${f.rid ? "Gericht" : "Stück"}` : `${n0(f.k)} kcal / 100 ${f.ml ? "ml" : "g"}`}` : ""}</div></div><span class="sub">›</span></li>`).join("")}</ul>` : `<div class="sub small">Nichts gefunden${ui.sheet.ctx.kind === "food" ? " – unten frei eintragen" : ""}.</div>`;
+  if (q.trim().length >= 3) el.innerHTML += onlineOn() ? `<button class="btn sm sec" style="margin-top:8px" data-act="offSearch">Online suchen (Open Food Facts)</button>` : `<div class="sub small" style="margin-top:8px">Mehr Produkte und Barcode-Scan: Online-Suche unter Profil einschalten.</div>`;
+  const on = document.getElementById("fOnline"); if (on) on.innerHTML = "";
 }
 /* gewählte Zutat: Menge (g/ml oder Stück) mit Portions-Knöpfen und Live-Vorschau */
 function showPick(f) {
@@ -98,13 +101,24 @@ function pickPreview() { const el = document.getElementById("fPrev"), c = pickCa
 function renderBasket() {
   const el = document.getElementById("fBasket");
   if (!el || !ui.sheet) return;
-  const b = ui.basket || [], nums = showNums(), food = ui.sheet.ctx.kind === "food";
+  const b = ui.basket || [], nums = showNums(), kind = ui.sheet.ctx.kind, food = kind === "food";
   if (!b.length) { el.innerHTML = food ? "" : `<div class="sub small" style="margin-top:8px">Zutaten suchen, Menge wählen, „+ Zum Gericht“ – so entsteht dein eigenes Gericht.</div>`; return; }
   const sm = sumMac(b.map(itemMac)), K = sm.k;
-  el.innerHTML = `<div class="panel" style="margin-top:10px"><div class="row sp"><h3 style="margin:0">${food ? "Deine Mahlzeit" : "Dein Gericht"}</h3>${nums ? `<span class="mono sub small">${n0(K)} kcal · ${macroTxt(sm)}</span>` : ""}</div>
-    <ul class="list">${b.map((it, i) => `<li><div class="grow">${esc(itemLabel(it))}${nums ? `<div class="sub small">${n0(itemK(it))} kcal · ${macroTxt(itemMac(it))}</div>` : ""}</div><button class="x" data-act="bDel" data-v="${i}" aria-label="Entfernen">×</button></li>`).join("")}</ul>
-    <label class="lab" for="bName">${food ? "Als Gericht speichern (freiwillig)" : "Name des Gerichts"}</label><input id="bName" type="text" maxlength="60" placeholder="z. B. Frischkäse mit Maiswaffeln">
-    <button class="btn full" style="margin-top:10px" data-act="${food ? "bLog" : "bPlan"}">${food ? "Alle eintragen" : "Speichern & einsetzen"}</button></div>`;
+  const unitOf = (it) => (it.unit ? "×" : it.pn ? it.pn.replace(/ \(.*\)/, "") : it.ml ? "ml" : "g");
+  el.innerHTML = `<div class="panel" style="margin-top:10px"><div class="row sp"><h3 style="margin:0">${food ? "Deine Mahlzeit" : "Dein Gericht"}</h3>${nums ? `<span class="mono sub small" id="bSum">${n0(K)} kcal · ${macroTxt(sm)}</span>` : ""}</div>
+    <ul class="list">${b.map((it, i) => `<li><div class="grow">${esc(it.n)}${nums ? `<div class="sub small" id="bK${i}">${n0(itemK(it))} kcal · ${macroTxt(itemMac(it))}</div>` : ""}</div><input class="bamt" data-bamt="${i}" type="text" inputmode="decimal" value="${fmtAmt(it.pn ? it.cnt : it.a)}" aria-label="Menge ${esc(it.n)}"><span class="sub small" style="min-width:34px">${esc(unitOf(it))}</span><button class="x" data-act="bDel" data-v="${i}" aria-label="Entfernen">×</button></li>`).join("")}</ul>
+    <label class="lab" for="bName">${food ? "Als Gericht speichern (freiwillig)" : "Name des Gerichts"}</label><input id="bName" type="text" maxlength="60" placeholder="z. B. Frischkäse mit Maiswaffeln" value="${esc(ui.bName || "")}">
+    <button class="btn full" style="margin-top:10px" data-act="${food ? "bLog" : kind === "recipe" ? "bEdit" : "bPlan"}">${food ? "Alle eintragen" : kind === "recipe" ? "Änderungen speichern" : "Speichern & einsetzen"}</button></div>`;
+}
+/* Menge einer Zutat im Korb ändern (bei Stück/Scheibe die Anzahl) */
+function basketAmount(i, raw) {
+  const it = ui.basket[i], v = num(raw);
+  if (!it || !(v > 0) || v > 5000) return;
+  if (it.pn) { const w = it.a / it.cnt; it.cnt = v; it.a = v * w; } else it.a = v;
+  /* nur die Zahlen neu schreiben – ein komplettes Neuzeichnen würde den gerade angetippten Knopf ersetzen */
+  const set = (id, t) => { const e = document.getElementById(id); if (e) e.textContent = t; };
+  const sm = sumMac(ui.basket.map(itemMac));
+  set("bK" + i, `${n0(itemK(it))} kcal · ${macroTxt(itemMac(it))}`); set("bSum", `${n0(sm.k)} kcal · ${macroTxt(sm)}`);
 }
 function logItems(items, slot, d) {
   const nums = showNums();
@@ -172,3 +186,9 @@ A.quickPlan = (v, t) => {
 A.delFood = (v, t) => {
   const d = ui.day || t; S.food[d] = foodOf(d).filter((f) => f.id !== v); if (!S.food[d].length) delete S.food[d]; save(); render();
 };
+A.bEdit = () => {
+  const r = saveRecipe((document.getElementById("bName") || {}).value, ui.basket, ui.sheet.ctx.rid);
+  if (!r) return toast("Bitte einen Namen und mindestens eine Zutat angeben.");
+  closePicker("Gericht gespeichert");
+};
+const SCAN_ICO = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 8V5h3M17 5h3v3M20 16v3h-3M7 19H4v-3"/><path d="M8 9v6M11 9v6M14 9v6M17 9v6"/></svg>';

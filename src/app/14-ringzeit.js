@@ -45,22 +45,22 @@ function rzApply(d, prefill) {
   if (!d || typeof d !== "object" || !d.profile) return false;
   const rp = d.profile, p = P();
   let nw = 0;
-  for (const w of Array.isArray(d.weights) ? d.weights : []) {
+  for (const w of Array.isArray(d.weights) ? d.weights.slice(-3000) : []) {
     if (!w || !/^\d{4}-\d\d-\d\d$/.test(w.date) || !(w.kg >= 25 && w.kg <= 250)) continue;
     if (!S.weights.some((x) => x.date === w.date)) { S.weights.push({ date: w.date, kg: Math.round(w.kg * 10) / 10 }); nw++; }
   }
   S.weights.sort((a, b) => a.date.localeCompare(b.date));
-  const log = (Array.isArray(d.log) ? d.log : []).filter((e) => e && /^\d{4}-\d\d-\d\d$/.test(e.date)).map((e) => ({ date: e.date, minutes: Math.max(0, Math.min(600, +e.minutes || 0)), rpe: +e.rpe || null, type: String(e.type || "").slice(0, 2), src: e.src === "club" ? "club" : "own", sport: ["kickboxing", "boxing", "taekwondo"].includes(e.sport) ? e.sport : d.profile.sport || "kickboxing" })).slice(-500);
-  const comps = (Array.isArray(rp.comps) ? rp.comps : []).filter((c) => c && /^\d{4}-\d\d-\d\d$/.test(c.date)).map((c) => ({ date: c.date, name: String(c.name || "").slice(0, 60), wc: num(c.wc), kind: c.kind || "comp" }));
+  const log = (Array.isArray(d.log) ? d.log.slice(-5000) : []).filter((e) => e && /^\d{4}-\d\d-\d\d$/.test(e.date)).map((e) => ({ date: e.date, minutes: Math.max(0, Math.min(600, +e.minutes || 0)), rpe: +e.rpe || null, type: String(e.type || "").slice(0, 2), src: e.src === "club" ? "club" : "own", sport: ["kickboxing", "boxing", "taekwondo"].includes(e.sport) ? e.sport : d.profile.sport || "kickboxing" })).slice(-500);
+  const comps = (Array.isArray(rp.comps) ? rp.comps : []).filter((c) => c && /^\d{4}-\d\d-\d\d$/.test(c.date)).map((c) => ({ date: c.date, name: String(c.name || "").slice(0, 60), wc: num(c.wc), kind: /^[a-z]{1,12}$/.test(c.kind) ? c.kind : "comp" }));
   S.rz = { at: iso(today()), log, comps };
   if (prefill) {
     if (!p.birth && /^\d{4}-\d\d-\d\d$/.test(rp.birth || "")) p.birth = rp.birth;
     if (!p.sex && ["m", "f"].includes(rp.sex)) p.sex = rp.sex;
-    if (!p.height && +rp.height >= 120 && +rp.height <= 230) p.height = String(rp.height);
-    if (SPORTS[rp.sport]) p.sport = rp.sport;
-    if (Array.isArray(rp.days)) p.days = rp.days.length;
-    if (+rp.minutes) p.minutes = +rp.minutes;
-    if (rp.club && Array.isArray(rp.club.days)) { p.club = rp.club.days.length; if (+rp.club.minutes) p.clubMin = +rp.club.minutes; }
+    if (!p.height && +rp.height >= 120 && +rp.height <= 230) p.height = String(+rp.height);
+    if (typeof rp.sport === "string" && Object.prototype.hasOwnProperty.call(SPORTS, rp.sport)) p.sport = rp.sport;
+    if (Array.isArray(rp.days)) p.days = Math.min(14, rp.days.length);
+    if (+rp.minutes > 0 && +rp.minutes <= 600) p.minutes = +rp.minutes;
+    if (rp.club && Array.isArray(rp.club.days)) { p.club = Math.min(14, rp.club.days.length); if (+rp.club.minutes > 0 && +rp.club.minutes <= 600) p.clubMin = +rp.club.minutes; }
     if (["sit", "stand", "phys"].includes(rp.work)) p.work = rp.work;
   }
   save();
@@ -76,6 +76,7 @@ function pickFile(cb) {
   inp.onchange = () => {
     const f = inp.files && inp.files[0];
     if (!f) return;
+    if (f.size > 20 * 1024 * 1024) return toast("Diese Datei ist zu groß für eine Sicherung.");
     const r = new FileReader();
     r.onload = () => cb(parseBackup(String(r.result || "")));
     r.onerror = () => toast("Die Datei ließ sich nicht lesen. Versuch „Text einfügen“.");
@@ -83,7 +84,7 @@ function pickFile(cb) {
   };
   inp.click();
 }
-const parseBackup = (txt) => { try { return JSON.parse(txt.trim().replace(/^\uFEFF/, "")); } catch (e) { return { bad: true }; } };
+const parseBackup = (txt) => { if (txt.length > 20e6) return { bad: true }; try { return JSON.parse(txt.trim().replace(/^\uFEFF/, "")); } catch (e) { return { bad: true }; } };
 /* Ringzeit-Sicherung anwenden, mit verständlicher Meldung */
 function rzTake(o, prefill) {
   if (!o || o.bad) return toast("Das ist keine lesbare Sicherungsdatei (.json).");

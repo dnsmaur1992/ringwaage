@@ -34,7 +34,7 @@ function ask(text, yes, cb) { askCb = cb; ui.sheet = { kind: "html", title: "Sic
 /* ---------- Sheet ---------- */
 function renderSheet() {
   let el = document.getElementById("sheet");
-  if (!ui.sheet) { if (el) el.remove(); return; }
+  if (!ui.sheet) { if (typeof scanEnd === "function") scanEnd(); if (el) el.remove(); return; }
   if (!el) { el = document.createElement("div"); el.id = "sheet"; document.body.appendChild(el); }
   const s = ui.sheet;
   const body = s.kind === "text" ? `<div class="sub small">Kopieren und z. B. in Notizen sichern:</div><textarea readonly style="min-height:200px;margin-top:8px">${esc(s.text)}</textarea>` : s.html;

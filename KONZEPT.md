@@ -19,6 +19,7 @@ src/data/             Reine Daten, keine Logik
   10-gerichte.js        ING (Zutaten je 100 g) und MEALS (Gerichte für den Wochenplan)
   11-ernaehrungsformen.js  DIETS, FAITH, INTOL, Namen der Mahlzeiten
   20-lebensmittel.js    Suchliste (Textblock FOOD_SRC) + foodSearch()
+  90-englisch.js        Wörterbuch Deutsch => English (EN_TXT), # = Zahl oder Datum
 src/app/              Logik und Ansichten, Ladereihenfolge = Dateiname
   10-basis.js           Datum/Zahlen-Helfer, toast, offerFile, ringSvg, Aktions-Register A
   11-zustand.js         S (alle Daten), ui (Ansicht), load/save/hydrate, Alter, showNums/deficitOK
@@ -32,8 +33,12 @@ src/app/              Logik und Ansichten, Ladereihenfolge = Dateiname
   19-abgleich.js        Abgleich mit Ringzeit über die Zwischenablage (Paketformat steht oben in der Datei)
   20-render.js          render(), Tabs, Sheet (Dialog), ask() (Rückfrage)
   21-heute.js … 26-fragebogen.js   je ein Bereich: Ansicht + seine Aktionen
+  27-bericht.js         Bericht 7/30 Tage (Text und Bild 1080×1350)
+  28-online.js          Open Food Facts (Suche, Barcode), Kamera-Scanner (BarcodeDetector oder vendor/zxing.min.js)
+  29-sprache.js         Englisch: übersetzt fertige Oberfläche per MutationObserver (tr(), tr.miss)
   90-ereignisse.js      Klick/Input → act() → A[name]
   99-start.js           Start
+src/vendor/           zxing.min.js (MIT) – nur geladen, wenn ein iPhone scannt
 tools/build.py        Baut index.html, sw.js, manifest + build/vorschau.html (für Claude)
 tests/daten.mjs       Schnelltest ohne Browser (Pläne, Lebensmittel, Suche, Energie)
 tests/e2e.py          Klicktest im Handy-Format, Bilder in build/shots/
@@ -66,6 +71,9 @@ Regel: Dateien `src/app/1x-*.js` enthalten nur Logik ohne DOM-Zugriff beim Laden
 | Rechenformel | `src/app/13-energie.js` |
 | Farben/Abstände/Schriften | `src/style.css` (Variablen in `:root`) |
 | Waagen-Skala, Mini-Verlauf | `src/app/17-diagramme.js` (`dialSvg`, `sparkSvg`) |
+| Neuer Text in der Oberfläche | Deutsch schreiben wie immer, Englisch in `src/data/90-englisch.js` ergänzen. `RW_EN=1 RW_SAMMELN=1 python3 tests/e2e.py` schreibt fehlende nach `build/fehlende-uebersetzungen.txt` |
+| Online-Suche/Barcode | `src/app/28-online.js` (`offFood` prüft fremde Werte) |
+| Bericht | `src/app/27-bericht.js` (`reportRows`) |
 | README-Bilder | `python3 tools/screenshots.py` (Beispieldaten, Banner) |
 
 ## Prüfen und ausliefern

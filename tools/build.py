@@ -26,6 +26,15 @@ head = '''<meta name="description" content="Gewicht, Essen, Trinken und Schlaf �
 <link rel="manifest" href="manifest.webmanifest" />
 <link rel="apple-touch-icon" href="icon-180.png" />
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />'''
+# Content-Security-Policy (Security-Review 01.12.2026): nur das eigene eingebettete Skript (per Hash) und eigene Dateien
+# dürfen laufen; Netz nur zu Open Food Facts (Online-Suche, wenn eingeschaltet). Die Vorschau für Claude bleibt ohne CSP.
+import hashlib
+sha = base64.b64encode(hashlib.sha256(('\n' + js + '\n').encode()).digest()).decode()
+assert '<script>\n/*@@JS@@*/\n</script>' in sh
+CSP = ("default-src 'self'; script-src 'self' 'sha256-" + sha + "'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; "
+       "font-src 'self' data:; connect-src 'self' https://world.openfoodfacts.org; media-src 'self' blob:; worker-src 'self'; "
+       "manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'")
+head = '<meta http-equiv="Content-Security-Policy" content="' + CSP + '" />\n<meta name="referrer" content="no-referrer" />\n' + head
 open('index.html', 'w').write(page(head))
 json.dump({"id": "./", "name": "Ringwaage", "short_name": "Ringwaage", "description": "Gewicht, Essen, Trinken und Schlaf – passend zu Ringzeit",
   "lang": "de", "start_url": "./", "scope": "./", "display": "standalone", "orientation": "portrait", "background_color": "#0a0b0d", "theme_color": "#0a0b0d",
@@ -34,4 +43,6 @@ json.dump({"id": "./", "name": "Ringwaage", "short_name": "Ringwaage", "descript
   open('manifest.webmanifest', 'w'), ensure_ascii=False, indent=2)
 open('sw.js', 'w').write(open('src/sw.js').read().replace('@@VER@@', time.strftime('%Y%m%d%H%M')))
 for f in glob.glob('src/icons/*.png'): shutil.copy(f, os.path.basename(f))
+os.makedirs('vendor', exist_ok=True)
+for f in glob.glob('src/vendor/*'): shutil.copy(f, 'vendor/' + os.path.basename(f))
 print(f'gebaut {ver}: {len(parts)} Quelldateien, index.html {os.path.getsize("index.html")//1024} KB')

@@ -14,16 +14,88 @@ function load() {
     if (raw) { const o = JSON.parse(raw); if (o && o.profile) S = hydrate(o); }
   } catch (e) { /* leer starten */ }
 }
+/* Gespeicherte oder importierte Daten prüfen (Security-Review 01.12.2026): Eine Sicherung kann von woanders kommen.
+   Alles wird auf die erwarteten Typen, Wertebereiche und Längen gebracht; Unbekanntes fällt weg. So kann eine präparierte
+   Datei weder HTML einschleusen noch die App mit kaputten Werten lahmlegen. */
+const isDate = (x) => typeof x === "string" && /^\d{4}-\d\d-\d\d$/.test(x);
+const cStr = (x, max = 80) => (typeof x === "string" ? x.slice(0, max) : typeof x === "number" && isFinite(x) ? String(x) : "");
+const cNum = (x, lo, hi, dflt = null) => { const v = Number(x); return x !== "" && x != null && isFinite(v) && v >= lo && v <= hi ? v : dflt; };
+const cKey = (x, keys, dflt) => (typeof x === "string" && Object.prototype.hasOwnProperty.call(keys, x) ? x : dflt);
+const cTok = (x, dflt = "") => (typeof x === "string" && /^[a-z0-9_-]{0,20}$/i.test(x) ? x : dflt);
+const cNumStr = (x, lo, hi) => { const v = cNum(typeof x === "string" ? x.replace(",", ".") : x, lo, hi); return v == null ? "" : String(v); };
+const cArr = (x, max = 5000) => (Array.isArray(x) ? x.slice(0, max) : []);
+const cObj = (x) => (x && typeof x === "object" && !Array.isArray(x) ? x : {});
+const cDays = (o, f) => { const r = {}; for (const [k, v] of Object.entries(cObj(o))) if (isDate(k)) { const c = f(v); if (c != null) r[k] = c; } return r; };
+function cFood(f) {
+  if (!f || typeof f !== "object") return null;
+  const o = { n: cStr(f.n, 120), k: cNum(f.k, 0, 20000, 0), p: cNum(f.p, 0, 2000, 0) };
+  if (f.kh != null) o.kh = cNum(f.kh, 0, 3000, null);
+  if (f.fe != null) o.fe = cNum(f.fe, 0, 2000, null);
+  if (f.id != null) o.id = cTok(String(f.id).slice(0, 20), uid());
+  if (f.s != null) o.s = cTok(f.s);
+  for (const k of ["unit", "ml", "own"]) if (f[k]) o[k] = true;
+  if (f.a != null) o.a = cNum(f.a, 0, 100000, 0);
+  if (f.cnt != null) o.cnt = cNum(f.cnt, 0, 10000, 1);
+  if (f.pn != null) o.pn = cStr(f.pn, 40);
+  if (f.c != null) o.c = cStr(f.c, 80);
+  if (f.off != null) o.off = String(f.off).replace(/\D/g, "").slice(0, 14);
+  if (f.r != null) o.r = cTok(f.r);
+  if (Array.isArray(f.por)) o.por = f.por.slice(0, 10).filter((x) => Array.isArray(x)).map(([n, g]) => [cStr(n, 40), cNum(g, 0, 5000, 0)]);
+  return cExtra(f, o);
+}
+/* weitere kurze Felder behalten (true/false, Zahl, Kennung) – Texte darin nur als einfache Kennung */
+function cExtra(src, o) {
+  for (const [k, v] of Object.entries(src)) {
+    if (k in o || !/^[a-z]{1,8}$/i.test(k)) continue;
+    if (typeof v === "boolean") o[k] = v; else if (typeof v === "number" && isFinite(v)) o[k] = v; else if (typeof v === "string" && /^[\w-]{0,24}$/.test(v)) o[k] = v;
+  }
+  return o;
+}
+function cProfile(q) {
+  q = cObj(q); const d = DEFAULT_PROFILE;
+  const p = {
+    name: cStr(q.name, 40), birth: isDate(q.birth) ? q.birth : "", sex: ["m", "f", "x"].includes(q.sex) ? q.sex : "",
+    height: cNumStr(q.height, 100, 250), goal: ["keep", "lose", "gain"].includes(q.goal) ? q.goal : d.goal, target: cNumStr(q.target, 25, 250),
+    pace: q.pace === "mid" ? "mid" : "slow", sport: cKey(q.sport, SPORTS, d.sport), days: cNum(q.days, 0, 14, d.days), minutes: cNum(q.minutes, 0, 600, d.minutes),
+    club: cNum(q.club, 0, 14, d.club), clubMin: cNum(q.clubMin, 0, 600, d.clubMin), work: ["sit", "stand", "phys"].includes(q.work) ? q.work : d.work,
+    sleepGoal: cNum(q.sleepGoal, 4, 12, d.sleepGoal), waterGoal: cNumStr(q.waterGoal, 1, 6), diet: cKey(q.diet, DIETS, d.diet), faith: cKey(q.faith, FAITH, d.faith),
+    ramadan: !!q.ramadan, meals: [3, 4, 5].includes(+q.meals) ? +q.meals : d.meals, autoPlan: !!q.autoPlan, leftover: q.leftover !== false, nums: q.nums !== false,
+    done: !!q.done, online: !!q.online, lang: q.lang === "en" || q.lang === "de" ? q.lang : undefined,
+    intol: cArr(q.intol, 20).filter((k) => cKey(k, INTOL, null)), dislike: cArr(q.dislike, 40).filter((k) => cKey(k, ING, null)),
+    health: cArr(q.health, 20).map((k) => cTok(k, null)).filter(Boolean),
+    cook: Array.isArray(q.cook) && q.cook.length === 7 ? q.cook.map((x) => cNum(x, 0, 2, 2)) : d.cook.slice(),
+    comp: q.comp && isDate(q.comp.date) ? { date: q.comp.date, wc: cNum(q.comp.wc, 20, 200, null), name: cStr(q.comp.name, 60) } : null,
+  };
+  if (q.startKg != null) p.startKg = cNum(q.startKg, 25, 250, null);
+  if (q.syncP && typeof q.syncP === "object") p.syncP = { birth: isDate(q.syncP.birth) ? q.syncP.birth : "", sex: cTok(q.syncP.sex), height: cNumStr(q.syncP.height, 100, 250), at: cNum(q.syncP.at, 0, 1e14, 0) };
+  return p;
+}
+function cRz(r) {
+  if (!r || typeof r !== "object") return null;
+  return { at: isDate(r.at) ? r.at : iso(today()), sync: !!r.sync,
+    log: cArr(r.log).filter((e) => e && isDate(e.date)).map((e) => ({ date: e.date, minutes: cNum(e.minutes, 0, 600, 0), rpe: cNum(e.rpe, 1, 10, null), type: cTok(e.type), src: cTok(e.src), sport: cTok(e.sport) })),
+    comps: cArr(r.comps, 200).filter((c) => c && isDate(c.date)).map((c) => ({ date: c.date, name: cStr(c.name, 60), wc: cNum(c.wc, 20, 200, null), kind: cTok(c.kind, "comp") })) };
+}
+const cWeek = (days) => (Array.isArray(days) && days.length === 7 ? days.map((d) => cArr(d, 8).filter((x) => x && typeof x === "object").map((x) => cExtra(x, { s: cTok(x.s, "l") }))) : null);
 function hydrate(o) {
-  const s = { v: 1, weights: [], food: {}, water: {}, sleep: {}, body: [], plan: null, shop: {}, rz: null, myfoods: [], recipes: [], templates: [], autoTpl: null, ...o };
-  for (const k of ["recipes", "templates"]) if (!Array.isArray(s[k])) s[k] = [];
-  if (!Array.isArray(s.myfoods)) s.myfoods = [];
-  s.profile = { ...DEFAULT_PROFILE, ...(o.profile || {}) };
-  s.weights = (Array.isArray(s.weights) ? s.weights : []).filter((w) => w && /^\d{4}-\d\d-\d\d$/.test(w.date) && w.kg >= 25 && w.kg <= 250).sort((a, b) => a.date.localeCompare(b.date));
-  for (const k of ["food", "water", "sleep", "shop"]) if (!s[k] || typeof s[k] !== "object" || Array.isArray(s[k])) s[k] = {};
-  if (!Array.isArray(s.body)) s.body = [];
-  if (!Array.isArray(s.profile.cook) || s.profile.cook.length !== 7) s.profile.cook = [2, 2, 2, 2, 2, 2, 2];
-  ["intol", "dislike", "health"].forEach((k) => { if (!Array.isArray(s.profile[k])) s.profile[k] = []; });
+  o = cObj(o);
+  const s = { v: 1 };
+  s.profile = cProfile(o.profile);
+  s.weights = cArr(o.weights).filter((w) => w && isDate(w.date) && cNum(w.kg, 25, 250) != null).map((w) => ({ date: w.date, kg: +w.kg })).sort((a, b) => a.date.localeCompare(b.date));
+  s.food = cDays(o.food, (v) => cArr(v, 60).map(cFood).filter(Boolean));
+  s.water = cDays(o.water, (v) => cNum(v, 0, 40, null));
+  s.sleep = cDays(o.sleep, (v) => cNum(v, 0, 24, null));
+  s.shop = Object.fromEntries(Object.entries(cObj(o.shop)).slice(0, 500).filter(([k]) => k.length < 80).map(([k, v]) => [k, !!v]));
+  s.body = cArr(o.body, 1000).filter((b) => b && isDate(b.date)).map((b) => { const e = { date: b.date }; for (const k of ["waist", "hip", "chest", "arm", "thigh", "bf"]) if (b[k] != null) { const v = cNum(b[k], 1, 300, null); if (v != null) e[k] = v; } return e; });
+  s.rz = cRz(o.rz);
+  s.myfoods = cArr(o.myfoods, 500).map(cFood).filter((f) => f && f.n);
+  s.offCache = cArr(o.offCache, 200).map(cFood).filter((f) => f && f.n && f.off);
+  s.recipes = cArr(o.recipes, 300).filter((r) => r && typeof r === "object").map((r) => ({ id: cTok(String(r.id || ""), "r" + uid()) || "r" + uid(), n: cStr(r.n, 60), items: cArr(r.items, 40).map(cFood).filter(Boolean) })).filter((r) => r.n && r.items.length);
+  s.templates = cArr(o.templates, 50).filter((t) => t && typeof t === "object").map((t) => ({ id: cTok(String(t.id || ""), "t" + uid()) || "t" + uid(), n: cStr(t.n, 60), days: cWeek(t.days) })).filter((t) => t.n && t.days);
+  if (o.syncAt != null) s.syncAt = cNum(o.syncAt, 0, 1e14, 0);
+  s.autoTpl = typeof o.autoTpl === "string" ? cTok(o.autoTpl, null) : null;
+  const pl = cObj(o.plan), wk = cWeek(pl.days);
+  s.plan = wk && isDate(pl.start) ? { start: pl.start, days: wk, made: isDate(pl.made) ? pl.made : pl.start, sig: cStr(pl.sig, 400), ...(pl.custom ? { custom: true } : {}), ...(pl.tpl ? { tpl: cTok(pl.tpl, "") } : {}) } : null;
   return s;
 }
 let saveWarned = false;

@@ -2,11 +2,11 @@
 function viewStats() {
   const p = P(), N = ui.range, t0 = addDays(today(), -(N - 1)), days = Array.from({ length: N }, (_, i) => iso(addDays(t0, i)));
   const nums = showNums(), e = nums ? energy() : null, cp = classPath();
-  let h = `<h1>Verlauf</h1><div class="seg" style="margin-bottom:12px">${[[30, "30 Tage"], [90, "90 Tage"], [365, "1 Jahr"]].map(([v, l]) => `<button data-act="range" data-v="${v}" aria-pressed="${N === v}">${l}</button>`).join("")}</div>`;
+  let h = `<div class="row sp"><h1>Verlauf</h1><button class="btn sm sec" data-act="report" data-v="7">Bericht</button></div><div class="seg" style="margin-bottom:12px">${[[30, "30 Tage"], [90, "90 Tage"], [365, "1 Jahr"]].map(([v, l]) => `<button data-act="range" data-v="${v}" aria-pressed="${N === v}">${l}</button>`).join("")}</div>`;
   // Gewicht
   const dots = [], trend = [];
   days.forEach((d, i) => { const w = S.weights.find((x) => x.date === d); if (w) dots.push([i, w.kg]); const tr = S.weights.some((x) => x.date <= d && x.date >= iso(addDays(parse(d), -6))) ? trendAt(d) : null; if (tr != null && (w || i === N - 1 || i % 2 === 0)) trend.push([i, tr]); });
-  const lbl = [[0, fmtD(days[0]).slice(3)], [Math.floor((N - 1) / 2), fmtD(days[Math.floor((N - 1) / 2)]).slice(3)], [N - 1, fmtD(days[N - 1]).slice(3)]];
+  const lbl = [[0, fmtDM(days[0])], [Math.floor((N - 1) / 2), fmtDM(days[Math.floor((N - 1) / 2)])], [N - 1, fmtDM(days[N - 1])]];
   const hl = [];
   if (num(p.target) && !under15()) hl.push({ y: num(p.target), color: "var(--done)" });
   if (cp) hl.push({ y: cp.wc, color: "var(--ember)" });

@@ -18,15 +18,28 @@ const today = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; };
 const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
 const monday = (d) => addDays(d, -((d.getDay() + 6) % 7));
 const daysBetween = (a, b) => Math.round((b - a) / 864e5);
+/* Sprache: "de" oder "en". Die Oberfläche wird auf Deutsch gebaut; auf Englisch übersetzt 29-sprache.js die fertigen
+   Texte (Wörterbuch src/data/90-englisch.js). Hier nur, was Zahlen und Datum betrifft. */
+let LANG = "de";
 const WD = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"];
 const WDL = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"];
+const WD_ = { de: WD.slice(), en: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] };
+const WDL_ = { de: WDL.slice(), en: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"] };
+const MON_EN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+function setLangCore(l) { LANG = l === "en" ? "en" : "de"; WD.splice(0, 7, ...WD_[LANG]); WDL.splice(0, 7, ...WDL_[LANG]); }
 const wdi = (d) => (d.getDay() + 6) % 7;
-const fmtD = (s) => { const d = parse(s); return `${WD[wdi(d)]} ${d.getDate()}.${d.getMonth() + 1}.`; };
-const fmtDL = (s) => { const d = parse(s); return `${WDL[wdi(d)]}, ${d.getDate()}.${d.getMonth() + 1}.${d.getFullYear()}`; };
-const nf = (v, dec = 1) => (v == null || !isFinite(v) ? "–" : Number(v).toLocaleString("de-DE", { minimumFractionDigits: dec, maximumFractionDigits: dec }));
+const fmtD = (s) => { const d = parse(s); return LANG === "en" ? `${WD[wdi(d)]} ${d.getDate()} ${MON_EN[d.getMonth()]}` : `${WD[wdi(d)]} ${d.getDate()}.${d.getMonth() + 1}.`; };
+const fmtDL = (s) => { const d = parse(s); return LANG === "en" ? `${WDL[wdi(d)]}, ${d.getDate()} ${MON_EN[d.getMonth()]} ${d.getFullYear()}` : `${WDL[wdi(d)]}, ${d.getDate()}.${d.getMonth() + 1}.${d.getFullYear()}`; };
+const fmtDM = (s) => { const d = parse(s); return LANG === "en" ? `${d.getDate()} ${MON_EN[d.getMonth()]}` : `${d.getDate()}.${d.getMonth() + 1}.`; };
+const nf = (v, dec = 1) => (v == null || !isFinite(v) ? "–" : Number(v).toLocaleString(LANG === "en" ? "en-GB" : "de-DE", { minimumFractionDigits: dec, maximumFractionDigits: dec }));
 const n0 = (v) => nf(v, 0);
 const r50 = (v) => Math.round(v / 50) * 50;
-const num = (raw) => { const v = parseFloat(String(raw ?? "").replace(",", ".")); return isFinite(v) ? v : null; };
+/* Eingaben: "78,5" und "78.5" gehen immer; auf Englisch ist "1,200" eintausendzweihundert */
+const num = (raw) => {
+  let t = String(raw ?? "").trim();
+  t = LANG === "en" && /^\d{1,3}(,\d{3})+(\.\d+)?$/.test(t) ? t.replace(/,/g, "") : t.replace(",", ".");
+  const v = parseFloat(t); return isFinite(v) ? v : null;
+};
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 function seeded(str) {
@@ -43,13 +56,13 @@ function toast(msg) {
   el.textContent = msg; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => (el.hidden = true), 2400);
 }
 const isStandalone = () => { try { return matchMedia("(display-mode: standalone)").matches || navigator.standalone === true; } catch (e) { return false; } };
-async function offerFile(filename, data) {
+async function offerFile(filename, data, type = "application/json") {
   try {
     const dl = window.claude && window.claude.use ? await window.claude.use("downloads") : null;
     if (dl) { await dl.save({ filename, data }); toast("Datei gespeichert"); return true; }
   } catch (e) { if (e && (e.code === "declined" || e.code === "rate_limited")) return false; }
   try {
-    const file = new File([data], filename, { type: "application/json" });
+    const file = new File([data], filename, { type });
     if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: filename }); return true; }
     if (!isStandalone()) {
       const a = document.createElement("a"); a.href = URL.createObjectURL(file); a.download = filename;
@@ -57,7 +70,8 @@ async function offerFile(filename, data) {
       toast("Datei gespeichert"); return true;
     }
   } catch (e) { if (e && e.name === "AbortError") return false; }
-  ui.sheet = { kind: "text", title: filename, text: data }; render(); return false;
+  if (typeof data === "string") { ui.sheet = { kind: "text", title: filename, text: data }; render(); }
+  return false;
 }
 function ringSvg(frac, color = "var(--ice)", over = false) {
   const r = 46, c = 2 * Math.PI * r, f = Math.max(0, Math.min(1, frac || 0));

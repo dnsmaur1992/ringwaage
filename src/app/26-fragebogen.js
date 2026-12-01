@@ -14,7 +14,7 @@ function viewOnb() {
   let h = `<div class="onb"><div class="prog">${ONB_STEPS.map((_, i) => `<i class="${i <= o.step ? "on" : ""}"></i>`).join("")}</div>`;
   if (st === "hello") {
     const loc = rzLocal();
-    h += `<div class="brand" style="font-size:34px">Ring<i>waage</i></div><h1>Gewicht, Essen und Erholung – passend zu deinem Training</h1>
+    h += `<div class="seg" style="margin:0 0 14px" data-notr>${[["de", "Deutsch"], ["en", "English"]].map(([v, l]) => `<button data-act="lang" data-v="${v}" aria-pressed="${LANG === v}">${l}</button>`).join("")}</div><div class="brand" style="font-size:34px">Ring<i>waage</i></div><h1>Gewicht, Essen und Erholung – passend zu deinem Training</h1>
       <div class="sub">Ringwaage ergänzt Ringzeit. In ein paar Fragen stellen wir dein Ziel, deine Ernährungsform und deinen Alltag ein. Daraus entstehen deine Zielwerte und ein Wochenplan mit Einkaufsliste. Alles bleibt auf deinem Handy.</div>
       <div class="panel gold" style="margin-top:16px"><h3>Schon Ringzeit-Nutzer?</h3><div class="sub small">Dann übernimm Geburtsdatum, Größe, Gewichte, Einheiten und Turniere – das spart Tipparbeit.</div>
       <div class="note">In Ringzeit unter Profil → Ringwaage auf „Abgleichen“ tippen, dann hier:</div><div class="acts">${loc ? '<button class="btn" data-act="rzLocalOnb">Aus Ringzeit übernehmen</button>' : ""}<button class="btn" data-act="syncOnb">Mit Ringzeit abgleichen</button></div><details style="margin-top:8px"><summary>Andere Wege ▾</summary><div class="acts"><button class="btn sec" data-act="rzFileOnb">Sicherung wählen</button><button class="btn sec" data-act="rzPasteOnb">Text einfügen</button></div></details>${S.rz ? `<div class="note gold">✓ Ringzeit-Daten übernommen.</div>` : ""}</div>

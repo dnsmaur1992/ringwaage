@@ -20,14 +20,18 @@ function viewMe() {
     <div class="note">So geht's: In Ringzeit unter Profil → Ringwaage auf „Abgleichen“ tippen, dann hier auf „Abgleichen“. Danach in Ringzeit noch einmal, damit dein Gewicht dort ankommt.</div>
     <button class="btn full" style="margin-top:10px" data-act="syncRun">Abgleichen</button>
     <details style="margin-top:10px"><summary>Andere Wege ▾</summary><div class="acts"><button class="btn sec" data-act="rzFile">Ringzeit-Sicherung wählen</button><button class="btn sec" data-act="rzPaste">Text einfügen</button></div></details></div>`;
-  if ((S.recipes || []).length) h += `<div class="panel"><h2>Eigene Gerichte</h2><ul class="list">${S.recipes.map((r) => `<li><div class="grow">${esc(r.n)}<div class="sub small">${r.items.map((it) => esc(itemLabel(it))).join(", ")}${showNums() ? ` · ${n0(recipeK(r))} kcal · ${n0(recipeP(r))} g Eiweiß` : ""}</div></div><button class="x" data-act="delRecipe" data-v="${r.id}" aria-label="Löschen">×</button></li>`).join("")}</ul></div>`;
-  if ((S.myfoods || []).length) h += `<div class="panel"><h2>Eigene Lebensmittel</h2><ul class="list">${S.myfoods.map((f, i) => `<li><div class="grow">${esc(f.n)}${showNums() ? `<div class="sub small">${n0(f.k)} kcal · ${n0(f.p)} g Eiweiß pro Portion</div>` : ""}</div><button class="x" data-act="delOwn" data-v="${i}" aria-label="Löschen">×</button></li>`).join("")}</ul></div>`;
+  if ((S.recipes || []).length) h += `<div class="panel"><h2>Eigene Gerichte</h2><ul class="list">${S.recipes.map((r) => `<li><div class="grow">${esc(r.n)}<div class="sub small">${r.items.map((it) => esc(itemLabel(it))).join(", ")}${showNums() ? ` · ${n0(recipeK(r))} kcal · ${n0(recipeP(r))} g Eiweiß` : ""}</div></div><button class="btn sm sec" data-act="editRecipe" data-v="${r.id}">Bearbeiten</button><button class="x" data-act="delRecipe" data-v="${r.id}" aria-label="Löschen">×</button></li>`).join("")}</ul></div>`;
+  if ((S.myfoods || []).length) h += `<div class="panel"><h2>Eigene Lebensmittel</h2><ul class="list">${S.myfoods.map((f, i) => `<li><div class="grow">${esc(f.n)}${showNums() ? `<div class="sub small">${n0(f.k)} kcal · ${macroTxt(f)} pro Portion</div>` : ""}</div><button class="btn sm sec" data-act="editOwn" data-v="${i}">Bearbeiten</button><button class="x" data-act="delOwn" data-v="${i}" aria-label="Löschen">×</button></li>`).join("")}</ul></div>`;
+  // Online-Suche
+  h += `<div class="panel"><div class="row sp"><h2>Online-Suche</h2><button class="btn sm ${P().online ? "" : "sec"}" data-act="onlineToggle" aria-pressed="${!!P().online}">${P().online ? "An" : "Aus"}</button></div>
+    <div class="sub">Sucht zusätzlich bei Open Food Facts, einer freien Datenbank mit Millionen Supermarkt-Produkten, und scannt Barcodes mit der Kamera.</div>
+    <div class="note">Dafür geht nur dein Suchbegriff bzw. die Barcode-Nummer an world.openfoodfacts.org – nichts über dich. Gefundene Produkte merkt sich Ringwaage, sie sind danach auch offline in der Suche.</div></div>`;
   // Daten
+  h += `<div class="panel"><h2>Sprache</h2><div class="seg" style="margin:6px 0 0" data-notr>${[["de", "Deutsch"], ["en", "English"]].map(([v, l]) => `<button data-act="lang" data-v="${v}" aria-pressed="${LANG === v}">${l}</button>`).join("")}</div><div class="sub small" style="margin-top:8px">Namen von Lebensmitteln und Gerichten bleiben Deutsch.</div></div>`;
   h += `<div class="panel"><h2>Daten</h2><div class="sub">Alles bleibt auf diesem Gerät. Sichere regelmäßig, z. B. in iCloud Drive.</div><div class="acts"><button class="btn sec" data-act="export">Exportieren</button><button class="btn sec" data-act="import">Importieren</button></div><button class="btn ghost danger full" style="margin-top:10px" data-act="reset">Alle Daten löschen</button></div>`;
   h += `<div class="note">Ringwaage ersetzt keine ärztliche oder Ernährungsberatung. Berechnungen: Mifflin-St Jeor (1990), PAL-Werte der DGE, Compendium of Physical Activities (Training 5 MET netto), Eiweiß 1,6–2,2 g/kg (Morton et al. 2018, ISSN), IOC-Konsens zu REDs (2023). Nährwerte gerundete Richtwerte. Version ${esc(APP_VER)}.</div>`;
   return h;
 }
-const SPORTS = { kickboxing: "Kickboxen", boxing: "Boxen", taekwondo: "Taekwondo", other: "Anderer Sport", none: "Kein Kampfsport" };
 
 /* Aktionen */
 A.saveComp = (v, t, a) => {
@@ -55,3 +59,22 @@ A.reset = (v, t, a) => {
   ask("Wirklich alle Daten in Ringwaage löschen? Das lässt sich nicht rückgängig machen.", "Alles löschen", () => { try { localStorage.removeItem(LS); } catch (e) {} S = hydrate({ profile: { ...DEFAULT_PROFILE } }); ui = { tab: "today", day: null, planDay: 0, range: 30, onb: null, sheet: null }; });
 };
 A.delRecipe = (v) => ask("Dieses Gericht löschen? Im Plan wird es dann entfernt, Eingetragenes bleibt.", "Löschen", () => { S.recipes = S.recipes.filter((r) => r.id !== v); save(); });
+A.editRecipe = (v) => openPicker({ kind: "recipe", rid: v });
+/* eigenes Lebensmittel ändern: Name und Werte pro Portion */
+A.editOwn = (v) => {
+  const f = S.myfoods[+v]; if (!f) return;
+  const fld = (id, l, val) => `<div><label class="lab" for="${id}">${l}</label><input id="${id}" type="text" inputmode="decimal" value="${val == null ? "" : esc(nf(val, val % 1 ? 1 : 0))}"></div>`;
+  ui.sheet = { kind: "html", title: "Lebensmittel bearbeiten", html: `<label class="lab" for="oN">Name</label><input id="oN" type="text" maxlength="80" value="${esc(f.n)}">
+    <div class="two">${fld("oK", "kcal", f.k)}${fld("oP", "Eiweiß g", f.p)}${fld("oKH", "Kohlenhydrate g", f.kh)}${fld("oF", "Fett g", f.fe)}</div><div class="sub small" style="margin-top:6px">Werte pro Portion.</div>
+    <button class="btn full" style="margin-top:12px" data-act="saveOwn" data-v="${v}">Speichern</button>` };
+  render();
+};
+A.saveOwn = (v) => {
+  const f = S.myfoods[+v], n = (document.getElementById("oN").value || "").trim();
+  if (!f || !n) return toast("Bitte einen Namen eingeben.");
+  const g = (id, max) => { const x = num(document.getElementById(id).value); return x == null ? null : Math.max(0, Math.min(max, x)); };
+  const k = g("oK", 5000), p = g("oP", 400), kh = g("oKH", 800), fe = g("oF", 400);
+  Object.assign(f, { n: n.slice(0, 80), p: r1(p || 0), kh: kh == null ? f.kh : r1(kh), fe: fe == null ? f.fe : r1(fe) });
+  f.k = Math.round(k != null ? k : (f.p || 0) * 4 + (f.kh || 0) * 4 + (f.fe || 0) * 9);
+  save(); ui.sheet = null; toast("Gespeichert"); render();
+};

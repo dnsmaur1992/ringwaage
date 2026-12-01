@@ -22,11 +22,12 @@ const recipeP = (r) => r.items.reduce((a, it) => a + itemP(it), 0);
 const recipeMac = (r) => sumMac(r.items.map(itemMac));
 /* eigene Gerichte erscheinen in der Suche wie ein Markenartikel: 1 Portion = das ganze Gericht */
 const recipeFoods = () => (S.recipes || []).map((r) => ({ n: r.n, k: Math.round(recipeK(r)), p: Math.round(recipeP(r)), kh: recipeMac(r).kh, fe: recipeMac(r).fe, unit: true, por: [["Portion", 1]], c: "Eigenes Gericht", rid: r.id }));
-function saveRecipe(name, items) {
+/* neues Gericht speichern oder – mit id – ein vorhandenes ändern (Plan-Felder mit dieser id zeigen dann die neue Fassung) */
+function saveRecipe(name, items, id) {
   const n = String(name || "").trim().slice(0, 60);
   if (!n || !items.length) return null;
-  S.recipes = (S.recipes || []).filter((r) => r.n !== n);
-  const r = { id: "r" + uid(), n, items: items.map((it) => ({ ...it })) };
+  const r = { id: id || "r" + uid(), n, items: items.map((it) => ({ ...it })) };
+  S.recipes = (S.recipes || []).filter((x) => x.id !== r.id && x.n !== n);
   S.recipes.push(r); save();
   return r;
 }

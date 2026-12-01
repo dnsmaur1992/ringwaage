@@ -27,3 +27,5 @@ const INTOL = {
 };
 const SLOT_NAMES = { b: "Frühstück", l: "Mittagessen", d: "Abendessen", s: "Snack" };
 const RAMADAN_NAMES = { b: "Suhur", d: "Iftar", s: "Snack nach Iftar" };
+/* Sportarten (Fragebogen, Profil, Ringzeit-Import) */
+const SPORTS = { kickboxing: "Kickboxen", boxing: "Boxen", taekwondo: "Taekwondo", other: "Anderer Sport", none: "Kein Kampfsport" };

@@ -16,17 +16,18 @@ function syncStamp() {
 }
 const syncPacket = () => JSON.stringify({ sync: SYNC_TAG, v: 1, from: "ringwaage", at: new Date().toISOString(), profile: syncStamp(), weights: S.weights.slice(-400) });
 function syncParse(txt) {
+  if (String(txt || "").length > 5e6) return null;
   try { const o = JSON.parse(String(txt || "").trim()); return o && o.sync === SYNC_TAG && o.v === 1 ? o : null; } catch (e) { return null; }
 }
 const okDate = (d) => typeof d === "string" && /^\d{4}-\d\d-\d\d$/.test(d);
 /* Paket von Ringzeit übernehmen; gibt eine kurze Zusammenfassung zurück */
 function syncMerge(o) {
   if (o.from !== "ringzeit") return null;
-  const log = (Array.isArray(o.log) ? o.log : []).filter((e) => e && okDate(e.date)).map((e) => ({ date: e.date, minutes: Math.max(0, Math.min(600, +e.minutes || 0)), rpe: +e.rpe >= 1 && +e.rpe <= 10 ? +e.rpe : null, type: String(e.type || "").slice(0, 2), src: e.src === "club" ? "club" : "own", sport: ["kickboxing", "boxing", "taekwondo"].includes(e.sport) ? e.sport : "kickboxing" })).slice(-500);
-  const comps = (Array.isArray(o.comps) ? o.comps : []).filter((c) => c && okDate(c.date)).map((c) => ({ date: c.date, name: String(c.name || "").slice(0, 60), wc: num(c.wc), kind: c.kind || "comp" }));
+  const log = (Array.isArray(o.log) ? o.log.slice(-5000) : []).filter((e) => e && okDate(e.date)).map((e) => ({ date: e.date, minutes: Math.max(0, Math.min(600, +e.minutes || 0)), rpe: +e.rpe >= 1 && +e.rpe <= 10 ? +e.rpe : null, type: String(e.type || "").slice(0, 2), src: e.src === "club" ? "club" : "own", sport: ["kickboxing", "boxing", "taekwondo"].includes(e.sport) ? e.sport : "kickboxing" })).slice(-500);
+  const comps = (Array.isArray(o.comps) ? o.comps : []).filter((c) => c && okDate(c.date)).map((c) => ({ date: c.date, name: String(c.name || "").slice(0, 60), wc: num(c.wc), kind: /^[a-z]{1,12}$/.test(c.kind) ? c.kind : "comp" }));
   S.rz = { at: iso(today()), log, comps, sync: true };
   let nw = 0;
-  for (const w of Array.isArray(o.weights) ? o.weights : []) {
+  for (const w of Array.isArray(o.weights) ? o.weights.slice(-3000) : []) {
     if (!w || !okDate(w.date) || !(w.kg >= 25 && w.kg <= 250) || S.weights.some((x) => x.date === w.date)) continue;
     S.weights.push({ date: w.date, kg: Math.round(w.kg * 10) / 10 }); nw++;
   }

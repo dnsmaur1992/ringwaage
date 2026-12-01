@@ -24,12 +24,14 @@ document.addEventListener("click", (ev) => {
 });
 document.addEventListener("change", (ev) => {
   if (ev.target.id === "fUnit") return pickPreview();
+  if (ev.target.dataset && ev.target.dataset.bamt != null) return basketAmount(+ev.target.dataset.bamt, ev.target.value);
   const k = ev.target.dataset && ev.target.dataset.shop;
   if (k) { const st = (S.shop[S.plan.start] = S.shop[S.plan.start] || {}); st[k] = ev.target.checked; ev.target.closest("label").classList.toggle("done", ev.target.checked); save(); }
 });
 document.addEventListener("input", (ev) => {
   if (ev.target.id === "fS") { ui.pick = null; const p = document.getElementById("fPick"); if (p) p.innerHTML = ""; foodResults(); }
   if (ev.target.id === "fAmt") pickPreview();
+  if (ev.target.id === "bName") ui.bName = ev.target.value;
 });
 document.addEventListener("keydown", (ev) => { if (ev.key === "Enter" && ev.target.id === "wIn") act("saveW"); });
 
