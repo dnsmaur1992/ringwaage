@@ -5,6 +5,9 @@ const DIETS = {
   pesc: { n: "Pescetarisch", d: "Fisch ja, Fleisch nein", no: ["meat", "beef", "pork", "poultry"] },
   veg: { n: "Vegetarisch", d: "Kein Fleisch, kein Fisch", no: ["meat", "beef", "pork", "poultry", "fish", "shellfish"] },
   vegan: { n: "Vegan", d: "Nichts vom Tier", no: ["meat", "beef", "pork", "poultry", "fish", "shellfish", "dairy", "egg", "honey"] },
+  /* Paleo/Primal streng: auch kein Reis und kein Pseudogetreide (Quinoa). Schließt Vegetarisch/Vegan aus, weil es eine eigene Ernährungsform ist. */
+  paleo: { n: "Paleo", d: "Fleisch, Fisch, Ei, Gemüse, Obst, Nüsse – ohne Getreide, Hülsenfrüchte, Milch, Zucker", no: ["grain", "legume", "dairy", "sugar"] },
+  primal: { n: "Primal", d: "Wie Paleo, aber Milchprodukte erlaubt, gern vollfett oder fermentiert", no: ["grain", "legume", "sugar"] },
 };
 const FAITH = {
   none: { n: "Keine Vorgaben", no: [] },

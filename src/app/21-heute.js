@@ -6,7 +6,7 @@ function viewToday() {
   const todayW = S.weights.find((w) => w.date === t);
   let h = weekStrip(t);
   // Figur-Karte wie in Ringzeit (nur für heute), darunter die Tachonadel
-  if (isT) h += figCard() + rzStaleNote() + backupNote();
+  if (isT) h += figCard() + rzStaleNote() + backupNote() + seasonNote();
   // Essen & Energie – oben, weil Kalorienzählen der Kern ist: Waagen-Skala mit Zielbereich
   const slots = P().ramadan ? ["b", "d", "s"] : ["b", "l", "d", "s"];
   const quick = `<div class="quick ${slots.length === 3 ? "q3" : ""}">${slots.map((s) => `<button type="button" data-act="quickAdd" data-v="${s}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${SLOT_ICO[s]}</svg>${P().ramadan ? slotName(s) : { b: "Frühstück", l: "Mittag", d: "Abend", s: "Snack" }[s]}</button>`).join("")}</div>`;
@@ -18,7 +18,7 @@ function viewToday() {
         <div><b>${rest[1] <= 0 ? "erreicht" : rest[0] <= 0 ? `bis ${n0(rest[1])}` : `${n0(rest[0])}–${n0(rest[1])}`}</b><span>${rest[1] <= 0 ? "Zielspanne" : "noch offen"}</span></div>
         <div data-act="help" data-v="trainkcal" style="cursor:pointer"><b>${e.actual ? (e.train ? `ca. +${n0(e.trainLo)}–${n0(e.trainHi)}` : "–") : `ca. +${n0(e.train)}`}</b><span>${e.actual ? "Training geschätzt" : e.pending ? "Training noch nicht abgeglichen (Ø)" : "Training geschätzt (Ø)"} ⓘ</span></div></div>
       ${[["Eiweiß", mc.p, e.prot, "var(--sea)"], ["Kohlenhydrate", mc.kh, e.carb, "var(--ice)"], ["Fett", mc.fe, e.fat, "var(--ember)"]].map(([l, v, g, c]) => { if (!g) return ""; const max = g[1] * 1.15; return `<div class="mac"><div class="row sp small"><span class="sub">${l}</span><span class="mono">${n0(v)} / ${n0(g[0])}–${n0(g[1])} g</span></div><div class="mbar"><span class="zone" style="left:${((g[0] / max) * 100).toFixed(1)}%;width:${(((g[1] - g[0]) / max) * 100).toFixed(1)}%"></span><i style="width:${Math.min(100, (v / max) * 100).toFixed(1)}%;background:${c}"></i></div></div>`; }).join("")}
-      ${quick}</section>`;
+      ${quick}<div class="row sp" style="margin-top:10px">${wLink("bedarf", "Warum diese Zahl? ›")}${wLink("rund", "Essen rund ums Training ›")}</div></section>`;
   } else h += `<section class="hero"><div class="row sp"><h2>Essen ${dayLbl}</h2><button class="btn sm sec" data-tab="food">Tagebuch</button></div><div class="sub">${foodOf(t).length ? `${foodOf(t).length} Einträge` : "Noch nichts eingetragen."}</div>${quick}</section>`;
   // Gewicht
   const tgt = num(p.target);
@@ -32,7 +32,7 @@ function viewToday() {
   h += `<div class="panel"><div class="row sp"><h2 class="h2i">${H2_ICO.scale}Gewicht</h2>${todayW ? `<span class="tag green">${isT ? "Heute gewogen" : `${nf(todayW.kg)} kg gewogen`}</span>` : ""}</div>
     <div class="row sp"><div><div class="big">${tr ? nf(tr) : lw ? nf(lw.kg) : "–"}<span class="unit">kg</span></div><div class="sub small">${tr ? "Schnitt der letzten 7 Tage" : "noch kein Wert"}${sl != null ? `, ${sl <= 0 ? "−" : "+"}${nf(Math.abs(sl), 2)} kg pro Woche` : ""}</div></div>${spark}</div>
     <div class="row" style="margin-top:12px"><input id="wIn" type="text" inputmode="decimal" placeholder="${todayW ? nf(todayW.kg) : lw ? nf(lw.kg) : "z. B. 72,4"}" aria-label="Gewicht ${dayLbl} in kg" ${fut ? "disabled" : ""}><button type="button" class="btn" data-act="saveW" ${fut ? "disabled" : ""}>Eintragen</button></div>
-    ${goalBar}<div class="note">Am besten morgens nach dem Aufstehen wiegen. Einzelne Tage schwanken um 1–2 kg – zählen tut der Schnitt.</div></div>`;
+    ${goalBar}${weighTip()}<div class="note">Am besten morgens nach dem Aufstehen wiegen. Einzelne Tage schwanken um 1–2 kg – zählen tut der Schnitt.</div></div>`;
   if (sl != null && lw && sl < -lw.kg * 0.01 && !under15()) h += `<div class="panel warn"><h3>Du nimmst gerade schnell ab</h3><div class="sub">Über drei Wochen mehr als 1 % deines Gewichts pro Woche. Das kostet auf Dauer Kraft und Erholung. Iss an Trainingstagen eher mehr und sprich mit deinem Trainer${adult() ? " oder deiner Ärztin bzw. deinem Arzt" : " und deinen Eltern"}.</div></div>`;
   // Gewichtsklasse
   if (cp) h += classCard(cp);
@@ -64,7 +64,7 @@ function classCard(cp) {
   return `<div class="panel ${cls}" id="clsCard"><div class="row sp"><h2>Gewichtsklasse</h2><span class="tag ${cp.diff <= 0 ? "green" : cp.steep ? "red" : "gold"}">−${nf(cp.wc)} kg</span></div>
     <div class="sub">${esc(cp.nc.name || "Turnier")} am ${fmtD(cp.nc.date)}${cp.nc.src === "rz" ? " · aus Ringzeit" : ""}</div>
     <div class="row" style="gap:18px;margin:10px 0"><div><div class="sub small">Aktuell (Schnitt)</div><div class="mid">${nf(cp.kg)} kg</div></div><div><div class="sub small">Abstand</div><div class="mid">${cp.diff > 0 ? "+" : ""}${nf(cp.diff)} kg</div></div><div><div class="sub small">Tage</div><div class="mid">${cp.days}</div></div></div>
-    <div class="sub">${txt}</div><div class="note red">Kein Abkochen, keine Sauna, kein Hungern oder Entwässern vor dem Wiegen – das macht langsamer, schwächer und anfälliger für Treffer.</div></div>`;
+    <div class="sub">${txt}</div><div class="note red">Kein Abkochen, keine Sauna, kein Hungern oder Entwässern vor dem Wiegen – das macht langsamer, schwächer und anfälliger für Treffer.</div>${cp.days <= 56 && wVisible(wArt("turnier")) ? `<div style="margin-top:10px">${wLink("turnier", "Gewichtsklasse und Turnier: was sicher ist ›")}</div>` : ""}</div>`;
 }
 
 /* Wochenleiste: sieben Tage mit Punkt bei Einträgen, Pfeile für die Woche davor/danach, „Heute“ zum Zurückspringen */

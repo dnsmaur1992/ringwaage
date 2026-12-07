@@ -50,7 +50,7 @@ function renderSheet() {
   if (!el) { el = document.createElement("div"); el.id = "sheet"; document.body.appendChild(el); }
   const s = ui.sheet;
   const body = s.kind === "text" ? `<div class="sub small">Kopieren und z. B. in Notizen sichern:</div><textarea readonly style="min-height:200px;margin-top:8px">${esc(s.text)}</textarea>` : s.html;
-  el.innerHTML = `<div class="sheet-bg" data-act="closeSheet"><div class="sheet" role="dialog" aria-modal="true"><div class="row sp" style="margin-bottom:8px"><h2 style="margin:0">${esc(s.title)}</h2><button class="x" data-act="closeSheet" aria-label="Schließen">×</button></div>${body}</div></div>`;
+  el.innerHTML = `<div class="sheet-bg" data-act="closeSheet"><div class="sheet" role="dialog" aria-modal="true"><div class="row sp" style="margin-bottom:8px"><h2 style="margin:0"${s.notr ? " data-notr" : ""}>${esc(s.title)}</h2><button class="x" data-act="closeSheet" aria-label="Schließen">×</button></div>${body}</div></div>`;
 }
 
 /* Aktionen */

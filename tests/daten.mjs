@@ -6,7 +6,7 @@ const root = path.dirname(path.dirname(new URL(import.meta.url).pathname));
 const files = [...fs.readdirSync(root + "/src/data").sort().map((f) => "src/data/" + f), ...fs.readdirSync(root + "/src/app").filter((f) => /^1\d-/.test(f)).sort().map((f) => "src/app/" + f)];
 const code = files.map((f) => fs.readFileSync(root + "/" + f, "utf8")).join("\n");
 const mem = {};
-const X = new Function("localStorage", "document", code + "\nreturn { S: () => S, set: (o) => (S = hydrate(o)), adaptive, setDone, isDone, addFood, addDays, hydrate, dayTrain, kgAt, syncMerge, rzAge, rzCovers, DEFAULT_PROFILE, MEALS, ING, FOODS, DIETS, FAITH, INTOL, allowed, poolFor, energy, foodSearch, makePlan, iso, today, showNums, sessKcal, dayTrain, itemOf, itemMac };")(
+const X = new Function("localStorage", "document", code + "\nreturn { S: () => S, set: (o) => (S = hydrate(o)), adaptive, setDone, isDone, addFood, addDays, hydrate, dayTrain, kgAt, syncMerge, rzAge, rzCovers, DEFAULT_PROFILE, MEALS, ING, FOODS, DIETS, FAITH, INTOL, allowed, poolFor, energy, foodSearch, makePlan, iso, today, showNums, sessKcal, dayTrain, itemOf, itemMac, WISSEN, WFD, WSRC, WSRC_EN, wList, wFill, fdOn, wSeason, wRecommend, wVisible, setLang: (l) => (LANG = l) };")(
   { getItem: (k) => mem[k] ?? null, setItem: (k, v) => (mem[k] = v), removeItem: (k) => delete mem[k] }, {});
 let fails = 0;
 const ok = (c, msg) => { if (!c) { fails++; console.log("✗ " + msg); } };
@@ -141,6 +141,48 @@ const eg = X.energy(); ok(eg.carb && eg.fat && eg.carb[0] > 100 && eg.fat[0] >= 
   ok(eS.actual && eS.train > 0, "abgedeckter Trainingstag");
   // Sicherung ohne range (alter Stand) lädt weiter
   X.set({ profile: base, rz: { at: d(2), log: [s(3)] } }); ok(X.rzCovers(d(3)) && !X.rzCovers(d(1)) && X.rzAge() === 2, "alter Stand ohne Zeitraum");
+}
+// 12. Ratgeber: Aufbau, Quellen, Platzhalter und passende Beispiele je Ernährungsweise
+for (const w of X.WISSEN) {
+  ok(w.de && w.en && w.de.secs.length === w.en.secs.length, `Ratgeber ${w.k}: Deutsch und Englisch haben unterschiedlich viele Abschnitte`);
+  ok(w.de.you && w.en.you && w.de.t && w.en.t && w.de.sub && w.en.sub, `Ratgeber ${w.k}: Titel, Unterzeile oder „Was heißt das“ fehlt`);
+  ok((w.src || []).length && w.src.every((s) => X.WSRC[s]), `Ratgeber ${w.k}: Quelle fehlt oder unbekannt`);
+  for (const c of Object.keys(w.fd || {})) ok(X.WFD[c] && w.fd[c].length === 2, `Ratgeber ${w.k}: Für-dich-Kasten ${c} unbekannt oder ohne Englisch`);
+  const all = [w.de, w.en].flatMap((T) => [...T.secs.flat(), T.you]).concat(Object.values(w.fd || {}).flat());
+  for (const t of all) for (const m of t.match(/\{[A-Z0-9]+\}/g) || []) ok(["{PROT}", "{CARB}", "{SNACK}", "{CALC}", "{O3}", "{STOCK}"].includes(m), `Ratgeber ${w.k}: unbekannter Platzhalter ${m}`);
+}
+for (const s of Object.keys(X.WSRC)) ok(X.WSRC[s][1] === "" || /^https:\/\//.test(X.WSRC[s][1]), "Quelle ohne https: " + s);
+ok(new Set(X.WISSEN.map((w) => w.k)).size === X.WISSEN.length, "Ratgeber: doppelte Schlüssel");
+{
+  const L = (diet, intol = [], faith = "none", name = "PROT", lang = "de") => X.wList(name, { ...X.DEFAULT_PROFILE, diet, intol, faith }, lang);
+  const no = (txt, words, msg) => { for (const w of words) ok(!txt.includes(w), `${msg}: „${w}“ in „${txt}“`); };
+  no(L("vegan"), ["Eier", "Quark", "Käse", "Fisch", "Fleisch"], "vegan Eiweiß");
+  no(L("veg"), ["Fisch", "Fleisch", "Geflügel"], "vegetarisch Eiweiß");
+  no(L("paleo"), ["Linsen", "Quark", "Tofu", "Käse"], "Paleo Eiweiß");
+  ok(L("primal").includes("Joghurt") && !L("primal", ["dairy"]).includes("Joghurt"), "Primal mit/ohne Milcheiweiß");
+  no(L("paleo", [], "none", "CARB"), ["Reis", "Haferflocken", "Brot", "Nudeln", "Hirse"], "Paleo Kohlenhydrate");
+  ok(L("paleo", [], "none", "CARB").includes("Süßkartoffeln"), "Paleo: Süßkartoffeln fehlen");
+  no(L("vegan", ["soy"]), ["Tofu", "Tempeh", "Soja"], "Soja-Allergie");
+  no(L("paleo", [], "none", "CALC"), ["Pflanzendrinks"], "Paleo Kalzium");
+  no(L("vegan", ["gluten"]), ["Seitan"], "Zöliakie: Seitan");
+  ok(L("omni", ["gluten"], "none", "CARB").includes("glutenfreie Haferflocken"), "Zöliakie: glutenfreie Haferflocken");
+  ok(L("veg", ["lactose"]).includes("Quark (laktosefrei)"), "Laktose: laktosefreier Quark");
+  ok(L("omni", [], "halal").includes("Fleisch (halal)"), "Halal-Fleisch");
+  ok(L("veg", [], "hindu").includes("Paneer"), "Hinduistisch: Paneer");
+  no(L("omni", [], "none", "CALC"), ["Pflanzendrinks"], "Kalzium omni");
+  ok(L("vegan", [], "none", "CALC").includes("Pflanzendrinks"), "Kalzium vegan: Pflanzendrinks");
+  ok(L("vegan", [], "none", "O3").includes("Algenöl") && !L("omni", [], "none", "O3").includes("Algenöl"), "Omega-3: Algenöl nur ohne Fisch");
+  ok(L("omni", [], "none", "PROT", "en").includes(" and "), "Englische Liste");
+  for (const diet of Object.keys(X.DIETS)) for (const intol of [[], ["lactose", "gluten"], ["nuts", "peanut", "soy"], ["egg", "dairy", "fish"]]) for (const w of X.WISSEN) for (const lang of ["de", "en"]) {
+    const p = { ...X.DEFAULT_PROFILE, diet, intol, ramadan: true, faith: "halal" };
+    const txt = [...w[lang].secs.map((s) => s[1]), w[lang].you, ...Object.values(w.fd || {}).map((x) => x[lang === "en" ? 1 : 0])].map((t) => X.wFill(t, p, lang)).join(" ");
+    ok(!/[{}]/.test(txt), `Ratgeber ${w.k} (${diet}): Platzhalter nicht gefüllt`);
+  }
+  const pf = (o) => ({ ...X.DEFAULT_PROFILE, ...o });
+  ok(X.fdOn("paleo", pf({ diet: "primal", intol: ["dairy"] })) && !X.fdOn("primal", pf({ diet: "primal", intol: ["dairy"] })), "Primal + Milcheiweiß = Paleo");
+  ok(!X.fdOn("nofish", pf({ diet: "vegan", intol: ["fish"] })) && X.fdOn("nofish", pf({ intol: ["fish"] })), "kein Fisch-Kasten doppelt bei vegan");
+  ok(X.wSeason(new Date(2026, 9, 3)).key === "s2026h" && X.wSeason(new Date(2026, 5, 14)).key === "s2026s" && !X.wSeason(new Date(2026, 9, 15)) && !X.wSeason(new Date(2026, 2, 1)), "Saison-Fenster");
+  ok(!X.wVisible(X.WISSEN.find((w) => w.k === "abnehmen"), pf({ health: ["ed"] })), "Essstörung: kein Abnehm-Artikel");
 }
 console.log(fails ? `${fails} Fehler` : `alles ok (${X.MEALS.length} Gerichte, ${X.FOODS.length} Lebensmittel)`);
 process.exit(fails ? 1 : 0);

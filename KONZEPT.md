@@ -19,6 +19,7 @@ src/data/             Reine Daten, keine Logik
   10-gerichte.js        ING (Zutaten je 100 g) und MEALS (Gerichte für den Wochenplan)
   11-ernaehrungsformen.js  DIETS, FAITH, INTOL, Namen der Mahlzeiten
   20-lebensmittel.js    Suchliste (Textblock FOOD_SRC) + foodSearch()
+  30-wissen.js          Ratgeber: 17 Artikel DE/EN (WISSEN), Quellen (WSRC), „Für dich“-Kästen (WFD), Beispiel-Lebensmittel (WF, WPROT, WLISTS)
   90-englisch.js        Wörterbuch Deutsch => English (EN_TXT), # = Zahl oder Datum
 src/app/              Logik und Ansichten, Ladereihenfolge = Dateiname
   10-basis.js           Datum/Zahlen-Helfer, toast, offerFile, ringSvg, Aktions-Register A
@@ -29,6 +30,7 @@ src/app/              Logik und Ansichten, Ladereihenfolge = Dateiname
   15-essen-daten.js     Essens-Einträge, kcal/Eiweiß pro Tag, Bedarf aus eigenen Daten
   16-plan-logik.js      Filter nach Ernährungsform/Glaube/Allergien, Wochenplan, Portionen
   17-diagramme.js       lineChart, barChart (SVG)
+  18-ratgeber-logik.js  Ratgeber ohne Oberfläche: Platzhalter {PROT} {CARB} … passend zu Ernährung/Glaube/Allergien füllen, fdOn, Vorschläge, Saison-Fenster
   18-eigene-gerichte.js Eigene Gerichte (Zutaten-Korb), slotInfo() für Plan-Felder, Wochenvorlagen, leere Woche
   19-abgleich.js        Abgleich mit Ringzeit über die Zwischenablage (Paketformat steht oben in der Datei)
   20-render.js          render(), Tabs, Sheet (Dialog), ask() (Rückfrage)
@@ -37,6 +39,8 @@ src/app/              Logik und Ansichten, Ladereihenfolge = Dateiname
   28-online.js          Open Food Facts (Suche, Barcode), Kamera-Scanner (BarcodeDetector oder vendor/zxing.min.js)
   29-sprache.js         Englisch: übersetzt fertige Oberfläche per MutationObserver (tr(), tr.miss)
   30-figur.js           Figur-Karte auf „Heute“ im Ringzeit-Stil (figState: welche Haltung und welcher Satz)
+  31-hilfe.js           Hilfe (?) mit Fragen je Seite
+  32-ratgeber.js        Ratgeber: Liste unter Profil, Artikel-Blatt, Hinweise auf „Heute“ (Saison, erstes Wiegen), wLink()
   90-ereignisse.js      Klick/Input → act() → A[name]
   99-start.js           Start
 src/vendor/           zxing.min.js (MIT) – nur geladen, wenn ein iPhone scannt
@@ -78,6 +82,8 @@ Regel: Dateien `src/app/1x-*.js` enthalten nur Logik ohne DOM-Zugriff beim Laden
 | Diagramm/Auswertung | `src/app/24-verlauf.js` (`insights()`, `needPanel()`); Schätzung aus eigenen Daten `15-essen-daten.js` (`adaptive`, `AD`) |
 | Hilfe-Frage ergänzen | `src/app/31-hilfe.js` (`HELP_Q`, Ziel für „Hinzeigen“ in `HELP_GO`) |
 | Figuren-Karte „Heute“ | `src/app/30-figur.js` (`figState`) |
+| Ratgeber-Artikel ändern/ergänzen | `src/data/30-wissen.js` (DE und EN im Artikel; Platzhalter und „Für dich“-Kästen oben erklärt); Tests in `tests/daten.mjs` Abschnitt 12 |
+| Neue Ernährungsform | `DIETS` (`no:` Kennzeichen) + Kennzeichen `t:` an den Zutaten in `10-gerichte.js`; danach `node tests/daten.mjs` (prüft genug Gerichte je Kombination) |
 | Rechenformel | `src/app/13-energie.js` |
 | Farben/Abstände/Schriften | `src/style.css` (Variablen in `:root`) |
 | Waagen-Skala, Mini-Verlauf | `src/app/17-diagramme.js` (`dialSvg`, `sparkSvg`) |
@@ -94,4 +100,4 @@ python3 tests/sicherheit.py && python3 tests/barcode_quellen.py && python3 tests
 Danach im Repo nur die geänderten Dateien hochladen. Fürs iPhone zählen `index.html` und `sw.js`, die Quellen in `src/` sind fürs Weiterentwickeln da.
 
 ## Datenformat (S)
-`profile` (Fragebogen; `cook[0..6]`: 2 kochen, 1 ≤ 15 Min., 0 nicht; `leftover`), `weights [{date,kg}]`, `food {Datum: [{id,s,n,k,p,kh?,fe?,plan?}]}` (kh = Kohlenhydrate, fe = Fett; ältere Einträge ohne), `water {Datum: Gläser à 250 ml}`, `sleep {Datum: h}`, `body [{date,waist,hip,…}]`, `plan {start,days:[[{s,id|r|empty,rest?}]],sig,custom?}`, `shop`, `myfoods`, `recipes [{id,n,items:[{n,k,p,unit,ml,a,cnt?,pn?}]}]`, `templates [{id,n,days}]`, `autoTpl`, `rz {at,ts,how,range{from,to},n,nw,log,comps,sync}`, `done {Datum: {at, mod?}}` (vollständig erfasste Tage), `copyAt` (zuletzt für Ringzeit kopiert), `offCache` (gefundene Online-Produkte), `syncAt`, `backupAt`/`backupSnooze` (Sicherungs-Erinnerung); `myfoods[].ean` = selbst eingetragener Barcode. Neue Felder immer in `hydrate()` aufnehmen – es prüft Typen und Bereiche und lässt Unbekanntes weg (Security-Review 01.12.2026).
+`profile` (Fragebogen; `cook[0..6]`: 2 kochen, 1 ≤ 15 Min., 0 nicht; `leftover`), `weights [{date,kg}]`, `food {Datum: [{id,s,n,k,p,kh?,fe?,plan?}]}` (kh = Kohlenhydrate, fe = Fett; ältere Einträge ohne), `water {Datum: Gläser à 250 ml}`, `sleep {Datum: h}`, `body [{date,waist,hip,…}]`, `plan {start,days:[[{s,id|r|empty,rest?}]],sig,custom?}`, `shop`, `myfoods`, `recipes [{id,n,items:[{n,k,p,unit,ml,a,cnt?,pn?}]}]`, `templates [{id,n,days}]`, `autoTpl`, `rz {at,ts,how,range{from,to},n,nw,log,comps,sync}`, `done {Datum: {at, mod?}}` (vollständig erfasste Tage), `copyAt` (zuletzt für Ringzeit kopiert), `offCache` (gefundene Online-Produkte), `syncAt`, `backupAt`/`backupSnooze` (Sicherungs-Erinnerung), `wseen {Schlüssel: Zeit}` (Ratgeber: `r-<artikel>` gelesen, `s<Jahr>h`/`s<Jahr>s` Saison-Hinweis erledigt, `x-wiegen` ausgeblendet); im Profil `steps` (lt5|5to8|8to12|gt12, nur Hilfe zum Alltagsfaktor) und `seasonTips`; `myfoods[].ean` = selbst eingetragener Barcode. Neue Felder immer in `hydrate()` aufnehmen – es prüft Typen und Bereiche und lässt Unbekanntes weg (Security-Review 01.12.2026).

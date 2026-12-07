@@ -4,6 +4,16 @@ const PLAN_STEPS = ["diet", "faith", "intol", "cook"];
 const ONB_STEPS = ["hello", "you", "weight", "sport", "daily", "meals", "plan", "diet", "faith", "intol", "cook", "health", "summary"];
 const HEALTH = { ed: "Essstörung (jetzt oder früher)", preg: "Schwanger oder in der Stillzeit", diab: "Diabetes", kidney: "Nierenerkrankung", thyroid: "Schilddrüse", meds: "Medikamente, die das Gewicht beeinflussen" };
 const DISLIKES = ["salmon", "tuna", "shrimp", "lamb", "lentils", "chickpeas", "kidney", "tofu", "skyr", "cottage", "feta", "couscous", "quinoa", "spinach", "broccoli", "zucchini", "coconut", "dates", "avocado", "pork"];
+/* Schritte pro Tag: zählen nicht extra, sondern helfen beim Alltagsfaktor (DGE-PAL). Grobe Zuordnung:
+   unter 5.000 sitzend · 5.000–8.000 eher sitzend · 8.000–12.000 viel unterwegs · über 12.000 sehr aktiv */
+const STEP_OPTS = [["lt5", "< 5.000"], ["5to8", "5–8.000"], ["8to12", "8–12.000"], ["gt12", "> 12.000"]];
+const STEP_WORK = { lt5: "sit", "5to8": "sit", "8to12": "stand", gt12: "stand" };
+const WORK_RANK = { sit: 0, stand: 1, phys: 2 };
+function stepHint(d) {
+  const w = STEP_WORK[d.steps];
+  if (!w || WORK_RANK[w] <= WORK_RANK[d.work || "sit"]) return d.steps ? `<div class="sub small" style="margin-top:6px">Schritte zählen nicht extra – sie stecken im Alltagsfaktor oben. Training aus Ringzeit kommt getrennt dazu. ${wLink("schritte", "Was Schritte bewirken ›")}</div>` : "";
+  return `<div class="note gold">Mit so vielen Schritten passt eher „Viel stehend oder unterwegs“ – auch bei sitzender Arbeit. Gemeint ist der ganze Tag ohne Sport.<div style="margin-top:8px"><button type="button" class="btn sm sec" data-o="work" data-v="stand">Übernehmen</button></div></div>`;
+}
 function startOnb(step = 0) { ui.onb = { step, d: JSON.parse(JSON.stringify(P())), kg: lastW() ? nf(lastW().kg) : "" }; if (ui.onb.d.comp == null) ui.onb.d.comp = { date: "", wc: "", name: "" }; render(); }
 function viewOnb() {
   if (!ui.onb) { ui.onb = { step: 0, d: JSON.parse(JSON.stringify(P())), kg: lastW() ? nf(lastW().kg) : "" }; if (ui.onb.d.comp == null) ui.onb.d.comp = { date: "", wc: "", name: "" }; }
@@ -43,6 +53,7 @@ function viewOnb() {
       ${S.rz && (S.rz.comps || []).length ? `<div class="note">Turniere aus Ringzeit sind schon übernommen.</div>` : ""}`;
   } else if (st === "daily") {
     h += `<h1>Dein Alltag</h1><span class="lab">Arbeit, Schule, Studium</span>${opt("work", "sit", "Überwiegend sitzend", "Büro, Schule, Studium")}${opt("work", "stand", "Viel stehend oder unterwegs", "Handel, Pflege, Gastro")}${opt("work", "phys", "Körperlich schwer", "Bau, Handwerk, Lager")}
+      <span class="lab">Schritte pro Tag (ungefähr, freiwillig)</span>${seg("steps", STEP_OPTS)}${stepHint(d)}
       <span class="lab">Schlafziel</span>${seg("sleepGoal", [[7, "7 h"], [7.5, "7,5 h"], [8, "8 h"], [9, "9 h"]])}
       <label class="lab" for="oWat">Trinkziel in Litern (leer = automatisch)</label><input id="oWat" data-f="waterGoal" type="text" inputmode="decimal" value="${esc(d.waterGoal)}" placeholder="automatisch ca. 35 ml pro kg">`;
   } else if (st === "plan") {
@@ -51,12 +62,13 @@ function viewOnb() {
   } else if (st === "diet") {
     h += `<h1>Wie isst du?</h1><div class="sub">Danach richtet sich dein Ernährungsplan.</div><div style="margin-top:12px">${Object.entries(DIETS).map(([k, v]) => opt("diet", k, v.n, v.d)).join("")}</div>`;
     if (d.diet === "vegan") h += `<div class="note gold">Vegan im Sport: Vitamin B12 ergänzen, auf Eisen, Jod, Kalzium und Omega-3 achten. Am besten einmal Blutwerte checken lassen.</div>`;
+    if (d.diet === "paleo" || d.diet === "primal") h += `<div class="note gold">${d.diet === "paleo" ? "Paleo im Kampfsport: Plane vor und nach harten Einheiten Kohlenhydrate ein, z. B. Kartoffeln, Süßkartoffeln, Bananen oder Datteln. Kalzium und Jod brauchen Aufmerksamkeit, z. B. Mineralwasser mit viel Kalzium und Jodsalz." : "Primal im Kampfsport: Plane vor und nach harten Einheiten Kohlenhydrate ein, z. B. Kartoffeln, Süßkartoffeln, Bananen oder Datteln. Jod braucht Aufmerksamkeit, z. B. Jodsalz oder Seefisch."}<br>Reis, Quinoa und andere Getreide plant Ringwaage hier nicht ein. Mit Vegetarisch oder Vegan lässt sich das nicht kombinieren, weil sonst fast alle Eiweißquellen fehlen.<div style="margin-top:6px">${wLink("paleo", "Paleo und Primal im Kampfsport ›")}</div></div>`;
   } else if (st === "faith") {
     h += `<h1>Glaube & Kultur</h1><div class="sub">Speisevorschriften berücksichtigt der Plan automatisch.</div><div style="margin-top:12px">${Object.entries(FAITH).map(([k, v]) => opt("faith", k, v.n, "")).join("")}</div>`;
-    if (d.faith === "halal") h += `<span class="lab">Ist gerade Ramadan?</span>${seg("ramadan", [[false, "Nein"], [true, "Ja – Plan für Suhur & Iftar"]])}<div class="note">Im Ramadan: Training möglichst nach dem Iftar oder kurz davor, zwischen Iftar und Suhur gut trinken. Unter 18 und mit Erkrankungen gelten oft Ausnahmen – frag deine Gemeinde oder Ärztin.</div>`;
+    if (d.faith === "halal") h += `<span class="lab">Ist gerade Ramadan?</span>${seg("ramadan", [[false, "Nein"], [true, "Ja – Plan für Suhur & Iftar"]])}<div class="note">Im Ramadan: Training möglichst nach dem Iftar oder kurz davor, zwischen Iftar und Suhur gut trinken. Unter 18 und mit Erkrankungen gelten oft Ausnahmen – frag deine Gemeinde oder Ärztin.<div style="margin-top:6px">${wLink("fasten", "Fasten und Ramadan ›")}</div></div>`;
   } else if (st === "intol") {
     h += `<h1>Unverträglichkeiten & Abneigungen</h1><span class="lab">Was verträgst du nicht?</span><div class="chips">${Object.entries(INTOL).map(([k, v]) => multi("intol", k, v.n)).join("")}</div>
-      <span class="lab">Was magst du nicht?</span><div class="chips">${DISLIKES.map((k) => multi("dislike", k, ING[k].n.replace(/ \(.*\)/, ""))).join("")}</div><div class="note">Bei Allergien prüfe trotzdem immer die Zutatenliste der Produkte.</div>`;
+      <span class="lab">Was magst du nicht?</span><div class="chips">${DISLIKES.map((k) => multi("dislike", k, ING[k].n.replace(/ \(.*\)/, ""))).join("")}</div><div class="note">Bei Allergien prüfe trotzdem immer die Zutatenliste der Produkte.</div>${d.diet === "primal" && (d.intol || []).includes("dairy") ? `<div class="note gold">Primal ohne Milcheiweiß ist praktisch Paleo. Ringwaage plant und erklärt dann wie bei Paleo.</div>` : ""}`;
   } else if (st === "meals") {
     h += `<h1>Mahlzeiten</h1><span class="lab">Wie oft isst du am Tag?</span>${seg("meals", [[3, "3"], [4, "4"], [5, "5"]])}<div class="sub small" style="margin-top:6px">3 = Frühstück, Mittag, Abend · 4 = plus Snack · 5 = plus zwei Snacks</div>`;
     if (isAdult) h += `<span class="lab">Kalorien mitzählen?</span>${opt("nums", true, "Mit Zahlen", "kcal und Eiweiß pro Mahlzeit, Zielspanne pro Tag")}${opt("nums", false, "Ohne Zahlen", "Nur festhalten, was du isst – Plan ohne Kalorienangaben")}`;

@@ -7,7 +7,7 @@ const HELP_GO = {
   done: { tab: "food", sel: ".donebox, .wknav" }, need: { tab: "stats", sel: "#needPanel" }, free: { tab: "food", sel: "[data-act=addFood]" },
   online: { tab: "me", sec: "online", sel: "[data-act=onlineToggle]" }, rz: { tab: "me", sec: "rz", sel: "[data-act=syncRun]" }, weight: { tab: "today", sel: "#wIn" },
   comp: { tab: "me", sec: "comp", sel: "#cD" }, backup: { tab: "me", sec: "data", sel: "[data-act=export]" }, lang: { sel: ".lang" }, about: { tab: "me", sec: "about", sel: "[data-act=editOnb]" },
-  report: { tab: "stats", sel: "[data-act=report]" },
+  report: { tab: "stats", sel: "[data-act=report]" }, guide: { tab: "me", sec: "guide", sel: ".plist" },
 };
 const HELP_Q = [
   ["kcalgoal", "bedarf", ["today", "food"], "about", "Wie entsteht mein Kalorienziel?",
@@ -36,6 +36,8 @@ const HELP_Q = [
     "Abstand deines 7-Tage-Schnitts zum Limit und wie viel pro Woche bis zum Turnier nötig wäre. Ab mehr als 1 % deines Gewichts pro Woche rät Ringwaage, mit dem Trainer über die Klasse zu sprechen. Abkochen, Sauna oder Hungern vor dem Wiegen empfiehlt Ringwaage nie."],
   ["nonums", "start", ["today", "food"], "about", "Warum sehe ich keine Kalorien?",
     "Unter 18 Jahren, bei einer angegebenen Essstörung oder wenn du „ohne Zahlen“ gewählt hast, zeigt Ringwaage keine Kalorien und keine Abnehmziele – nur, was und wann du isst, dazu Trinken und Schlaf. In Schwangerschaft und Stillzeit gibt es kein Defizit, bei einer Nierenerkrankung kein Eiweißziel."],
+  ["guide", "start", ["me", "today"], "guide", "Wo finde ich Hintergründe zu Essen, Gewicht und Training?",
+    "Unter Profil → Ratgeber: kurze Artikel, z. B. wie dein Bedarf entsteht, Eiweiß, Essen rund ums Training, Gewichtsklasse und Turnier, Ergänzen je Jahreszeit oder Fasten und Ramadan. Die Beispiele passen zu deiner Ernährungsweise. Oben stehen die Themen, die gerade zu dir passen."],
   ["advice", "start", ["me"], "", "Ersetzt Ringwaage eine Beratung?",
     "Nein. Alle Werte sind Schätzungen und gerundete Richtwerte. Bei gesundheitlichen Fragen, Erkrankungen oder einem Gewichtsmachen vor Turnieren sprich mit Ärztin, Arzt oder Trainer."],
   ["report", "bedarf", ["stats"], "report", "Wie teile ich meine Woche mit dem Trainer?",

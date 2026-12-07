@@ -34,7 +34,9 @@ async def main():
     await shot('01-zusammenfassung'); await pg.click('[data-act=onbNext]')
     await pg.fill('#wIn', '77,6'); await pg.click('[data-act=saveW]')
     # Wochenleiste: gestern wählen, Wasser eintragen, zurück zu heute
-    y = await pg.evaluate("iso(addDays(today(),-1))"); await pg.click(f'[data-act=pickDay][data-v="{y}"]'); await pg.click('[data-act=water][data-v="1"]')
+    y = await pg.evaluate("iso(addDays(today(),-1))")
+    if not await pg.locator(f'[data-act=pickDay][data-v="{y}"]').count(): await pg.click('[data-act=weekNav][data-v="-7"]')   # montags liegt gestern in der Vorwoche
+    await pg.click(f'[data-act=pickDay][data-v="{y}"]'); await pg.click('[data-act=water][data-v="1"]')
     assert await pg.evaluate(f"S.water['{y}']") == 1; await shot('02a-gestern'); await pg.click('[data-act=pickDay][data-v="' + await pg.evaluate('iso(today())') + '"]')
     await pg.click('[data-act=water][data-v="1"]'); await pg.click('[data-act=sleep][data-v="0.5"]'); await pg.click('[data-act=eatPlan]')
     await shot('02-heute')
@@ -153,7 +155,7 @@ async def main():
       return [] if x == y or (x in (None, '', False) and y in (None, '', False)) else [f'{path}: {str(x)[:60]} → {str(y)[:60]}']
     dd = diff(a, h); assert not dd, dd[:10]
     # Abgleich über die Zwischenablage: Paket von Ringzeit → übernehmen → eigenes Paket liegt danach in der Zwischenablage
-    pkt = '{"sync":"ringwaage-sync","v":1,"from":"ringzeit","at":"2026-12-01T06:00:00Z","profile":{"birth":"1992-05-10","sex":"m","height":182,"at":9999999999999},"weights":[{"date":"2026-11-01","kg":81}],"log":[{"date":"' + await pg.evaluate('iso(today())') + '","minutes":60,"rpe":7,"type":"T","src":"own"}],"comps":[]}'
+    pkt = '{"sync":"ringwaage-sync","v":1,"from":"ringzeit","at":"' + await pg.evaluate('new Date().toISOString()') + '","profile":{"birth":"1992-05-10","sex":"m","height":182,"at":9999999999999},"weights":[{"date":"2026-11-01","kg":81}],"log":[{"date":"' + await pg.evaluate('iso(today())') + '","minutes":60,"rpe":7,"type":"T","src":"own"}],"comps":[]}'
     await pg.evaluate(f"navigator.clipboard.writeText({pkt!r})")
     await pg.click('[data-tab=me]'); await pg.click('[data-act=meSec][data-v=rz]'); await pg.click('[data-act=syncRun]'); await pg.wait_for_timeout(300); await shot('08-abgleich')
     r = await pg.evaluate("[S.rz.sync, P().height, S.weights.some(w=>w.date==='2026-11-01'), Math.round(dayTrainKcal(iso(today())))]")
@@ -167,6 +169,14 @@ async def main():
     a, h = await pg.evaluate("[JSON.parse(JSON.stringify(S)), JSON.parse(JSON.stringify(hydrate(JSON.parse(JSON.stringify(S)))))]")
     dd = diff(a, h); assert not dd, dd[:10]
     await pg.click('.sheet .x')
+    # Ratgeber: Liste unter Profil, Artikel mit Beispielen passend zur Ernährungsweise, „Nächstes Thema“, gelesen-Haken
+    await pg.evaluate("P().diet='vegan'; P().intol=['soy']; ui.meSec=null; render()")
+    await pg.click('[data-act=meSec][data-v=guide]'); await shot('16-ratgeber')
+    await pg.click('.plist [data-act=read][data-v=eiweiss]'); t = await pg.inner_text('.sheet')
+    assert ('Linsen' in t or 'lentils' in t) and 'Tofu' not in t and 'Quark' not in t and 'quark' not in t, t[:500]
+    await shot('17-artikel'); await pg.click('.sheet [data-act=read]'); assert await pg.evaluate("!!S.wseen['r-eiweiss'] && !!S.wseen['r-abnehmen']")
+    await pg.click('[data-act=readAll]'); assert await pg.locator('.chev.ok').count() >= 2
+    await pg.evaluate("P().diet='omni'; P().intol=['lactose']; save()")
     await pg.evaluate("S=hydrate({profile:{...DEFAULT_PROFILE,birth:'1990-01-01',sex:'m',height:'180',done:true},weights:[{date:iso(today()),kg:80}]});ui.onb=null;ui.tab='plan';render()")
     assert await pg.evaluate('planEmpty()'), 'ohne autoPlan sollte der Plan leer starten'
     await shot('04c-plan-leer'); await pg.click('[data-tab=today]'); await shot('02b-heute-ohne-plan')

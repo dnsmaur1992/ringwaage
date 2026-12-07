@@ -358,3 +358,22 @@ nav.tabs button[aria-current=page] svg { color: var(--ice); }
 .srow small { display: block; color: var(--mist); font-size: 13px; line-height: 1.45; }
 .st { flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 13px; background: var(--panel2); color: var(--mist); }
 .st.on { background: var(--done); color: var(--ink); }
+
+/* ----- Ratgeber ----- */
+.wlink { background: none; border: 0; padding: 4px 0; color: var(--ice); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; text-align: left; }
+.wlink:focus-visible { outline: 2px solid var(--ice); outline-offset: 2px; border-radius: 4px; }
+.art > .sub:first-child { margin: 0 0 4px; }
+.art h3 { font-size: 16px; font-weight: 700; margin: 16px 0 4px; }
+.art p { margin: 0 0 6px; line-height: 1.55; color: var(--frost); }
+.art .sub, .art .sub.small { color: var(--mist); }
+.art a { color: var(--ice); }
+.art .note { margin-top: 12px; line-height: 1.5; }
+.art-you { margin: 16px 0 10px; padding: 12px 14px; border-radius: 14px; background: rgba(255,255,255,.04); box-shadow: inset 3px 0 0 var(--sea); }
+.art-you p { margin: 4px 0 0; }
+.chev.ok { color: var(--sea); }
+.plist > .lab { margin: 0; }
+.wtip { display: flex; flex-direction: column; gap: 8px; }
+.wtip .acts { margin-top: 0; }
+.art .note { color: var(--frost); font-size: 14px; }
+.art .note b { color: var(--ice); }
+.prow small.wrap { white-space: normal; overflow: visible; text-overflow: clip; }

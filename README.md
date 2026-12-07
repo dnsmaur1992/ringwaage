@@ -53,13 +53,14 @@
 | 💧 **Trinken, Schlaf, Maße** | Gläser antippen, Schlaf eintragen, Bauch/Hüfte/Arm messen – mit Taille-zu-Größe statt BMI. |
 | 📈 **Verlauf** | Diagramme für Gewicht, Kalorien, Trinken, Schlaf, Training; Wochentabelle; „Dein Bedarf“: Formel-Schätzung und – sobald genug vollständige Tage da sind – eine grobe Schätzung aus deinen eigenen Daten. |
 | ✅ **Tag vollständig erfasst** | Etwas eintragen heißt nicht alles eintragen. Vergangene Tage, an denen wirklich alles erfasst ist, hakst du im Tagebuch ab – freiwillig, ohne Rückfragen. Nur sie zählen für die Schätzung aus deinen Daten. |
+| 📚 **Ratgeber** | Unter Profil: 17 kurze Artikel (1–2 Minuten) – wie dein Bedarf entsteht, NEAT und Schritte, Essen rund ums Training, Eiweiß, Abnehmen ohne Leistungseinbruch, Gewichtsklasse und Turnier, RED-S, Nahrungsergänzung, Ergänzen je Jahreszeit, Schlaf, Trinken und Alkohol, Verletzung, Fasten und Ramadan, Alltag mit Familie, Paleo und Primal. Beispiele passend zu Ernährungsweise, Glaube und Unverträglichkeiten, mit Quellen. Im Zusammenhang verlinkt: „Warum diese Zahl?“, Turnier-Artikel ab 8 Wochen vorher, Wiegen-Artikel bei den ersten Wiegungen, Saison-Hinweis Anfang Oktober und Juni (abschaltbar). |
 | ❓ **Hilfe** | Das „?“ oben (wie in Ringzeit): Fragen zur aktuellen Seite, alle Themen, Suche und „Hinzeigen“. |
 | 🔎 **Online-Suche & Barcode (freiwillig)** | Unter Profil einschaltbar, ohne Konto und ohne Schlüssel. Textsuche bei Open Food Facts mit Millionen Supermarkt-Produkten. Barcode-Scan mit Zoom (zwei Finger oder Regler) und Scharfstellen per Tipp aufs Ziel. Ein Barcode wird der Reihe nach gesucht: auf dem Handy → Open Food Facts → die anderen „Open … Facts“-Datenbanken → UPCitemdb (nur Name). Unbekannt? Werte einmal eintragen – ab dann kennt Ringwaage den Barcode, auch offline. Es geht nur der Suchbegriff bzw. die Barcode-Nummer raus. |
 | ✏️ **Eigenes bearbeiten** | Eigene Gerichte (Mengen, Zutaten, Name) und eigene Lebensmittel (Name, kcal, Nährstoffe) unter Profil ändern. |
 | 🧾 **Bericht** | 7 oder 30 Tage zusammengefasst – Kalorien, Nährstoffe, Gewicht, Training, Schlaf – zum Teilen als Text oder Bild, z. B. für den Trainer. |
 | 💾 **Sicherung** | Alles bleibt auf dem Handy. Alle 14 Tage erinnert Ringwaage dezent an eine Sicherung (z. B. in iCloud Drive), „Später“ schiebt eine Woche. |
 | 🌍 **Deutsch & English** | Sprache unter Profil (oder beim Start) umschalten. Namen von Lebensmitteln und Gerichten bleiben Deutsch. |
-| 📅 **Wochenplan (freiwillig)** | Eigene Gerichte einplanen, Wochen als Vorlage speichern, Einkaufsliste. Auf Wunsch Vorschläge nach Ernährungsform (vegetarisch, vegan …), Glaube (halal mit Ramadan, koscher, hinduistisch …), Unverträglichkeiten und Kochzeiten. |
+| 📅 **Wochenplan (freiwillig)** | Eigene Gerichte einplanen, Wochen als Vorlage speichern, Einkaufsliste. Auf Wunsch Vorschläge nach Ernährungsform (vegetarisch, vegan, Paleo, Primal …), Glaube (halal mit Ramadan, koscher, hinduistisch …), Unverträglichkeiten und Kochzeiten. |
 
 ## Abgleich mit Ringzeit
 

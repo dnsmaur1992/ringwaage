@@ -2,7 +2,7 @@
 const DEFAULT_PROFILE = {
   name: "", birth: "", sex: "", height: "", goal: "keep", target: "", pace: "slow",
   sport: "kickboxing", days: 3, minutes: 75, club: 2, clubMin: 90, comp: null,
-  work: "sit", sleepGoal: 8, waterGoal: "", diet: "omni", faith: "none", ramadan: false,
+  work: "sit", steps: "", seasonTips: true, sleepGoal: 8, waterGoal: "", diet: "omni", faith: "none", ramadan: false,
   intol: [], dislike: [], meals: 4, autoPlan: false, cook: [2, 2, 2, 2, 2, 2, 2], leftover: true, nums: true, health: [], done: false,
 };
 let S = { v: 1, profile: { ...DEFAULT_PROFILE }, weights: [], food: {}, water: {}, sleep: {}, body: [], plan: null, shop: {}, rz: null };
@@ -58,6 +58,7 @@ function cProfile(q) {
     height: cNumStr(q.height, 100, 250), goal: ["keep", "lose", "gain"].includes(q.goal) ? q.goal : d.goal, target: cNumStr(q.target, 25, 250),
     pace: q.pace === "mid" ? "mid" : "slow", sport: cKey(q.sport, SPORTS, d.sport), days: cNum(q.days, 0, 14, d.days), minutes: cNum(q.minutes, 0, 600, d.minutes),
     club: cNum(q.club, 0, 14, d.club), clubMin: cNum(q.clubMin, 0, 600, d.clubMin), work: ["sit", "stand", "phys"].includes(q.work) ? q.work : d.work,
+    steps: ["lt5", "5to8", "8to12", "gt12"].includes(q.steps) ? q.steps : "", seasonTips: q.seasonTips !== false,
     sleepGoal: cNum(q.sleepGoal, 4, 12, d.sleepGoal), waterGoal: cNumStr(q.waterGoal, 1, 6), diet: cKey(q.diet, DIETS, d.diet), faith: cKey(q.faith, FAITH, d.faith),
     ramadan: !!q.ramadan, meals: [3, 4, 5].includes(+q.meals) ? +q.meals : d.meals, autoPlan: !!q.autoPlan, leftover: q.leftover !== false, nums: q.nums !== false,
     done: !!q.done, online: !!q.online, lang: q.lang === "en" || q.lang === "de" ? q.lang : undefined,
@@ -96,6 +97,8 @@ function hydrate(o) {
   s.offCache = cArr(o.offCache, 200).map(cFood).filter((f) => f && f.n && f.off);
   s.recipes = cArr(o.recipes, 300).filter((r) => r && typeof r === "object").map((r) => ({ id: cTok(String(r.id || ""), "r" + uid()) || "r" + uid(), n: cStr(r.n, 60), items: cArr(r.items, 40).map(cFood).filter(Boolean) })).filter((r) => r.n && r.items.length);
   s.templates = cArr(o.templates, 50).filter((t) => t && typeof t === "object").map((t) => ({ id: cTok(String(t.id || ""), "t" + uid()) || "t" + uid(), n: cStr(t.n, 60), days: cWeek(t.days) })).filter((t) => t.n && t.days);
+  // Ratgeber: gelesene Artikel und erledigte Hinweise (Saison, erstes Wiegen) – nur Schlüssel, nichts anderes
+  s.wseen = Object.fromEntries(Object.entries(cObj(o.wseen)).slice(0, 200).filter(([k]) => /^[a-z0-9-]{1,24}$/.test(k)).map(([k, v]) => [k, cNum(v, 0, 1e14, 1)]));
   if (o.syncAt != null) s.syncAt = cNum(o.syncAt, 0, 1e14, 0);
   if (o.copyAt != null) s.copyAt = cNum(o.copyAt, 0, 1e14, 0);
   for (const k of ["backupAt", "backupSnooze"]) if (o[k] != null) s[k] = cNum(o[k], 0, 1e14, 0);

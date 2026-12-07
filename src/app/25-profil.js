@@ -6,6 +6,7 @@ const ME_ICO = {
   rz: '<path d="M4 12a8 8 0 0 1 14-5.3L20 9M20 4v5h-5M20 12a8 8 0 0 1-14 5.3L4 15M4 20v-5h5"/>',
   own: '<path d="M4 6h16M4 12h16M4 18h10"/><circle cx="19" cy="18" r="2"/>',
   online: '<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',
+  guide: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/><path d="M9 8h7M9 11.5h5"/>',
   data: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9 7 7M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"/>',
 };
 function meSections() {
@@ -16,8 +17,8 @@ function meSections() {
       let h = `<div class="panel"><h2>Deine Angaben</h2><div class="kv">
     <span>Alter</span><span>${a ?? "–"} Jahre</span><span>Größe</span><span>${p.height || "–"} cm</span>
     <span>Ziel</span><span>${goal}${num(p.target) ? ` · ${nf(num(p.target))} kg` : ""}</span>
-    <span>Sport</span><span>${SPORTS[p.sport] || "–"}</span><span>Training</span><span>${p.days}× eigen, ${p.club}× Verein</span>
-    <span>Wochenplan</span><span>${p.autoPlan ? "mit Vorschlägen" : "selbst bestimmt"}</span>${p.autoPlan ? `<span>Ernährung</span><span>${esc(DIETS[p.diet].n)}</span><span>Glaube/Kultur</span><span>${esc(FAITH[p.faith].n)}${p.ramadan ? " · Ramadan" : ""}</span>` : ""}
+    <span>Sport</span><span>${SPORTS[p.sport] || "–"}</span>${p.steps ? `<span>Schritte pro Tag</span><span>${(STEP_OPTS.find((x) => x[0] === p.steps) || [, ""])[1]}</span>` : ""}<span>Training</span><span>${p.days}× eigen, ${p.club}× Verein</span>
+    <span>Wochenplan</span><span>${p.autoPlan ? "mit Vorschlägen" : "selbst bestimmt"}</span>${p.autoPlan ? `<span>Ernährung</span><span>${esc(DIETS[p.diet].n)}${wDiet(p) !== p.diet ? " (ohne Milch, wie Paleo)" : ""}</span><span>Glaube/Kultur</span><span>${esc(FAITH[p.faith].n)}${p.ramadan ? " · Ramadan" : ""}</span>` : ""}
     <span>Mahlzeiten</span><span>${p.meals} pro Tag</span>${p.autoPlan ? `<span>Kochen</span><span>${(p.cook || []).map((k, i) => (k === 2 ? WD[i] : k === 1 ? WD[i] + "⚡" : "")).filter(Boolean).join(" ") || "nie"}</span>` : ""}</div>
     <button class="btn sec full" style="margin-top:14px" data-act="editOnb">Fragebogen bearbeiten</button></div>`;
       if (e && showNums()) h += `<div class="panel"><h2>Energie</h2><div class="kv"><span>Grundumsatz</span><span>ca. ${n0(e.bmr)} kcal</span><span>Bedarf mit Alltag & Training</span><span>${n0(e.need[0])}–${n0(e.need[1])} kcal</span><span>Dein Ziel</span><span>${n0(e.tgt[0])}–${n0(e.tgt[1])} kcal</span>${e.prot ? `<span>Eiweiß</span><span>${e.prot[0]}–${e.prot[1]} g</span>` : ""}<span>Wasser</span><span>ca. ${nf(waterGoal(), 2)} l</span></div>
@@ -33,6 +34,7 @@ function meSections() {
     <div class="note">So geht's: 1. In Ringzeit unter Profil → Ringwaage auf „Abgleichen“ tippen. 2. Hier auf „Abgleichen“ tippen. 3. In Ringzeit noch einmal, damit dein Gewicht dort ankommt.</div>
     <button class="btn full" style="margin-top:10px" data-act="syncRun">Abgleichen</button>
     <details style="margin-top:10px"><summary>Andere Wege ▾</summary><div class="acts"><button class="btn sec" data-act="rzFile">Ringzeit-Sicherung wählen</button><button class="btn sec" data-act="rzPaste">Text einfügen</button></div></details></div>` },
+    guideSection(),
     { k: "own", t: "Eigene Gerichte & Lebensmittel", s: nR || nF ? `${nR} ${nR === 1 ? "Gericht" : "Gerichte"} · ${nF} Lebensmittel` : "Noch keine – entstehen beim Eintragen", html: () => {
       let h = "";
       if (nR) h += `<div class="panel"><h2>Eigene Gerichte</h2><ul class="list">${S.recipes.map((r) => `<li><div class="grow">${esc(r.n)}<div class="sub small">${r.items.map((it) => esc(itemLabel(it))).join(", ")}${showNums() ? ` · ${n0(recipeK(r))} kcal · ${n0(recipeP(r))} g Eiweiß` : ""}</div></div><button class="btn sm sec" data-act="editRecipe" data-v="${r.id}">Bearbeiten</button><button class="x" data-act="delRecipe" data-v="${r.id}" aria-label="Löschen">×</button></li>`).join("")}</ul></div>`;
