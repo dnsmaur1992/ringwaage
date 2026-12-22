@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
 <title>Ringwaage</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-0+OmDICJuULeOY8DXyKD2/a1FPsglM2s+9OOtW4r+78='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://world.openfoodfacts.org https://search.openfoodfacts.org https://api.upcitemdb.com; media-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-c4LkxtjgpF9TD5ZQJHz1BzY+7jkjbA4ZwDpC5VtfcCE='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://world.openfoodfacts.org https://search.openfoodfacts.org https://api.upcitemdb.com; media-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'" />
 <meta name="referrer" content="no-referrer" />
 <meta name="description" content="Gewicht, Essen, Trinken und Schlaf – passend zu Ringzeit" />
 <meta name="theme-color" content="#0a0b0d" />
@@ -395,6 +395,10 @@ nav.tabs button[aria-current=page] svg { color: var(--ice); }
 .art .note { color: var(--frost); font-size: 14px; }
 .art .note b { color: var(--ice); }
 .prow small.wrap { white-space: normal; overflow: visible; text-overflow: clip; }
+/* Tagebuch: Eintrag antippen = Menge ändern */
+.fedit { background: none; border: 0; padding: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; position: relative; padding-right: 22px; }
+.fedit-hint { position: absolute; right: 2px; top: 1px; color: var(--mist); font-size: 13px; }
+.fedit:focus-visible { outline: 2px solid var(--ice); outline-offset: 3px; border-radius: 6px; }
 
 </style>
 </head>
@@ -3277,6 +3281,15 @@ In den letzten # Wochen hast du # kg pro Woche zugenommen – geplant war Halten
 In den letzten # Wochen hast du # kg pro Woche abgenommen – geplant war Halten. => Over the last # weeks you lost # kg per week – the plan was to maintain.
 In den letzten # Wochen hast du # kg pro Woche zugenommen – geplant waren # kg mehr. => Over the last # weeks you gained # kg per week – the plan was # kg more.
 In den letzten # Wochen hast du dein Gewicht gehalten – geplant waren # kg mehr. => Over the last # weeks you kept your weight – the plan was # kg more.
+Eintrag ändern => Edit entry
+Menge => Amount
+Mahlzeit => Meal
+Geändert => Changed
+Gelöscht => Deleted
+× so wie eingetragen => × as logged
+× Stück/Portion => × piece/serving
+Menge ändern: => Change amount:
+Menge ändern => Change amount
 `;
 /* ============ Ringwaage – Aufbau und Regeln: siehe KONZEPT.md ============
    Alle Daten bleiben im Speicher dieses Geräts (localStorage). Keine Konten, keine Server.
@@ -3284,7 +3297,7 @@ In den letzten # Wochen hast du dein Gewicht gehalten – geplant waren # kg meh
    unter 15 keine Gewichtsklassen-Karte, keine Tipps zum Abkochen, Entwässern oder Hungern vor dem Wiegen. */
 const APP_ID = "ringwaage";
 const APP_NAME = "Ringwaage";
-const APP_VER = "22.12.2026 20:19";
+const APP_VER = "22.12.2026 22:16";
 const LS = APP_ID + ".v1";
 
 /* Aktionen: jede Datei hängt ihre Knöpfe hier an – data-act="name" ruft A.name(v, heuteISO, name) */
@@ -3386,7 +3399,7 @@ const cNumStr = (x, lo, hi) => { const v = cNum(typeof x === "string" ? x.replac
 const cArr = (x, max = 5000) => (Array.isArray(x) ? x.slice(0, max) : []);
 const cObj = (x) => (x && typeof x === "object" && !Array.isArray(x) ? x : {});
 const cDays = (o, f) => { const r = {}; for (const [k, v] of Object.entries(cObj(o))) if (isDate(k)) { const c = f(v); if (c != null) r[k] = c; } return r; };
-function cFood(f) {
+function cFood(f, deep = true) {
   if (!f || typeof f !== "object") return null;
   const o = { n: cStr(f.n, 120), k: cNum(f.k, 0, 20000, 0), p: cNum(f.p, 0, 2000, 0) };
   if (f.kh != null) o.kh = cNum(f.kh, 0, 3000, null);
@@ -3400,6 +3413,8 @@ function cFood(f) {
   if (f.c != null) o.c = cStr(f.c, 80);
   if (f.off != null) o.off = String(f.off).replace(/\D/g, "").slice(0, 14);
   if (f.r != null) o.r = cTok(f.r);
+  // Herkunft eines Tagebuch-Eintrags (Lebensmittel je 100 g/Stück + Menge), damit sich die Menge später ändern lässt
+  if (deep && f.src && typeof f.src === "object") { const s = cFood(f.src, false); if (s) o.src = s; }
   if (Array.isArray(f.por)) o.por = f.por.slice(0, 10).filter((x) => Array.isArray(x)).map(([n, g]) => [cStr(n, 40), cNum(g, 0, 5000, 0)]);
   return cExtra(f, o);
 }
@@ -4554,7 +4569,7 @@ function viewFood() {
   for (const s of slots) {
     const items = list.filter((f) => f.s === s || (P().ramadan && s === "d" && f.s === "l"));
     h += `<div class="panel"><div class="row sp"><h2>${slotName(s)}</h2>${nums ? `<span class="mono sub">${n0(items.reduce((a, f) => a + (+f.k || 0), 0))} kcal</span>` : ""}</div>
-      ${items.length ? `<ul class="list">${items.map((f) => `<li><div class="grow">${esc(f.n)}${nums && (f.k || f.p) ? `<div class="sub small">${f.k ? n0(f.k) + " kcal" : ""}${macroTxt(f) ? " · " + macroTxt(f) : ""}</div>` : ""}</div><button class="x" data-act="delFood" data-v="${f.id}" aria-label="Löschen">×</button></li>`).join("")}</ul>` : `<div class="sub small">Noch nichts eingetragen.</div>`}
+      ${items.length ? `<ul class="list">${items.map((f) => `<li><button type="button" class="grow fedit" data-act="editFood" data-v="${f.id}" aria-label="Menge ändern: ${esc(f.n)}">${esc(f.n)}${nums && (f.k || f.p) ? `<div class="sub small">${f.k ? n0(f.k) + " kcal" : ""}${macroTxt(f) ? " · " + macroTxt(f) : ""}</div>` : ""}<span class="fedit-hint" aria-hidden="true">✎</span></button><button class="x" data-act="delFood" data-v="${f.id}" aria-label="Löschen">×</button></li>`).join("")}</ul>` : `<div class="sub small">Noch nichts eingetragen.</div>`}
       <button class="btn sm sec" style="margin-top:10px" data-act="addFood" data-v="${s}">+ Hinzufügen</button></div>`;
   }
   if (!nums) h += `<div class="note">${adult() ? "Du hast „ohne Zahlen“ gewählt" : "Bis 18 zählt Ringwaage keine Kalorien"}: Hier hältst du nur fest, was und wann du isst. Regelmäßig und genug essen ist das Ziel.</div>`;
@@ -4669,8 +4684,58 @@ function basketAmount(i, raw) {
 }
 function logItems(items, slot, d) {
   const nums = showNums();
-  for (const it of items) { const m = itemMac(it); addFood(d, { s: slot, n: itemLabel(it).slice(0, 80), k: nums ? Math.round(m.k) : 0, p: nums ? r1(m.p) : 0, ...(nums && m.kh != null ? { kh: r1(m.kh), fe: r1(m.fe) } : {}) }); }
+  for (const it of items) addFood(d, { s: slot, ...entryOf(it, nums) });
 }
+/* Tagebuch-Eintrag aus einer Zutat mit Menge; src merkt sich Lebensmittel und Menge für späteres Ändern */
+function entryOf(it, nums = showNums()) {
+  const m = itemMac(it), src = { n: it.n, k: it.k, p: it.p, kh: it.kh, fe: it.fe, unit: !!it.unit, ml: !!it.ml, a: it.a, ...(it.pn ? { cnt: it.cnt, pn: it.pn } : {}) };
+  return { n: itemLabel(it).slice(0, 80), k: nums ? Math.round(m.k) : 0, p: nums ? r1(m.p) : 0, ...(nums && m.kh != null ? { kh: r1(m.kh), fe: r1(m.fe) } : {}), src };
+}
+/* ----- Menge eines Eintrags nachträglich ändern -----
+   Mit src (neue Einträge aus der Suche): Menge in g/ml, Stück oder Portionen wie beim Eintragen.
+   Ohne src (ältere, frei eingetragene, Gerichte, Plan): als Vielfaches des Eintrags (1 = so wie eingetragen). */
+function editBase(f) {
+  if (f.src) return f.src;
+  return { n: f.n, k: f.k || 0, p: f.p || 0, kh: f.kh, fe: f.fe, unit: true, a: 1, whole: true };
+}
+function editItem(b, amt) {
+  if (b.pn) { const w = b.a / (b.cnt || 1); return { ...b, a: amt * w, cnt: amt }; }
+  return { ...b, a: amt };
+}
+const editAmt = (b) => (b.pn ? b.cnt : b.a);
+const editUnit = (b) => (b.whole ? "× so wie eingetragen" : b.pn ? `× ${b.pn}` : b.unit ? "× Stück/Portion" : b.ml ? "ml" : "g");
+A.editFood = (v, t) => {
+  const d = ui.day || t, f = foodOf(d).find((x) => x.id === v); if (!f) return;
+  const b = editBase(f), nums = showNums(), a = editAmt(b), step = b.unit || b.pn ? [0.5, 1, 1.5, 2] : null;
+  ui.sheet = { kind: "html", title: "Eintrag ändern", ctx: { id: v, d, b }, html: `<div class="sub" style="margin-bottom:10px">${esc(b.whole ? f.n : b.n)}</div>
+    <span class="lab">Menge</span><div class="row" style="gap:8px;align-items:center"><input id="eAmt" inputmode="decimal" value="${fmtAmt(a)}" style="max-width:120px" aria-label="Menge"><span class="sub">${esc(editUnit(b))}</span></div>
+    ${step ? `<div class="chips" style="margin-top:8px">${step.map((x) => `<button type="button" class="chip" data-act="eSet" data-v="${x}">${fmtAmt(x)}</button>`).join("")}</div>` : `<div class="chips" style="margin-top:8px">${[0.5, 0.75, 1.25, 1.5].map((x) => `<button type="button" class="chip" data-act="eMul" data-v="${x}">× ${{ 0.5: "½", 0.75: "¾", 1.25: "1¼", 1.5: "1½" }[x]}</button>`).join("")}</div>`}
+    ${nums ? `<div class="sub mono" id="ePrev" style="margin-top:10px"></div>` : ""}
+    <span class="lab" style="margin-top:12px">Mahlzeit</span><select id="eSlot">${(P().ramadan ? ["b", "d", "s"] : ["b", "l", "d", "s"]).map((s) => `<option value="${s}" ${s === f.s || (P().ramadan && s === "d" && f.s === "l") ? "selected" : ""}>${slotName(s)}</option>`).join("")}</select>
+    <div class="acts"><button class="btn" data-act="eSave">Speichern</button><button class="btn sec" data-act="eDel">Löschen</button></div>` };
+  render(); ePreview(); const el = document.getElementById("eAmt"); if (el) el.addEventListener("input", ePreview);
+};
+function eCalc() {
+  const c = ui.sheet && ui.sheet.ctx, a = num((document.getElementById("eAmt") || {}).value);
+  if (!c || !c.b || !(a > 0) || a > 5000) return null;
+  const it = editItem(c.b, a);
+  return { a, it, mac: itemMac(it) };
+}
+function ePreview() { const el = document.getElementById("ePrev"), c = eCalc(); if (el) el.textContent = c ? `${n0(c.mac.k)} kcal · ${macroTxt(c.mac)}` : "Bitte eine Menge eingeben."; }
+A.eSet = (v) => { const el = document.getElementById("eAmt"); if (el) { el.value = fmtAmt(+v); ePreview(); } };
+A.eMul = (v) => { const el = document.getElementById("eAmt"), a = num(el && el.value) || 1; el.value = fmtAmt(Math.round(a * +v * 100) / 100); ePreview(); };
+A.eSave = () => {
+  const c = eCalc(), ctx = ui.sheet.ctx; if (!c) return toast("Bitte eine Menge eingeben.");
+  const list = foodOf(ctx.d), i = list.findIndex((x) => x.id === ctx.id); if (i < 0) return closePicker();
+  const old = list[i], nums = showNums(), slot = (document.getElementById("eSlot") || {}).value || old.s;
+  let nu;
+  if (ctx.b.whole) {
+    const m = c.mac, base = old.n.replace(/^\d+(?:[.,]\d+)? × /, "");
+    nu = { ...old, n: (c.a === 1 ? base : `${fmtAmt(c.a)} × ${base}`).slice(0, 80), k: nums ? Math.round(m.k) : 0, p: nums ? r1(m.p) : 0, ...(m.kh != null ? { kh: r1(m.kh), fe: r1(m.fe) } : {}), src: { ...ctx.b, a: c.a } };
+  } else nu = { ...old, ...entryOf(c.it, nums) };
+  nu.s = slot; list[i] = nu; S.food[ctx.d] = list; foodChanged(ctx.d); save(); closePicker("Geändert");
+};
+A.eDel = (v, t) => { const ctx = ui.sheet.ctx; ui.sheet = null; A.delFood(ctx.id, ctx.d); toast("Gelöscht"); };
 const closePicker = (msg) => { ui.sheet = null; ui.pick = null; ui.basket = []; if (msg) toast(msg); render(); };
 
 /* Aktionen */
@@ -4727,7 +4792,7 @@ A.logRecipe = (v, t) => {
   closePicker("Eingetragen");
 };
 A.quickRecent = (v, t) => {
-  const f = ui.sheet.ctx.recent[+v]; addFood(ui.day || t, { s: ui.sheet.ctx.slot, n: f.n, k: f.k || 0, p: f.p || 0, ...(f.kh != null ? { kh: f.kh, fe: f.fe } : {}) }); closePicker();
+  const f = ui.sheet.ctx.recent[+v]; addFood(ui.day || t, { s: ui.sheet.ctx.slot, n: f.n, k: f.k || 0, p: f.p || 0, ...(f.kh != null ? { kh: f.kh, fe: f.fe } : {}), ...(f.src ? { src: f.src } : {}) }); closePicker();
 };
 A.quickPlan = (v, t) => {
   const [di, j] = v.split("|").map(Number), x = S.plan.days[di][j], info = slotInfo(x, dayFactor(S.plan.days[di])), nums = showNums();

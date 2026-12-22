@@ -377,3 +377,7 @@ nav.tabs button[aria-current=page] svg { color: var(--ice); }
 .art .note { color: var(--frost); font-size: 14px; }
 .art .note b { color: var(--ice); }
 .prow small.wrap { white-space: normal; overflow: visible; text-overflow: clip; }
+/* Tagebuch: Eintrag antippen = Menge ändern */
+.fedit { background: none; border: 0; padding: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; position: relative; padding-right: 22px; }
+.fedit-hint { position: absolute; right: 2px; top: 1px; color: var(--mist); font-size: 13px; }
+.fedit:focus-visible { outline: 2px solid var(--ice); outline-offset: 3px; border-radius: 6px; }

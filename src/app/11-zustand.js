@@ -26,7 +26,7 @@ const cNumStr = (x, lo, hi) => { const v = cNum(typeof x === "string" ? x.replac
 const cArr = (x, max = 5000) => (Array.isArray(x) ? x.slice(0, max) : []);
 const cObj = (x) => (x && typeof x === "object" && !Array.isArray(x) ? x : {});
 const cDays = (o, f) => { const r = {}; for (const [k, v] of Object.entries(cObj(o))) if (isDate(k)) { const c = f(v); if (c != null) r[k] = c; } return r; };
-function cFood(f) {
+function cFood(f, deep = true) {
   if (!f || typeof f !== "object") return null;
   const o = { n: cStr(f.n, 120), k: cNum(f.k, 0, 20000, 0), p: cNum(f.p, 0, 2000, 0) };
   if (f.kh != null) o.kh = cNum(f.kh, 0, 3000, null);
@@ -40,6 +40,8 @@ function cFood(f) {
   if (f.c != null) o.c = cStr(f.c, 80);
   if (f.off != null) o.off = String(f.off).replace(/\D/g, "").slice(0, 14);
   if (f.r != null) o.r = cTok(f.r);
+  // Herkunft eines Tagebuch-Eintrags (Lebensmittel je 100 g/Stück + Menge), damit sich die Menge später ändern lässt
+  if (deep && f.src && typeof f.src === "object") { const s = cFood(f.src, false); if (s) o.src = s; }
   if (Array.isArray(f.por)) o.por = f.por.slice(0, 10).filter((x) => Array.isArray(x)).map(([n, g]) => [cStr(n, 40), cNum(g, 0, 5000, 0)]);
   return cExtra(f, o);
 }

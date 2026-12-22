@@ -12,7 +12,7 @@ function viewFood() {
   for (const s of slots) {
     const items = list.filter((f) => f.s === s || (P().ramadan && s === "d" && f.s === "l"));
     h += `<div class="panel"><div class="row sp"><h2>${slotName(s)}</h2>${nums ? `<span class="mono sub">${n0(items.reduce((a, f) => a + (+f.k || 0), 0))} kcal</span>` : ""}</div>
-      ${items.length ? `<ul class="list">${items.map((f) => `<li><div class="grow">${esc(f.n)}${nums && (f.k || f.p) ? `<div class="sub small">${f.k ? n0(f.k) + " kcal" : ""}${macroTxt(f) ? " · " + macroTxt(f) : ""}</div>` : ""}</div><button class="x" data-act="delFood" data-v="${f.id}" aria-label="Löschen">×</button></li>`).join("")}</ul>` : `<div class="sub small">Noch nichts eingetragen.</div>`}
+      ${items.length ? `<ul class="list">${items.map((f) => `<li><button type="button" class="grow fedit" data-act="editFood" data-v="${f.id}" aria-label="Menge ändern: ${esc(f.n)}">${esc(f.n)}${nums && (f.k || f.p) ? `<div class="sub small">${f.k ? n0(f.k) + " kcal" : ""}${macroTxt(f) ? " · " + macroTxt(f) : ""}</div>` : ""}<span class="fedit-hint" aria-hidden="true">✎</span></button><button class="x" data-act="delFood" data-v="${f.id}" aria-label="Löschen">×</button></li>`).join("")}</ul>` : `<div class="sub small">Noch nichts eingetragen.</div>`}
       <button class="btn sm sec" style="margin-top:10px" data-act="addFood" data-v="${s}">+ Hinzufügen</button></div>`;
   }
   if (!nums) h += `<div class="note">${adult() ? "Du hast „ohne Zahlen“ gewählt" : "Bis 18 zählt Ringwaage keine Kalorien"}: Hier hältst du nur fest, was und wann du isst. Regelmäßig und genug essen ist das Ziel.</div>`;
@@ -127,8 +127,58 @@ function basketAmount(i, raw) {
 }
 function logItems(items, slot, d) {
   const nums = showNums();
-  for (const it of items) { const m = itemMac(it); addFood(d, { s: slot, n: itemLabel(it).slice(0, 80), k: nums ? Math.round(m.k) : 0, p: nums ? r1(m.p) : 0, ...(nums && m.kh != null ? { kh: r1(m.kh), fe: r1(m.fe) } : {}) }); }
+  for (const it of items) addFood(d, { s: slot, ...entryOf(it, nums) });
 }
+/* Tagebuch-Eintrag aus einer Zutat mit Menge; src merkt sich Lebensmittel und Menge für späteres Ändern */
+function entryOf(it, nums = showNums()) {
+  const m = itemMac(it), src = { n: it.n, k: it.k, p: it.p, kh: it.kh, fe: it.fe, unit: !!it.unit, ml: !!it.ml, a: it.a, ...(it.pn ? { cnt: it.cnt, pn: it.pn } : {}) };
+  return { n: itemLabel(it).slice(0, 80), k: nums ? Math.round(m.k) : 0, p: nums ? r1(m.p) : 0, ...(nums && m.kh != null ? { kh: r1(m.kh), fe: r1(m.fe) } : {}), src };
+}
+/* ----- Menge eines Eintrags nachträglich ändern -----
+   Mit src (neue Einträge aus der Suche): Menge in g/ml, Stück oder Portionen wie beim Eintragen.
+   Ohne src (ältere, frei eingetragene, Gerichte, Plan): als Vielfaches des Eintrags (1 = so wie eingetragen). */
+function editBase(f) {
+  if (f.src) return f.src;
+  return { n: f.n, k: f.k || 0, p: f.p || 0, kh: f.kh, fe: f.fe, unit: true, a: 1, whole: true };
+}
+function editItem(b, amt) {
+  if (b.pn) { const w = b.a / (b.cnt || 1); return { ...b, a: amt * w, cnt: amt }; }
+  return { ...b, a: amt };
+}
+const editAmt = (b) => (b.pn ? b.cnt : b.a);
+const editUnit = (b) => (b.whole ? "× so wie eingetragen" : b.pn ? `× ${b.pn}` : b.unit ? "× Stück/Portion" : b.ml ? "ml" : "g");
+A.editFood = (v, t) => {
+  const d = ui.day || t, f = foodOf(d).find((x) => x.id === v); if (!f) return;
+  const b = editBase(f), nums = showNums(), a = editAmt(b), step = b.unit || b.pn ? [0.5, 1, 1.5, 2] : null;
+  ui.sheet = { kind: "html", title: "Eintrag ändern", ctx: { id: v, d, b }, html: `<div class="sub" style="margin-bottom:10px">${esc(b.whole ? f.n : b.n)}</div>
+    <span class="lab">Menge</span><div class="row" style="gap:8px;align-items:center"><input id="eAmt" inputmode="decimal" value="${fmtAmt(a)}" style="max-width:120px" aria-label="Menge"><span class="sub">${esc(editUnit(b))}</span></div>
+    ${step ? `<div class="chips" style="margin-top:8px">${step.map((x) => `<button type="button" class="chip" data-act="eSet" data-v="${x}">${fmtAmt(x)}</button>`).join("")}</div>` : `<div class="chips" style="margin-top:8px">${[0.5, 0.75, 1.25, 1.5].map((x) => `<button type="button" class="chip" data-act="eMul" data-v="${x}">× ${{ 0.5: "½", 0.75: "¾", 1.25: "1¼", 1.5: "1½" }[x]}</button>`).join("")}</div>`}
+    ${nums ? `<div class="sub mono" id="ePrev" style="margin-top:10px"></div>` : ""}
+    <span class="lab" style="margin-top:12px">Mahlzeit</span><select id="eSlot">${(P().ramadan ? ["b", "d", "s"] : ["b", "l", "d", "s"]).map((s) => `<option value="${s}" ${s === f.s || (P().ramadan && s === "d" && f.s === "l") ? "selected" : ""}>${slotName(s)}</option>`).join("")}</select>
+    <div class="acts"><button class="btn" data-act="eSave">Speichern</button><button class="btn sec" data-act="eDel">Löschen</button></div>` };
+  render(); ePreview(); const el = document.getElementById("eAmt"); if (el) el.addEventListener("input", ePreview);
+};
+function eCalc() {
+  const c = ui.sheet && ui.sheet.ctx, a = num((document.getElementById("eAmt") || {}).value);
+  if (!c || !c.b || !(a > 0) || a > 5000) return null;
+  const it = editItem(c.b, a);
+  return { a, it, mac: itemMac(it) };
+}
+function ePreview() { const el = document.getElementById("ePrev"), c = eCalc(); if (el) el.textContent = c ? `${n0(c.mac.k)} kcal · ${macroTxt(c.mac)}` : "Bitte eine Menge eingeben."; }
+A.eSet = (v) => { const el = document.getElementById("eAmt"); if (el) { el.value = fmtAmt(+v); ePreview(); } };
+A.eMul = (v) => { const el = document.getElementById("eAmt"), a = num(el && el.value) || 1; el.value = fmtAmt(Math.round(a * +v * 100) / 100); ePreview(); };
+A.eSave = () => {
+  const c = eCalc(), ctx = ui.sheet.ctx; if (!c) return toast("Bitte eine Menge eingeben.");
+  const list = foodOf(ctx.d), i = list.findIndex((x) => x.id === ctx.id); if (i < 0) return closePicker();
+  const old = list[i], nums = showNums(), slot = (document.getElementById("eSlot") || {}).value || old.s;
+  let nu;
+  if (ctx.b.whole) {
+    const m = c.mac, base = old.n.replace(/^\d+(?:[.,]\d+)? × /, "");
+    nu = { ...old, n: (c.a === 1 ? base : `${fmtAmt(c.a)} × ${base}`).slice(0, 80), k: nums ? Math.round(m.k) : 0, p: nums ? r1(m.p) : 0, ...(m.kh != null ? { kh: r1(m.kh), fe: r1(m.fe) } : {}), src: { ...ctx.b, a: c.a } };
+  } else nu = { ...old, ...entryOf(c.it, nums) };
+  nu.s = slot; list[i] = nu; S.food[ctx.d] = list; foodChanged(ctx.d); save(); closePicker("Geändert");
+};
+A.eDel = (v, t) => { const ctx = ui.sheet.ctx; ui.sheet = null; A.delFood(ctx.id, ctx.d); toast("Gelöscht"); };
 const closePicker = (msg) => { ui.sheet = null; ui.pick = null; ui.basket = []; if (msg) toast(msg); render(); };
 
 /* Aktionen */
@@ -185,7 +235,7 @@ A.logRecipe = (v, t) => {
   closePicker("Eingetragen");
 };
 A.quickRecent = (v, t) => {
-  const f = ui.sheet.ctx.recent[+v]; addFood(ui.day || t, { s: ui.sheet.ctx.slot, n: f.n, k: f.k || 0, p: f.p || 0, ...(f.kh != null ? { kh: f.kh, fe: f.fe } : {}) }); closePicker();
+  const f = ui.sheet.ctx.recent[+v]; addFood(ui.day || t, { s: ui.sheet.ctx.slot, n: f.n, k: f.k || 0, p: f.p || 0, ...(f.kh != null ? { kh: f.kh, fe: f.fe } : {}), ...(f.src ? { src: f.src } : {}) }); closePicker();
 };
 A.quickPlan = (v, t) => {
   const [di, j] = v.split("|").map(Number), x = S.plan.days[di][j], info = slotInfo(x, dayFactor(S.plan.days[di])), nums = showNums();

@@ -820,4 +820,13 @@ In den letzten # Wochen hast du # kg pro Woche zugenommen – geplant war Halten
 In den letzten # Wochen hast du # kg pro Woche abgenommen – geplant war Halten. => Over the last # weeks you lost # kg per week – the plan was to maintain.
 In den letzten # Wochen hast du # kg pro Woche zugenommen – geplant waren # kg mehr. => Over the last # weeks you gained # kg per week – the plan was # kg more.
 In den letzten # Wochen hast du dein Gewicht gehalten – geplant waren # kg mehr. => Over the last # weeks you kept your weight – the plan was # kg more.
+Eintrag ändern => Edit entry
+Menge => Amount
+Mahlzeit => Meal
+Geändert => Changed
+Gelöscht => Deleted
+× so wie eingetragen => × as logged
+× Stück/Portion => × piece/serving
+Menge ändern: => Change amount:
+Menge ändern => Change amount
 `;
