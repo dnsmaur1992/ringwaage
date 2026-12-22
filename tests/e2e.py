@@ -57,15 +57,21 @@ async def main():
     await pg.click('[data-act=addFood][data-v=d]'); await pg.click('details summary'); await pg.fill('#fN', 'Eigene Suppe'); await pg.fill('#fP', '20'); await pg.fill('#fKH', '40'); await pg.fill('#fF', '10'); await pg.check('#fSave'); await pg.click('[data-act=saveFood]')
     fr = await pg.evaluate("foodOf(iso(today())).find(f=>f.n==='Eigene Suppe')"); assert fr['k'] == 330 and fr['kh'] == 40 and fr['fe'] == 10, fr
     await shot('03-essen')
-    # Menge nachträglich ändern: Frischkäse 200 g → 300 g (kcal ×1,5), Suppe (frei eingetragen) × 2, Mahlzeit wechseln
+    # Eintrag nachträglich ändern – derselbe Dialog wie beim Eintragen: Frischkäse 200 g → 300 g, Maiswaffeln 5 → 3 Stück, freie Suppe neu
     fid = await pg.evaluate("foodOf(iso(today())).find(f=>f.n.startsWith('Körniger')).id")
-    await pg.click(f'[data-act=editFood][data-v="{fid}"]'); await pg.fill('#eAmt', '300'); await shot('03b-menge-aendern'); await pg.click('[data-act=eSave]')
-    fr = await pg.evaluate(f"foodOf(iso(today())).find(f=>f.id==='{fid}')"); assert fr['k'] == 270 and fr['n'] == 'Körniger Frischkäse (Hüttenkäse) (300 g)', fr
+    await pg.click(f'[data-act=editFood][data-v="{fid}"]')
+    assert await pg.input_value('#fAmt') == '200' and await pg.input_value('#fUnit') == 'g'
+    await pg.fill('#fAmt', '300'); await pg.dispatch_event('#fAmt', 'input'); await shot('03b-eintrag-aendern'); await pg.click('[data-act=addPicked]')
+    fr = await pg.evaluate(f"foodOf(iso(today())).find(f=>f.id==='{fid}')"); assert fr['k'] == 270 and fr['n'] == 'Körniger Frischkäse (Hüttenkäse) (300 g)' and fr['s'] == 'b', fr
+    mid = await pg.evaluate("foodOf(iso(today())).find(f=>f.n.includes('Maiswaffel')).id")
+    await pg.click(f'[data-act=editFood][data-v="{mid}"]'); assert await pg.input_value('#fAmt') == '5'
+    await pg.fill('#fAmt', '3'); await pg.click('[data-act=addPicked]')
+    fr = await pg.evaluate(f"foodOf(iso(today())).find(f=>f.id==='{mid}')"); assert fr['n'] == '3 × Maiswaffel' and fr['k'] == 86, fr
     sid = await pg.evaluate("foodOf(iso(today())).find(f=>f.n==='Eigene Suppe').id")
-    await pg.click(f'[data-act=editFood][data-v="{sid}"]'); await pg.click('[data-act=eSet][data-v="2"]'); await pg.select_option('#eSlot', 's'); await pg.click('[data-act=eSave]')
-    fr = await pg.evaluate(f"foodOf(iso(today())).find(f=>f.id==='{sid}')"); assert fr['k'] == 660 and fr['n'] == '2 × Eigene Suppe' and fr['s'] == 's', fr
-    await pg.click(f'[data-act=editFood][data-v="{sid}"]'); await pg.click('[data-act=eSet][data-v="1"]'); await pg.click('[data-act=eSave]')
-    fr = await pg.evaluate(f"foodOf(iso(today())).find(f=>f.id==='{sid}')"); assert fr['k'] == 330 and fr['n'] == 'Eigene Suppe', fr
+    await pg.click(f'[data-act=editFood][data-v="{sid}"]'); assert await pg.input_value('#fN') == 'Eigene Suppe' and await pg.input_value('#fK') == '330'
+    await pg.fill('#fK', '400'); await pg.click('[data-act=saveFood]')
+    fr = await pg.evaluate(f"foodOf(iso(today())).find(f=>f.id==='{sid}')"); assert fr['k'] == 400 and fr['s'] == 'd', fr
+    n = await pg.evaluate("foodOf(iso(today())).length"); assert n == 5, n
     rt = await pg.evaluate("JSON.stringify(hydrate(JSON.parse(JSON.stringify(S))).food[iso(today())].find(f=>f.n.startsWith('Körniger')).src)"); assert '"a":300' in rt, rt
     await pg.click('[data-tab=plan]'); await pg.click('[data-act=planDay][data-v="1"]'); await shot('04-plan-ohne-kochen')
     await pg.click('[data-act=cookDay][data-v="1|2"]'); assert await pg.evaluate('P().cook[1]') == 2

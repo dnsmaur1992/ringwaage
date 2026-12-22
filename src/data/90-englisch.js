@@ -825,8 +825,6 @@ Menge => Amount
 Mahlzeit => Meal
 Geändert => Changed
 Gelöscht => Deleted
-× so wie eingetragen => × as logged
-× Stück/Portion => × piece/serving
-Menge ändern: => Change amount:
 Menge ändern => Change amount
+Eintrag löschen => Delete entry
 `;
