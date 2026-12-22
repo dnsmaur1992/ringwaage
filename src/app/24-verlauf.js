@@ -106,12 +106,27 @@ function needPanel() {
   let own;
   if (ad && ad.ok) own = `<div class="kv" style="margin-top:8px"><span>Aus deinen Daten geschätzt</span><span class="mono">rund ${n0(ad.tdee)} kcal</span></div>
     <div class="sub small">Aus 14 vollständig erfassten Tagen (${fmtDM(ad.from)} – ${fmtDM(ad.to)}): Ø ${n0(ad.avg)} kcal gegessen, ${ad.nW} Wiegungen, Gewicht ${ad.slope <= 0 ? "−" : "+"}${nf(Math.abs(ad.slope), 2)} kg pro Woche.</div>
-    <div class="note">Grobe Schätzung, keine Messung. Vergessene Einträge und kurzfristige Gewichtsschwankungen (Wasser, Salz, Verdauung) können sie deutlich verzerren; umgerechnet wird vereinfacht mit 7.700 kcal pro kg. Deine Zielwerte ändert Ringwaage dadurch nicht.</div>`;
+    <div class="note">Grobe Schätzung, keine Messung. Vergessene Einträge und kurzfristige Gewichtsschwankungen (Wasser, Salz, Verdauung) können sie deutlich verzerren; umgerechnet wird vereinfacht mit 7.700 kcal pro kg. Ringwaage gleicht damit dein Tagesziel automatisch nach (siehe unten).</div>`;
   else {
     const miss = !ad ? "" : ad.why === "days" ? `Dafür fehlen noch vollständig erfasste Tage am Stück: ${ad.run} von 14. Hake im Tagebuch vergangene Tage ab, an denen du alles eingetragen hast.`
       : ad.why === "weights" ? `14 vollständige Tage sind da (${fmtDM(ad.from)} – ${fmtDM(ad.to)}), aber zu wenige Wiegungen: ${ad.nW} von mindestens 6, davon je 2 in den ersten und letzten 4 Tagen.`
       : `Aus ${fmtDM(ad.from)} – ${fmtDM(ad.to)} ergibt sich kein plausibler Wert (rund ${n0(ad.tdee)} kcal). Wahrscheinlich fehlen Einträge oder das Gewicht schwankte stark – darum zeigt Ringwaage keine Zahl.`;
     own = `<div class="sub small" style="margin-top:8px">Eine Schätzung aus deinen eigenen Daten gibt es, sobald 14 Tage am Stück vollständig erfasst sind und du in dieser Zeit mindestens 6-mal gewogen hast.</div>${miss ? `<div class="note">${miss}</div>` : ""}`;
   }
-  return `<div class="panel" id="needPanel"><h2>Dein Bedarf</h2><div class="kv"><span>Formel-Schätzung (Grundumsatz × Alltag + Training)</span><span class="mono">${n0(e.need[0])}–${n0(e.need[1])} kcal</span></div>${own}</div>`;
+  const raw = energy(P(), iso(today()), true), k = adjK(), log = (S.adj && S.adj.log) || [], note = S.adj && S.adj.note;
+  const adjH = `<h3 style="margin-top:16px">Automatische Korrektur</h3>
+    <div class="kv"><span>Korrektur deines Tagesziels</span><span class="mono">${k ? `${k > 0 ? "+" : "−"}${n0(Math.abs(k))} kcal` : "keine"}</span></div>
+    <div class="sub small">Formeln liegen oft daneben, Trainingsverbrauch wird gern überschätzt und Gegessenes unterschätzt. Darum vergleicht Ringwaage jede Woche, wie sich dein 7-Tage-Schnitt wirklich entwickelt, mit deinem Ziel – und passt das Tagesziel in kleinen Schritten an (höchstens ±150 kcal alle 2 Wochen, insgesamt −600 bis +500 kcal). Sind 14 Tage vollständig erfasst, nimmt sie deine eigenen Daten. Unter den Grundumsatz geht das Ziel nie.</div>
+    ${note && sinceDays(note.d) <= 14 ? `<div class="note gold">Dein Gewicht sinkt langsamer als geplant, laut Tagebuch lagst du aber im Schnitt bei ${n0(note.avg)} kcal – über deinem Ziel. Darum senkt Ringwaage das Ziel nicht weiter. Versuch zuerst, öfter in der Zielspanne zu landen.</div>` : ""}
+    ${log.length ? `<div class="adjlog">${log.slice(0, 6).map((l) => `<div class="kv"><span><span class="mono">${fmtDM(l.d)}</span> <span>${esc(adjText(l))}</span></span><span class="mono">${l.dk > 0 ? "+" : l.dk < 0 ? "−" : ""}${n0(Math.abs(l.dk))}</span></div>`).join("")}</div>` : `<div class="sub small" style="margin-top:6px">Noch keine Anpassung. Die erste kommt frühestens 3 Wochen nach dem Start bzw. einem neuen Ziel und braucht mindestens 8 Wiegungen in dieser Zeit.</div>`}
+    ${k ? `<button class="btn sm sec" style="margin-top:10px" data-act="adjReset">Korrektur zurücksetzen</button>` : ""}`;
+  return `<div class="panel" id="needPanel"><h2>Dein Bedarf</h2><div class="kv"><span>Formel-Schätzung (Grundumsatz × Alltag + Training)</span><span class="mono">${n0(raw.need[0])}–${n0(raw.need[1])} kcal</span></div>${k ? `<div class="kv"><span>Mit Korrektur</span><span class="mono">${n0(e.need[0])}–${n0(e.need[1])} kcal</span></div>` : ""}${own}${adjH}</div>`;
 }
+A.adjReset = () => ask("Korrektur zurücksetzen? Dein Tagesziel richtet sich dann wieder nur nach der Formel. Ringwaage passt es danach wieder automatisch an.", "Zurücksetzen", () => { adjReset(); save(); render(); });
+function adjNoteToday() {
+  const l = S.adj && !S.adj.seen && S.adj.log && S.adj.log[0];
+  if (!l || l.why === "reset" || sinceDays(l.d) > 10) return "";
+  return `<div class="panel gold"><h3>Tagesziel angepasst: ${l.dk > 0 ? "+" : "−"}${n0(Math.abs(l.dk))} kcal</h3><div class="sub">${esc(adjText(l))} ${l.dk < 0 ? "Darum ist dein Ziel jetzt etwas niedriger." : "Darum darfst du jetzt etwas mehr essen."} Das ist normal: Jeder Körper verbraucht etwas anders, als die Formel schätzt.</div><div class="acts"><button class="btn sm" data-act="adjSeen">Verstanden</button><button class="btn sm ghost" data-act="adjInfo">Mehr dazu</button></div></div>`;
+}
+A.adjSeen = () => { if (S.adj) S.adj.seen = true; save(); render(); };
+A.adjInfo = () => { if (S.adj) S.adj.seen = true; save(); ui.tab = "stats"; render(); const el = document.getElementById("needPanel"); if (el) el.scrollIntoView({ block: "start" }); };

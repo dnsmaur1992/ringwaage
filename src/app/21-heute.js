@@ -1,12 +1,13 @@
 /* ----- Heute ----- */
 function viewToday() {
+  autoAdjust();
   // ausgewählter Tag (Wochenleiste wie in Ringzeit); Standard ist heute
   const T0 = iso(today()), t = ui.dayT || T0, isT = t === T0, fut = t > T0, dayLbl = isT ? "heute" : `am ${fmtD(t)}`;
   const p = P(), lw = lastW(), tr = trendAt(t), sl = slope(21), e = showNums() ? energy(P(), t) : null, cp = classPath();
   const todayW = S.weights.find((w) => w.date === t);
   let h = weekStrip(t);
   // Figur-Karte wie in Ringzeit (nur für heute), darunter die Tachonadel
-  if (isT) h += figCard() + rzStaleNote() + backupNote() + seasonNote();
+  if (isT) h += figCard() + adjNoteToday() + rzStaleNote() + backupNote() + seasonNote();
   // Essen & Energie – oben, weil Kalorienzählen der Kern ist: Waagen-Skala mit Zielbereich
   const slots = P().ramadan ? ["b", "d", "s"] : ["b", "l", "d", "s"];
   const quick = `<div class="quick ${slots.length === 3 ? "q3" : ""}">${slots.map((s) => `<button type="button" data-act="quickAdd" data-v="${s}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${SLOT_ICO[s]}</svg>${P().ramadan ? slotName(s) : { b: "Frühstück", l: "Mittag", d: "Abend", s: "Snack" }[s]}</button>`).join("")}</div>`;
@@ -16,7 +17,7 @@ function viewToday() {
       <div class="dial-read"><div class="big">${n0(k)}</div><div class="sub">kcal ${dayLbl} gegessen</div></div>
       <div class="stats3"><div><b>${n0(e.tgt[0])}–${n0(e.tgt[1])}</b><span>Ziel</span></div>
         <div><b>${rest[1] <= 0 ? "erreicht" : rest[0] <= 0 ? `bis ${n0(rest[1])}` : `${n0(rest[0])}–${n0(rest[1])}`}</b><span>${rest[1] <= 0 ? "Zielspanne" : "noch offen"}</span></div>
-        <div data-act="help" data-v="trainkcal" style="cursor:pointer"><b>${e.actual ? (e.train ? `ca. +${n0(e.trainLo)}–${n0(e.trainHi)}` : "–") : `ca. +${n0(e.train)}`}</b><span>${e.actual ? "Training geschätzt" : e.pending ? "Training noch nicht abgeglichen (Ø)" : "Training geschätzt (Ø)"} ⓘ</span></div></div>
+        <div data-act="help" data-v="trainkcal" style="cursor:pointer"><b>${e.actual ? (e.train ? `ca. +${n0(r50(e.trainLo * e.share))}–${n0(r50(e.trainHi * e.share))}` : "–") : `ca. +${n0(r50(e.train * e.share))}`}</b><span>${e.share < 1 ? "Training, halb gezählt" : e.actual ? "Training geschätzt" : e.pending ? "Training noch nicht abgeglichen (Ø)" : "Training geschätzt (Ø)"} ⓘ</span></div></div>
       ${[["Eiweiß", mc.p, e.prot, "var(--sea)"], ["Kohlenhydrate", mc.kh, e.carb, "var(--ice)"], ["Fett", mc.fe, e.fat, "var(--ember)"]].map(([l, v, g, c]) => { if (!g) return ""; const max = g[1] * 1.15; return `<div class="mac"><div class="row sp small"><span class="sub">${l}</span><span class="mono">${n0(v)} / ${n0(g[0])}–${n0(g[1])} g</span></div><div class="mbar"><span class="zone" style="left:${((g[0] / max) * 100).toFixed(1)}%;width:${(((g[1] - g[0]) / max) * 100).toFixed(1)}%"></span><i style="width:${Math.min(100, (v / max) * 100).toFixed(1)}%;background:${c}"></i></div></div>`; }).join("")}
       ${quick}<div class="row sp" style="margin-top:10px">${wLink("bedarf", "Warum diese Zahl? ›")}${wLink("rund", "Essen rund ums Training ›")}</div></section>`;
   } else h += `<section class="hero"><div class="row sp"><h2>Essen ${dayLbl}</h2><button class="btn sm sec" data-tab="food">Tagebuch</button></div><div class="sub">${foodOf(t).length ? `${foodOf(t).length} Einträge` : "Noch nichts eingetragen."}</div>${quick}</section>`;

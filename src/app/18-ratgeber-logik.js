@@ -55,7 +55,7 @@ const wArt = (k) => WISSEN.find((w) => w.k === k);
 const wWords = (w) => (w.de.secs.map((s) => s.join(" ")).join(" ") + " " + w.de.you).split(/\s+/).length;
 const wMin = (w) => Math.max(1, Math.round(wWords(w) / 180));
 /* bei Essstörung keine Artikel über Kalorien, Abnehmen und Gewichtmachen */
-const W_ED_HIDE = ["bedarf", "neat", "schritte", "abnehmen", "turnier"];
+const W_ED_HIDE = ["kalorien", "bedarf", "neat", "schritte", "abnehmen", "turnier"];
 const wVisible = (w, p = P()) => !((p.health || []).includes("ed") && W_ED_HIDE.includes(w.k));
 const wSeen = (k) => !!(S.wseen && S.wseen[k]);
 function wMark(k) { if (!S.wseen) S.wseen = {}; S.wseen[k] = Date.now(); }
@@ -75,7 +75,7 @@ function wRecommend(p = P()) {
   if ((S.weights || []).length <= 3) add("wiegen");
   if (m >= 9 || m <= 2 || (m >= 5 && m <= 7)) add("saison");
   if (d === "vegan" || d === "veg") add("eiweiss");
-  if (effGoal(p) === "lose") { add("abnehmen"); add("neat"); }
+  if (effGoal(p) === "lose") { add("kalorien"); add("abnehmen"); add("neat"); }
   if (!wSeen("r-bedarf")) add("bedarf");
   const vis = r.map(wArt).filter((w) => w && wVisible(w, p));
   return [...vis.filter((w) => !wSeen("r-" + w.k)), ...vis.filter((w) => wSeen("r-" + w.k))].slice(0, 4);

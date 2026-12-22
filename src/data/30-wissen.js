@@ -33,6 +33,9 @@ const WSRC = {
   parr: ["Parr et al. (2014): Alcohol and post-exercise protein synthesis, PLoS One", "https://pubmed.ncbi.nlm.nih.gov/24533082/"],
   tipton: ["Tipton (2015): Nutritional Support for Exercise-Induced Injuries, Sports Med", "https://pubmed.ncbi.nlm.nih.gov/26553492/"],
   iocfast: ["Maughan et al. (2012): Fasting and sports, IOC-Workshop, Br J Sports Med", ""],
+  lichtman: ["Lichtman et al. (1992): Self-reported vs. actual caloric intake and exercise, N Engl J Med", "https://pubmed.ncbi.nlm.nih.gov/1454084/"],
+  schoeller: ["Schoeller (1995): Limitations in the assessment of dietary energy intake by self-report, Metabolism", "https://pubmed.ncbi.nlm.nih.gov/7869932/"],
+  shcherbina: ["Shcherbina et al. (2017): Accuracy of wrist-worn devices for energy expenditure, J Pers Med", "https://pubmed.ncbi.nlm.nih.gov/28538708/"],
   ringzeit: ["Ringzeit: Ratgeber „Schlaf und Erholung“, Ramadan-Modus", ""],
 };
 const WSRC_EN = { mifflin: "Mifflin et al. (1990), Am J Clin Nutr – resting energy equation", dgepal: "German Nutrition Society (DGE): energy reference values, PAL", morton: "Morton et al. (2018): protein and resistance training, meta-analysis, Br J Sports Med",
@@ -62,9 +65,10 @@ const WISSEN = [
         ["Der Grundumsatz", "Das ist, was dein Körper in völliger Ruhe verbraucht: für Atmung, Herz, Gehirn und Körperwärme. Ringwaage schätzt ihn mit der Mifflin-St-Jeor-Formel aus Gewicht, Größe, Alter und Geschlecht. Für die meisten passt das gut, einzelne Menschen liegen aber 10 % und mehr daneben."],
         ["Der Alltagsfaktor", "Den Grundumsatz nimmt Ringwaage mal einem Faktor für deinen Alltag: 1,4 für überwiegend sitzend, 1,6 für viel stehend oder unterwegs, 1,8 für körperlich schwer (Werte der DGE). Gemeint ist der ganze Tag ohne Sport, nicht nur der Job. Beispiel: Bürojob, aber Stehpausen, jeden Tag draußen mit den Kindern und rund 10.000 Schritte – das passt eher zu 1,6."],
         ["Training kommt getrennt dazu", "Den Verbrauch deiner Einheiten rechnet Ringwaage aus Ringzeit dazu: Dauer, Art und Anstrengung. Weil der Alltagsfaktor den Sport nicht enthält, zählt nichts doppelt."],
-        ["Die Waage hat das letzte Wort", "Jede Formel ist eine Schätzung. Aussagekräftiger ist dein Gewichtsverlauf nach 2–4 Wochen: Bleibt der 7-Tage-Schnitt bei gleichem Essen stabil, triffst du deinen Bedarf. Hast du 14 Tage am Stück vollständig erfasst, schätzt Ringwaage unter „Verlauf“ zusätzlich aus deinen eigenen Daten."],
+        ["Beim Abnehmen", "Dann zählt das Training nur zur Hälfte ins Tagesziel. Trainingsschätzungen liegen oft zu hoch – und wer sie ganz nachisst, nimmt häufig nicht ab."],
+        ["Die Waage hat das letzte Wort", "Jede Formel ist eine Schätzung. Darum vergleicht Ringwaage jede Woche deinen 7-Tage-Schnitt mit dem geplanten Tempo und passt dein Tagesziel automatisch in kleinen Schritten an. Hast du 14 Tage am Stück vollständig erfasst, nimmt sie dafür deine eigenen Daten."],
       ],
-      you: "Wähle beim Alltag den Wert für deinen ganzen Tag, gleiche dein Training mit Ringzeit ab und beurteile nach 2–4 Wochen am Schnitt – nicht an einzelnen Tagen.",
+      you: "Wähle beim Alltag den Wert für deinen ganzen Tag, wieg dich regelmäßig – den Rest gleicht Ringwaage über die Wochen selbst nach.",
     },
     en: {
       t: "How your energy needs are worked out", sub: "Resting energy, daily life, training – and why the scale has the final say",
@@ -72,9 +76,10 @@ const WISSEN = [
         ["Resting energy", "This is what your body burns at complete rest: for breathing, heart, brain and body heat. Ringwaage estimates it with the Mifflin-St Jeor equation from weight, height, age and sex. It fits most people well, but some are off by 10 % or more."],
         ["The daily-life factor", "Ringwaage multiplies resting energy by a factor for your daily life: 1.4 for mostly sitting, 1.6 for a lot of standing or moving around, 1.8 for physically hard work (German Nutrition Society values). It means your whole day without sport, not just your job. Example: desk job, but standing breaks, outdoors with the kids every day and around 10,000 steps – that fits 1.6 better."],
         ["Training is added separately", "Ringwaage adds the energy of your sessions from Ringzeit: duration, type and effort. Because the daily-life factor leaves out sport, nothing is counted twice."],
-        ["The scale has the final say", "Every equation is an estimate. Your weight trend after 2–4 weeks tells you more: if your 7-day average stays stable while you eat the same, you're meeting your needs. Once you've fully logged 14 days in a row, Ringwaage also estimates from your own data under “Progress”."],
+        ["When losing weight", "Then only half of your training counts towards your daily target. Training estimates are often too high – and people who eat all of it back often don't lose weight."],
+        ["The scale has the final say", "Every equation is an estimate. That's why Ringwaage compares your 7-day average with the planned pace every week and adjusts your daily target automatically in small steps. Once you've fully logged 14 days in a row, it uses your own data for that."],
       ],
-      you: "Pick the daily-life value for your whole day, sync your training with Ringzeit and judge by the average after 2–4 weeks – not by single days.",
+      you: "Pick the daily-life value for your whole day and weigh yourself regularly – Ringwaage fine-tunes the rest over the weeks.",
     },
     src: ["mifflin", "dgepal"],
   },
@@ -127,6 +132,32 @@ const WISSEN = [
       you: "If you're under 5,000 steps, every extra walk pays off. Enter your rough step count in the questionnaire – Ringwaage will then suggest the matching daily-life factor.",
     },
     src: ["paluch", "tudor"],
+  },
+  {
+    k: "kalorien", g: "energie",
+    de: {
+      t: "Warum Kalorienzählen oft nicht klappt", sub: "Formel, Tagebuch, Training – drei ehrliche Fehlerquellen und was Ringwaage dagegen tut",
+      secs: [
+        ["Die Formel kennt dich nicht", "Grundumsatz-Formeln treffen viele gut, einzelne Menschen aber um 10–20 % daneben. Bei 2.500 kcal sind das 250–500 kcal am Tag – genug, um ein geplantes Defizit komplett zu schlucken."],
+        ["Das Tagebuch ist zu niedrig", "Fast alle schreiben weniger auf, als sie essen – nicht aus Absicht, sondern weil Öl in der Pfanne, Soßen, Getränke, Probierhäppchen und Portionsgrößen untergehen. Selbst bei sorgfältigen Erwachsenen liegt der Fehler oft bei etwa 20 %. In einer bekannten Studie hatten Menschen, die trotz „unter 1.200 kcal“ nicht abnahmen, ganz normale Stoffwechsel – sie hatten im Schnitt fast die Hälfte ihres Essens nicht notiert und ihre Bewegung überschätzt."],
+        ["Training wird überschätzt", "Sportuhren und Rechner liegen beim Verbrauch oft 25 % und mehr daneben, meist zu hoch. Wer den „verdienten“ Verbrauch komplett nachisst, landet schnell beim Halten statt beim Abnehmen."],
+        ["Der Körper spart mit", "Im Defizit sinkt der Verbrauch: Du wiegst weniger, bewegst dich unbewusst weniger, und der Körper arbeitet sparsamer. Was am Anfang funktioniert, reicht nach einigen Wochen oft nicht mehr."],
+        ["Was Ringwaage deshalb tut", "Beim Abnehmen zählt das Training nur zur Hälfte. Jede Woche vergleicht Ringwaage deinen echten 7-Tage-Schnitt mit dem geplanten Tempo und passt das Ziel automatisch an – das funktioniert auch dann, wenn dein Tagebuch nicht perfekt ist, weil am Ende die Waage zählt. Grenzen: nie unter deinen Grundumsatz, höchstens 150 kcal alle zwei Wochen."],
+      ],
+      you: "Zähl so gut es geht, wieg dich mehrmals pro Woche und vertrau dem Schnitt. Die Zahl im Tagesziel ist ein Startwert, den Ringwaage mit dir zusammen einstellt.",
+    },
+    en: {
+      t: "Why calorie counting often fails", sub: "Formula, food diary, training – three honest sources of error and what Ringwaage does about them",
+      secs: [
+        ["The formula doesn't know you", "Resting-energy equations fit many people well, but are off by 10–20 % for some. At 2,500 kcal that's 250–500 kcal a day – enough to swallow a planned deficit completely."],
+        ["The diary is too low", "Almost everyone records less than they eat – not on purpose, but because oil in the pan, sauces, drinks, tasting bites and portion sizes slip through. Even among careful adults the error is often around 20 %. In a well-known study, people who didn't lose weight despite “under 1,200 kcal” had perfectly normal metabolisms – on average they had left almost half of their food unrecorded and overestimated their activity."],
+        ["Training is overestimated", "Sports watches and calculators are often off by 25 % or more, usually too high. If you eat all of the “earned” calories back, you quickly end up maintaining instead of losing."],
+        ["Your body saves too", "In a deficit your energy use drops: you weigh less, move less without noticing, and the body runs more economically. What works at first is often no longer enough after a few weeks."],
+        ["What Ringwaage does about it", "When you want to lose weight, training only counts half. Every week Ringwaage compares your real 7-day average with the planned pace and adjusts your target automatically – this works even if your diary isn't perfect, because in the end the scale decides. Limits: never below your resting energy, at most 150 kcal every two weeks."],
+      ],
+      you: "Log as well as you can, weigh yourself several times a week and trust the average. The number in your daily target is a starting value that Ringwaage tunes together with you.",
+    },
+    src: ["lichtman", "schoeller", "shcherbina", "mifflin"],
   },
   {
     k: "rund", g: "training",
@@ -196,9 +227,10 @@ const WISSEN = [
     de: {
       t: "Abnehmen ohne Leistungseinbruch", sub: "Tempo, Warnzeichen und wann du das Defizit kleiner machst",
       secs: [
-        ["Das richtige Tempo", "Etwa 0,5–1 % des Körpergewichts pro Woche, bei 75 kg also rund 0,4–0,75 kg. Langsamer schützt Kraft und Schnelligkeit besser. Ringwaage bietet deshalb „sanft“ (0,25 kg) und „moderat“ (0,5 kg) an."],
+        ["Das richtige Tempo", "Etwa 0,5–1 % des Körpergewichts pro Woche, bei 75 kg also rund 0,4–0,75 kg. Langsamer schützt Kraft und Schnelligkeit besser. Ringwaage bietet „sanft“ (0,25 kg), „moderat“ (0,5 kg) und „zügig“ (knapp 1 % pro Woche) an. Zügig klappt gut für einige Wochen, vor Turnieren und in harten Phasen lieber moderat."],
         ["So bleibt die Leistung", "Viel Eiweiß, Kohlenhydrate rund um die harten Einheiten, das Defizit eher an ruhigen Tagen. Schlaf zählt mit: Wer wenig schläft, verliert beim Abnehmen mehr Muskeln."],
         ["Warnzeichen", "Dauernd müde, schlechter Schlaf, die Leistung bricht ein, du wirst oft krank, bist gereizt oder frierst ständig. Einzelne schlechte Tage sind normal – mehrere Zeichen über eine Woche nicht."],
+        ["Wenn es nicht klappt", "Sinkt dein Schnitt über 3 Wochen langsamer als geplant, senkt Ringwaage dein Tagesziel automatisch um 100–150 kcal – nie unter deinen Grundumsatz. Lagst du laut Tagebuch deutlich darüber, bleibt das Ziel, und du siehst einen Hinweis. Ehrlich bleiben hilft: Öl, Soßen, Getränke und Snacks zwischendurch werden am häufigsten vergessen."],
         ["Wann du das Defizit kleiner machst", "Treffen mehrere Warnzeichen zu, geh für 1–2 Wochen auf „Halten“. Das kostet kaum Fortschritt und bringt die Leistung zurück. Eine Entlastungswoche in Ringzeit ist ein guter Zeitpunkt, um das Tempo zu prüfen."],
       ],
       you: "Lieber langsam und stark als schnell und leer. Wenn du mehr als 1 % pro Woche verlierst, warnt dich Ringwaage auf „Heute“.",
@@ -206,9 +238,10 @@ const WISSEN = [
     en: {
       t: "Losing weight without losing performance", sub: "Pace, warning signs and when to shrink the deficit",
       secs: [
-        ["The right pace", "About 0.5–1 % of body weight per week, so around 0.4–0.75 kg at 75 kg. Slower protects strength and speed better. That's why Ringwaage offers “gentle” (0.25 kg) and “moderate” (0.5 kg)."],
+        ["The right pace", "About 0.5–1 % of body weight per week, so around 0.4–0.75 kg at 75 kg. Slower protects strength and speed better. Ringwaage offers “gentle” (0.25 kg), “moderate” (0.5 kg) and “brisk” (just under 1 % a week). Brisk works well for a few weeks; before tournaments and in hard phases, moderate is better."],
         ["Keeping performance", "Plenty of protein, carbs around the hard sessions, the deficit rather on quiet days. Sleep counts too: people who sleep little lose more muscle while dieting."],
         ["Warning signs", "Constantly tired, poor sleep, performance drops, often ill, irritable or always cold. Single bad days are normal – several signs over a week are not."],
+        ["When it isn't working", "If your average drops more slowly than planned over 3 weeks, Ringwaage automatically lowers your daily target by 100–150 kcal – never below your resting energy. If your diary shows you were clearly above target, the target stays and you'll see a note. Being honest helps: oil, sauces, drinks and snacks in between are forgotten most often."],
         ["When to shrink the deficit", "If several warning signs apply, switch to “Maintain” for 1–2 weeks. It costs hardly any progress and brings performance back. A Ringzeit deload week is a good time to check the pace."],
       ],
       you: "Better slow and strong than fast and empty. If you lose more than 1 % a week, Ringwaage warns you on “Today”.",

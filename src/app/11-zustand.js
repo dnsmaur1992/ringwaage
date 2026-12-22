@@ -56,7 +56,7 @@ function cProfile(q) {
   const p = {
     name: cStr(q.name, 40), birth: isDate(q.birth) ? q.birth : "", sex: ["m", "f", "x"].includes(q.sex) ? q.sex : "",
     height: cNumStr(q.height, 100, 250), goal: ["keep", "lose", "gain"].includes(q.goal) ? q.goal : d.goal, target: cNumStr(q.target, 25, 250),
-    pace: q.pace === "mid" ? "mid" : "slow", sport: cKey(q.sport, SPORTS, d.sport), days: cNum(q.days, 0, 14, d.days), minutes: cNum(q.minutes, 0, 600, d.minutes),
+    pace: ["mid", "fast"].includes(q.pace) ? q.pace : "slow", goalAt: isDate(q.goalAt) ? q.goalAt : "", sport: cKey(q.sport, SPORTS, d.sport), days: cNum(q.days, 0, 14, d.days), minutes: cNum(q.minutes, 0, 600, d.minutes),
     club: cNum(q.club, 0, 14, d.club), clubMin: cNum(q.clubMin, 0, 600, d.clubMin), work: ["sit", "stand", "phys"].includes(q.work) ? q.work : d.work,
     steps: ["lt5", "5to8", "8to12", "gt12"].includes(q.steps) ? q.steps : "", seasonTips: q.seasonTips !== false,
     sleepGoal: cNum(q.sleepGoal, 4, 12, d.sleepGoal), waterGoal: cNumStr(q.waterGoal, 1, 6), diet: cKey(q.diet, DIETS, d.diet), faith: cKey(q.faith, FAITH, d.faith),
@@ -99,6 +99,13 @@ function hydrate(o) {
   s.templates = cArr(o.templates, 50).filter((t) => t && typeof t === "object").map((t) => ({ id: cTok(String(t.id || ""), "t" + uid()) || "t" + uid(), n: cStr(t.n, 60), days: cWeek(t.days) })).filter((t) => t.n && t.days);
   // Ratgeber: gelesene Artikel und erledigte Hinweise (Saison, erstes Wiegen) – nur Schlüssel, nichts anderes
   s.wseen = Object.fromEntries(Object.entries(cObj(o.wseen)).slice(0, 200).filter(([k]) => /^[a-z0-9-]{1,24}$/.test(k)).map(([k, v]) => [k, cNum(v, 0, 1e14, 1)]));
+  // automatische Ziel-Korrektur (19-ziel-korrektur.js): Summe in kcal/Tag, letzte Änderung, Verlauf, Hinweis gelesen
+  if (o.adj && typeof o.adj === "object") {
+    const a = cObj(o.adj), num2 = (x) => cNum(x, -5, 5, null);
+    s.adj = { k: cNum(a.k, -600, 500, 0), at: isDate(a.at) ? a.at : "", chk: isDate(a.chk) ? a.chk : "", seen: a.seen !== false,
+      log: cArr(a.log, 20).map(cObj).filter((l) => isDate(l.d) && ["data", "trend", "reset"].includes(l.why)).map((l) => ({ d: l.d, why: l.why, dk: cNum(l.dk, -1100, 1100, 0), k: cNum(l.k, -600, 500, 0), obs: num2(l.obs), plan: num2(l.plan), tdee: cNum(l.tdee, 0, 9000, null) })),
+      note: a.note && isDate(cObj(a.note).d) && cObj(a.note).why === "over" ? { d: a.note.d, why: "over", avg: cNum(a.note.avg, 0, 9000, 0), obs: num2(a.note.obs), plan: num2(a.note.plan) } : null };
+  }
   if (o.syncAt != null) s.syncAt = cNum(o.syncAt, 0, 1e14, 0);
   if (o.copyAt != null) s.copyAt = cNum(o.copyAt, 0, 1e14, 0);
   for (const k of ["backupAt", "backupSnooze"]) if (o[k] != null) s[k] = cNum(o[k], 0, 1e14, 0);

@@ -41,7 +41,7 @@ function viewOnb() {
     else {
       h += `<span class="lab">Was willst du erreichen?</span>${isAdult ? opt("goal", "lose", "Abnehmen", "Langsam und ohne Leistungsverlust") : ""}${opt("goal", "keep", "Gewicht halten", "Fit bleiben, Klasse halten")}${opt("goal", "gain", "Aufbauen", "Muskeln und Kraft zulegen")}`;
       if (!isAdult) h += `<div class="note">Unter 18 bietet Ringwaage kein Abnehmen an – im Wachstum braucht dein Körper genug Energie. Sprich mit Trainer und Eltern, wenn es um Gewicht geht.</div>`;
-      if (d.goal === "lose" && isAdult) h += `<span class="lab">Tempo</span>${seg("pace", [["slow", "Sanft (~0,25 kg/Woche)"], ["mid", "Moderat (~0,5 kg/Woche)"]])}`;
+      if (d.goal === "lose" && isAdult) h += `<span class="lab">Tempo</span>${seg("pace", [["slow", "Sanft (~0,25 kg/Woche)"], ["mid", "Moderat (~0,5 kg/Woche)"], ["fast", "Zügig (~1 % des Gewichts/Woche)"]])}${d.pace === "fast" ? `<div class="note gold">Zügig heißt bei ${nf(Math.round((num(o.kg) || curKg() || 80) * 0.9) / 100)} kg rund ${nf(Math.round((num(o.kg) || curKg() || 80) * 9) / 1000)} kg pro Woche. Das klappt gut für einige Wochen, kostet aber eher Kraft und Schnelligkeit. Vor Turnieren und in harten Trainingsphasen lieber „Moderat“.</div>` : ""}`;
       if (d.goal !== "keep") h += `<label class="lab" for="oT">Zielgewicht in kg (freiwillig)</label><input id="oT" data-f="target" type="text" inputmode="decimal" value="${esc(d.target)}">`;
     }
   } else if (st === "sport") {
@@ -141,6 +141,8 @@ function onbFinish() {
   if (d.faith !== "halal") d.ramadan = false;
   if (under15(d)) { d.goal = "keep"; d.target = ""; }
   d.done = true;
+  // ab wann das aktuelle Ziel gilt – die automatische Korrektur wertet erst Wochen danach aus
+  const old = S.profile; if (!old.done || old.goal !== d.goal || old.pace !== d.pace || old.target !== d.target) d.goalAt = iso(today());
   S.profile = d;
   const kg = num(o.kg), t = iso(today());
   if (kg && (!lastW() || lastW().kg !== kg || lastW().date !== t)) { S.weights = S.weights.filter((w) => w.date !== t); S.weights.push({ date: t, kg: Math.round(kg * 10) / 10 }); S.weights.sort((a, b) => a.date.localeCompare(b.date)); }

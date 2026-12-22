@@ -177,6 +177,15 @@ async def main():
     await shot('17-artikel'); await pg.click('.sheet [data-act=read]'); assert await pg.evaluate("!!S.wseen['r-eiweiss'] && !!S.wseen['r-abnehmen']")
     await pg.click('[data-act=readAll]'); assert await pg.locator('.chev.ok').count() >= 2
     await pg.evaluate("P().diet='omni'; P().intol=['lactose']; save()")
+    # automatische Ziel-Korrektur: 4 Wochen kaum abgenommen → Hinweis auf „Heute“, Verlauf zeigt die Anpassung
+    await pg.evaluate("""(() => { const P0 = P(); P0.goal='lose'; P0.pace='mid'; P0.target='70'; P0.goalAt=iso(addDays(today(),-30)); P0.health=[]; P0.nums=true;
+      S.weights = Array.from({length:28},(_,k)=>({date:iso(addDays(today(),-27+k)),kg:Math.round((85-0.007*k+(k%3?0:0.3))*10)/10})); S.adj=null; ui.tab='today'; ui.dayT=null; save(); render(); })()""")
+    assert await pg.locator('[data-act=adjSeen]').count(), 'Korrektur-Hinweis fehlt'
+    await shot('18-korrektur-heute')
+    await pg.click('[data-act=adjInfo]'); await pg.wait_for_timeout(200); await shot('19-korrektur-verlauf')
+    assert await pg.evaluate("adjK() === -150 && S.adj.seen")
+    await pg.click('[data-act=adjReset]'); await pg.click('[data-act=askYes]'); assert await pg.evaluate("adjK() === 0")
+    await pg.evaluate("S.adj=null; save()")
     await pg.evaluate("S=hydrate({profile:{...DEFAULT_PROFILE,birth:'1990-01-01',sex:'m',height:'180',done:true},weights:[{date:iso(today()),kg:80}]});ui.onb=null;ui.tab='plan';render()")
     assert await pg.evaluate('planEmpty()'), 'ohne autoPlan sollte der Plan leer starten'
     await shot('04c-plan-leer'); await pg.click('[data-tab=today]'); await shot('02b-heute-ohne-plan')

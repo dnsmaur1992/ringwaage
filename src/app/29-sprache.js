@@ -14,7 +14,9 @@ const EN_WORDS = { von: "of", bis: "to", "Stück": "pc", Jahre: "years", Jahr: "
   Einheiten: "sessions", Einheit: "session", "Min.": "min", "ca.": "approx.", eigen: "own", Verein: "club", "Eiweiß": "Protein", Fett: "Fat",
   Kohlenhydrate: "Carbs", E: "P", KH: "C", EL: "tbsp", TL: "tsp", Becher: "tub", Scheibe: "slice", Scheiben: "slices", Portion: "serving",
   Glas: "glass", Flasche: "bottle", Dose: "can", Packung: "pack", Riegel: "bar", Handvoll: "handful", "Messlöffel": "scoop", Tasse: "cup",
-  Kugel: "scoop", Stange: "stick", Ei: "egg", "Std.": "h", heute: "today", gestern: "yesterday", Mal: "times", Tagen: "days", "Schüssel": "bowl" };
+  Kugel: "scoop", Stange: "stick", Ei: "egg", "Std.": "h", heute: "today", gestern: "yesterday", Mal: "times", Tagen: "days", "Schüssel": "bowl", Teller: "plate", Schale: "bowl", Box: "box", Beutel: "bag", Blatt: "sheet", Bund: "bunch", "Würfel": "cube", Platte: "sheet",
+  "Päckchen": "sachet", Prise: "pinch", "Sprühstoß": "spray", Spritzer: "dash", Reihe: "row", "Tüte": "bag", "Spieß": "skewer", "Hälfte": "half", Viertel: "quarter",
+  Finger: "fingers", ganz: "whole", Kolben: "cob" };
 const EN_NEUTRAL = new Set(["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su", "Ringwaage", "Ringzeit", "Ring", "waage", "kcal", "g", "kg", "cm", "l", "ml", "h", "k", "F", "min", "x", ...MON_EN]);
 function trOne(t) {
   if (EN.has(t)) return EN.get(t);

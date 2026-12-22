@@ -4,9 +4,11 @@ import fs from "fs";
 import path from "path";
 const root = path.dirname(path.dirname(new URL(import.meta.url).pathname));
 const files = [...fs.readdirSync(root + "/src/data").sort().map((f) => "src/data/" + f), ...fs.readdirSync(root + "/src/app").filter((f) => /^1\d-/.test(f)).sort().map((f) => "src/app/" + f)];
+// alle Oberflächen-Dateien zumindest auf Syntax prüfen (sie laufen hier nicht)
+for (const f of fs.readdirSync(root + "/src/app").filter((f) => f.endsWith(".js"))) { try { new Function(fs.readFileSync(root + "/src/app/" + f, "utf8")); } catch (e) { console.log("✗ Syntaxfehler in src/app/" + f + ": " + e.message); process.exitCode = 1; } }
 const code = files.map((f) => fs.readFileSync(root + "/" + f, "utf8")).join("\n");
 const mem = {};
-const X = new Function("localStorage", "document", code + "\nreturn { S: () => S, set: (o) => (S = hydrate(o)), adaptive, setDone, isDone, addFood, addDays, hydrate, dayTrain, kgAt, syncMerge, rzAge, rzCovers, DEFAULT_PROFILE, MEALS, ING, FOODS, DIETS, FAITH, INTOL, allowed, poolFor, energy, foodSearch, makePlan, iso, today, showNums, sessKcal, dayTrain, itemOf, itemMac, WISSEN, WFD, WSRC, WSRC_EN, wList, wFill, fdOn, wSeason, wRecommend, wVisible, setLang: (l) => (LANG = l) };")(
+const X = new Function("localStorage", "document", code + "\nreturn { S: () => S, set: (o) => (S = hydrate(o)), adaptive, setDone, isDone, addFood, addDays, hydrate, dayTrain, kgAt, syncMerge, rzAge, rzCovers, DEFAULT_PROFILE, MEALS, ING, FOODS, DIETS, FAITH, INTOL, allowed, poolFor, energy, foodSearch, makePlan, iso, today, showNums, sessKcal, dayTrain, itemOf, itemMac, WISSEN, WFD, WSRC, WSRC_EN, wList, wFill, fdOn, wSeason, wRecommend, wVisible, setLang: (l) => (LANG = l), adjProposal, autoAdjust, adjK, plannedRate, weightTrend };")(
   { getItem: (k) => mem[k] ?? null, setItem: (k, v) => (mem[k] = v), removeItem: (k) => delete mem[k] }, {});
 let fails = 0;
 const ok = (c, msg) => { if (!c) { fails++; console.log("✗ " + msg); } };
@@ -183,6 +185,47 @@ ok(new Set(X.WISSEN.map((w) => w.k)).size === X.WISSEN.length, "Ratgeber: doppel
   ok(!X.fdOn("nofish", pf({ diet: "vegan", intol: ["fish"] })) && X.fdOn("nofish", pf({ intol: ["fish"] })), "kein Fisch-Kasten doppelt bei vegan");
   ok(X.wSeason(new Date(2026, 9, 3)).key === "s2026h" && X.wSeason(new Date(2026, 5, 14)).key === "s2026s" && !X.wSeason(new Date(2026, 9, 15)) && !X.wSeason(new Date(2026, 2, 1)), "Saison-Fenster");
   ok(!X.wVisible(X.WISSEN.find((w) => w.k === "abnehmen"), pf({ health: ["ed"] })), "Essstörung: kein Abnehm-Artikel");
+}
+// 13. Automatische Ziel-Korrektur
+{
+  const T = X.today(), d = (i) => X.iso(X.addDays(T, -i));
+  const base = (o = {}) => ({ profile: { ...X.DEFAULT_PROFILE, birth: "1990-01-01", sex: "m", height: "180", done: true, goal: "lose", target: "75", pace: "mid", goalAt: d(30), ...o.p }, weights: o.w, adj: o.adj });
+  const ws = (perWeek, days = 28, start = 85) => Array.from({ length: days }, (_, k) => ({ date: d(days - 1 - k), kg: Math.round((start + (perWeek / 7) * k + (k % 3 === 0 ? 0.3 : 0)) * 10) / 10 }));
+  // nimmt kaum ab (0,05 kg/Woche statt ~0,45) → Ziel sinkt um 150
+  X.set(base({ w: ws(-0.05) })); let pr = X.adjProposal();
+  ok(pr && pr.why === "trend" && pr.delta === -150, "zu langsam: " + JSON.stringify(pr));
+  const e0 = X.energy(); X.autoAdjust(); const e1 = X.energy();
+  ok(X.adjK() === -150 && e1.tgt[0] === e0.tgt[0] - 150 && !X.S().adj.seen, "Korrektur wirkt aufs Ziel: " + e0.tgt + " → " + e1.tgt);
+  ok(X.adjProposal() === null, "nicht zweimal innerhalb von 14 Tagen");
+  const rt = X.hydrate(JSON.parse(JSON.stringify(X.S()))); const canon = (o) => JSON.stringify(o, (k, v) => (v && typeof v === "object" && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort()) : v));
+  ok(canon(rt.adj) === canon(X.S().adj), "Korrektur übersteht Speichern: " + JSON.stringify(rt.adj) + " / " + JSON.stringify(X.S().adj));
+  // nimmt zu schnell ab (−1,5 kg/Woche) → Ziel steigt
+  X.set(base({ w: ws(-1.5) })); pr = X.adjProposal(); ok(pr && pr.delta === 150, "zu schnell: " + JSON.stringify(pr));
+  // im Plan → nichts
+  X.set(base({ w: ws(-0.45) })); ok(X.adjProposal() === null, "im Plan: " + JSON.stringify(X.adjProposal()));
+  // Ziel erst vor 10 Tagen gesetzt → noch nicht
+  X.set(base({ w: ws(-0.05), p: { goalAt: d(10) } })); ok(X.adjProposal() === null, "zu kurz nach Zielwechsel");
+  // zu wenige Wiegungen
+  X.set(base({ w: ws(-0.05).filter((_, i) => i % 5 === 0) })); ok(X.adjProposal() === null, "zu wenige Wiegungen");
+  // laut Tagebuch deutlich über dem Ziel → nicht senken, Hinweis
+  X.set(base({ w: ws(-0.05) })); const hi = X.energy().tgt[1] + 400;
+  for (let i = 1; i <= 14; i++) X.S().food[d(i)] = [{ id: "x" + i, s: "l", n: "Essen", k: hi, p: 100 }];
+  pr = X.adjProposal(); ok(pr && pr.delta === 0 && pr.why === "over", "über dem Ziel: " + JSON.stringify(pr));
+  // Untergrenze: Summe nie unter −600
+  X.set(base({ w: ws(0.5), p: { goal: "keep" }, adj: { k: -550, at: d(20), log: [] } })); pr = X.adjProposal(); ok(pr && pr.delta === -50, "Untergrenze: " + JSON.stringify(pr));
+  X.set(base({ w: ws(-0.05), p: { height: "160" }, adj: { k: -550, at: d(20), log: [] } })); pr = X.adjProposal(); ok(pr && pr.delta === 0 && pr.why === "floor", "Grundumsatz-Grenze: " + JSON.stringify(pr));
+  // Halten: nimmt 0,5 kg/Woche zu → runter
+  X.set(base({ w: ws(0.5), p: { goal: "keep" } })); pr = X.adjProposal(); ok(pr && pr.delta < 0, "Halten, nimmt zu: " + JSON.stringify(pr));
+  // keine Korrektur bei Essstörung oder unter 18
+  X.set(base({ w: ws(-0.05), p: { health: ["ed"] } })); ok(X.adjProposal() === null, "Essstörung");
+  X.set(base({ w: ws(-0.05), p: { birth: X.iso(X.addDays(T, -16 * 365)) } })); ok(X.adjProposal() === null, "unter 18");
+  // Training beim Abnehmen nur zur Hälfte
+  X.set(base({ w: ws(-0.45), p: { days: 4, minutes: 90 } })); const eL = X.energy();
+  X.set(base({ w: ws(-0.45), p: { days: 4, minutes: 90, goal: "keep" } })); const eK = X.energy();
+  ok(eL.share === 0.5 && eK.share === 1 && eL.need[0] === eK.need[0], "Trainingsanteil: " + eL.share + "/" + eK.share);
+  // zügig: ~0,9 % pro Woche
+  X.set(base({ w: ws(-0.45), p: { pace: "fast" } })); const r = X.plannedRate();
+  ok(r < -0.7 && r > -0.85, "zügig bei ~85 kg: " + r);
 }
 console.log(fails ? `${fails} Fehler` : `alles ok (${X.MEALS.length} Gerichte, ${X.FOODS.length} Lebensmittel)`);
 process.exit(fails ? 1 : 0);
